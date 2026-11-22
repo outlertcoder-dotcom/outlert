@@ -1,0 +1,433 @@
+import { AlertTriangle, BadgeCheck, ChevronRight, ExternalLink, Globe, Info, MapPin, Navigation, Store } from "lucide-react";
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { notFound, permanentRedirect } from "next/navigation";
+import { after } from "next/server";
+import { Suspense } from "react";
+import { CategoryIcon } from "@/components/categories/category-icon";
+import { ContactSeller, CouponCode, ShareButton } from "@/components/deals/deal-actions";
+import { ReportButton } from "@/components/trust/report-button";
+import { TrustPanel } from "@/components/trust/trust-panel";
+import { trustSignals } from "@/server/modules/trust/signals";
+import { AddToCollection } from "@/components/collections/add-to-collection";
+import { DealRail, DealRailSkeleton } from "@/components/deals/deal-grid";
+import { DealImage } from "@/components/deals/deal-image";
+import { Expiry } from "@/components/deals/expiry";
+import { offerParts } from "@/components/deals/offer";
+import { SaveButton } from "@/components/deals/save-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { siteConfig } from "@/config/site";
+import { formatDistance, distanceMiles } from "@/lib/geo";
+import { dealPathSegment, parseDealPathSegment } from "@/lib/slug";
+import { getViewer } from "@/server/auth/guards";
+import { getDealForPage } from "@/server/modules/deals/cached";
+import { areaFor, getDiscoveryContext } from "@/server/modules/deals/context";
+import { isSaved, recordDealView } from "@/server/modules/deals/engagement";
+import { markSaved, moreFromChannel, similarDeals } from "@/server/modules/deals/queries";
+import type { DealDetail } from "@/server/modules/deals/types";
+
+type Deal = DealDetail & { slug: string; renderedAt: number };
+
+/** Deals render on first request and are then cached (see getDealForPage). */
+export async function generateStaticParams() {
+  return [{ slug: "__none__" }];
+}
+
+async function load(segment: string) {
+  const shortId = parseDealPathSegment(segment);
+  return shortId ? getDealForPage(shortId) : null;
+}
+
+export async function generateMetadata({ params }: PageProps<"/deals/[slug]">): Promise<Metadata> {
+  const deal = await load((await params).slug);
+  if (!deal) return { title: "Deal not found", robots: { index: false } };
+  const o = offerParts(deal);
+  const lead = [o.price, o.was ? `(was ${o.was})` : null, o.label].filter(Boolean).join(" ");
+  const where = deal.location ? ` in ${deal.location.city}` : "";
+  const description = `${lead ? `${lead} · ` : ""}${deal.channel.name}${where}. ${deal.description.replace(/\s+/g, " ").slice(0, 120)}`;
+  const url = `/deals/${dealPathSegment(deal.slug, deal.shortId)}`;
+  return {
+    title: deal.title,
+    description,
+    alternates: { canonical: url },
+    // Expired deals stay reachable (so links don't break) but drop out of search engines.
+    robots: deal.expired ? { index: false, follow: true } : undefined,
+    // The share image comes from ./opengraph-image.tsx (photo + price + seller).
+    openGraph: { title: deal.title, description, url, type: "website" },
+    twitter: { card: "summary_large_image" },
+  };
+}
+
+export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
+  const segment = (await params).slug;
+  const deal = await load(segment);
+  if (!deal) notFound();
+  const canonical = dealPathSegment(deal.slug, deal.shortId);
+  if (segment !== canonical) permanentRedirect(`/deals/${canonical}`);
+
+  const o = offerParts(deal);
+  return (
+    <div className="flex flex-col gap-8">
+      <JsonLd deal={deal} />
+      <Breadcrumbs deal={deal} />
+
+      {deal.expired ? (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+          <div>
+            <p className="font-semibold">This deal has ended</p>
+            <p className="text-sm text-muted-foreground">It&apos;s kept here so links keep working. Similar deals are below.</p>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10">
+        <Gallery deal={deal} />
+
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-center gap-2">
+            {deal.isOnline ? (
+              <Badge variant="muted">
+                <Globe aria-hidden /> Online deal
+              </Badge>
+            ) : deal.redemptionMethod === "IN_STORE" ? (
+              <Badge variant="muted">
+                <Store aria-hidden /> In store
+              </Badge>
+            ) : (
+              <Badge variant="muted">Contact seller</Badge>
+            )}
+            {deal.availability === "LIMITED" ? <Badge variant="warning">Limited stock</Badge> : null}
+            {deal.availability === "SOLD_OUT" ? <Badge variant="destructive">Sold out</Badge> : null}
+            {deal.redemptionMethod === "AFFILIATE_LINK" ? (
+              <Badge variant="outline">
+                <Link href="/affiliate-disclosure" className="hover:underline">
+                  Affiliate link
+                </Link>
+              </Badge>
+            ) : null}
+          </div>
+
+          <h1 className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">{deal.title}</h1>
+          {deal.itemName && deal.itemName !== deal.title ? <p className="-mt-3 text-muted-foreground">{deal.itemName}</p> : null}
+
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            {o.price ? <span className="text-3xl font-bold tabular-nums">{o.price}</span> : null}
+            {o.was ? <span className="text-lg text-muted-foreground tabular-nums line-through">{o.was}</span> : null}
+            {o.pct ? <span className="rounded-md bg-deal px-2 py-0.5 text-sm font-bold text-deal-foreground tabular-nums">{o.pct}</span> : null}
+            {!o.price && o.label ? <span className="text-2xl font-bold text-deal">{o.label}</span> : null}
+            {o.price && o.label ? <span className="w-full text-sm font-medium text-deal">{o.label}</span> : null}
+          </div>
+          <p className="-mt-3 text-xs text-muted-foreground">Price provided by seller.</p>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            {deal.expiresAt ? <Expiry expiresAt={deal.expiresAt} serverNow={deal.renderedAt} long /> : <span>No end date</span>}
+            {deal.location ? (
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="size-3.5" aria-hidden /> {[deal.location.city, deal.location.region].filter(Boolean).join(", ")}
+                <Suspense fallback={null}>
+                  <DistanceFromViewer coords={deal.coords} />
+                </Suspense>
+              </span>
+            ) : null}
+          </div>
+
+          <CtaPanel deal={deal} />
+
+          <ChannelCard deal={deal} />
+        </div>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10">
+        <section aria-labelledby="about-heading" className="flex flex-col gap-4">
+          <h2 id="about-heading" className="text-lg font-semibold">
+            About this deal
+          </h2>
+          <div className="text-[15px] leading-relaxed whitespace-pre-line text-foreground/90">{deal.description}</div>
+          {deal.terms ? (
+            <div className="rounded-lg border bg-muted/40 p-4">
+              <h3 className="text-sm font-semibold">Terms</h3>
+              <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">{deal.terms}</p>
+            </div>
+          ) : null}
+          {deal.address && (deal.address.line1 || deal.address.postalCode) ? (
+            <div className="rounded-lg border p-4">
+              <h3 className="text-sm font-semibold">Where</h3>
+              <address className="mt-1 text-sm not-italic text-muted-foreground">
+                {deal.address.line1 ? (
+                  <>
+                    {deal.address.line1}
+                    <br />
+                  </>
+                ) : null}
+                {[deal.address.city, deal.address.region, deal.address.postalCode].filter(Boolean).join(", ")}
+              </address>
+            </div>
+          ) : null}
+        </section>
+        <aside className="flex flex-col gap-3 self-start rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
+          <Suspense fallback={null}>
+            <SellerTrust channelId={deal.channelId} name={deal.channel.name} />
+          </Suspense>
+          <p className="flex items-start gap-2 border-t pt-3">
+            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <span>
+              {siteConfig.name} doesn&apos;t sell anything or take payments. You buy directly from <strong className="text-foreground">{deal.channel.name}</strong>, so check the price and terms with them before you pay.
+            </span>
+          </p>
+          <p className="pl-6">Never pay by gift card or wire transfer to someone you haven&apos;t met.</p>
+        </aside>
+      </div>
+
+      <Suspense fallback={<DealRailSkeleton title="similar deals" />}>
+        <Related deal={deal} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ViewRecorder dealId={deal.id} channelId={deal.channelId} />
+      </Suspense>
+    </div>
+  );
+}
+
+function Breadcrumbs({ deal }: { deal: Deal }) {
+  return (
+    <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
+      <ol className="flex flex-wrap items-center gap-1">
+        <li>
+          <Link href="/deals" className="hover:text-foreground hover:underline">
+            Deals
+          </Link>
+        </li>
+        {deal.categoryParent ? (
+          <>
+            <ChevronRight className="size-4" aria-hidden />
+            <li>
+              <Link href={`/categories/${deal.categoryParent.slug}`} className="hover:text-foreground hover:underline">
+                {deal.categoryParent.name}
+              </Link>
+            </li>
+          </>
+        ) : null}
+        <ChevronRight className="size-4" aria-hidden />
+        <li>
+          <Link href={`/categories/${deal.category.slug}`} className="hover:text-foreground hover:underline">
+            {deal.category.name}
+          </Link>
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
+function Gallery({ deal }: { deal: Deal }) {
+  const [first, ...rest] = deal.images;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl border bg-muted">
+        <DealImage image={first ?? null} icon={deal.category.icon} title={deal.title} sizes="(min-width:1024px) 55vw, 100vw" priority />
+      </div>
+      {rest.length > 0 ? (
+        <ul className="grid grid-cols-5 gap-2" aria-label="More photos">
+          {rest.slice(0, 5).map((img) => (
+            <li key={img.url} className="relative aspect-square overflow-hidden rounded-lg border bg-muted">
+              <DealImage image={img} icon={null} title={img.alt} sizes="12vw" />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function CtaPanel({ deal }: { deal: Deal }) {
+  const url = `/deals/${dealPathSegment(deal.slug, deal.shortId)}`;
+  const disabled = deal.expired || deal.availability === "SOLD_OUT";
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs">
+      {deal.couponCode && !disabled ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Use this code at checkout</span>
+          <CouponCode dealId={deal.id} code={deal.couponCode} />
+        </div>
+      ) : null}
+
+      {disabled ? (
+        <Button size="lg" disabled className="w-full">
+          {deal.expired ? "Deal ended" : "Sold out"}
+        </Button>
+      ) : deal.isOnline && deal.hasOutboundLink ? (
+        <>
+          <Button asChild size="lg" className="w-full">
+            <a href={`/go/${deal.shortId}?s=deal`} target="_blank" rel={deal.redemptionMethod === "AFFILIATE_LINK" ? "sponsored nofollow noopener" : "nofollow noopener"}>
+              Get deal <ExternalLink aria-hidden />
+            </a>
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Opens the seller&apos;s site in a new tab.
+            {deal.redemptionMethod === "AFFILIATE_LINK" ? (
+              <>
+                {" "}
+                The poster may earn a commission. <Link href="/affiliate-disclosure" className="underline">Learn more</Link>
+              </>
+            ) : null}
+          </p>
+        </>
+      ) : deal.redemptionMethod === "CONTACT_SELLER" && deal.hasContact ? (
+        <ContactSeller dealId={deal.id} title={deal.title} />
+      ) : deal.redemptionMethod === "IN_STORE" ? (
+        <>
+          {deal.address ? (
+            <Button asChild size="lg" className="w-full">
+              <a href={`/go/${deal.shortId}?to=directions&s=deal`} target="_blank" rel="nofollow noopener">
+                <Navigation aria-hidden /> Get directions
+              </a>
+            </Button>
+          ) : null}
+          <p className="text-xs text-muted-foreground">Show this page at the counter to get the deal.</p>
+          {deal.hasContact ? <ContactSeller dealId={deal.id} title={deal.title} /> : null}
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">Contact the seller through their channel to get this deal.</p>
+      )}
+
+      <div className="flex gap-2">
+        <Suspense fallback={<SaveButton dealId={deal.id} variant="full" className="flex-1 justify-center" />}>
+          <SavedState dealId={deal.id} />
+        </Suspense>
+        <div className="flex-1 [&>button]:w-full">
+          <ShareButton dealId={deal.id} title={deal.title} url={url} />
+        </div>
+      </div>
+      <Suspense fallback={null}>
+        <CollectionSlot dealId={deal.id} path={url.startsWith("http") ? new URL(url).pathname : url} />
+      </Suspense>
+      <div className="-mb-2 flex justify-center">
+        <Suspense fallback={null}>
+          <ReportSlot dealId={deal.id} path={url.startsWith("http") ? new URL(url).pathname : url} />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+async function CollectionSlot({ dealId, path }: { dealId: string; path: string }) {
+  const viewer = await getViewer();
+  return <AddToCollection dealId={dealId} signedIn={Boolean(viewer)} returnTo={path} className="w-full justify-center" />;
+}
+
+async function ReportSlot({ dealId, path }: { dealId: string; path: string }) {
+  const viewer = await getViewer();
+  return <ReportButton target={{ dealId }} signedIn={Boolean(viewer)} returnTo={path} />;
+}
+
+async function SavedState({ dealId }: { dealId: string }) {
+  const viewer = await getViewer();
+  const saved = viewer ? await isSaved(viewer.id, dealId) : false;
+  return <SaveButton dealId={dealId} initialSaved={saved} variant="full" className="flex-1 justify-center" />;
+}
+
+async function SellerTrust({ channelId, name }: { channelId: string; name: string }) {
+  const s = await trustSignals(channelId);
+  return s ? <TrustPanel s={s} name={name} /> : null;
+}
+
+async function DistanceFromViewer({ coords }: { coords: { lat: number; lng: number } | null }) {
+  if (!coords) return null;
+  const ctx = await getDiscoveryContext();
+  if (!ctx.location) return null;
+  return <span className="text-muted-foreground"> · {formatDistance(distanceMiles(ctx.location, coords), ctx.unit)} away</span>;
+}
+
+function ChannelCard({ deal }: { deal: Deal }) {
+  const initials = deal.channel.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+  const since = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(new Date(deal.channelSince));
+  return (
+    <section aria-label="Seller" className="relative flex items-center gap-3 rounded-xl border p-3.5 transition hover:bg-accent/40">
+      <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-sm font-semibold text-primary-soft-foreground" aria-hidden>
+        {deal.channel.avatarUrl ? <Image src={deal.channel.avatarUrl} alt="" width={44} height={44} className="size-full object-cover" /> : initials}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1 font-semibold">
+          <Link href={`/channels/${deal.channel.handle}`} className="truncate after:absolute after:inset-0 hover:underline focus-visible:outline-none">
+            {deal.channel.name}
+          </Link>
+          {deal.channel.verified ? <BadgeCheck className="size-4 shrink-0 text-verified" aria-label="Verified business" /> : null}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          @{deal.channel.handle} · {deal.channelKind === "BUSINESS" ? "Business" : "Individual seller"} · on {siteConfig.name} since {since}
+        </p>
+      </div>
+      <span className="hidden text-right text-xs text-muted-foreground sm:block">
+        <span className="block text-sm font-semibold text-foreground tabular-nums">{deal.channelFollowers.toLocaleString("en-US")}</span>
+        followers
+      </span>
+    </section>
+  );
+}
+
+async function Related({ deal }: { deal: Deal }) {
+  const ctx = await getDiscoveryContext();
+  const area = areaFor(ctx);
+  const [similar, more] = await Promise.all([similarDeals(deal, area, 10), moreFromChannel(deal.channelId, deal.id, 10)]);
+  if (ctx.viewerId) await markSaved([...similar, ...more], ctx.viewerId);
+  return (
+    <>
+      {similar.length > 0 ? (
+        <DealRail id="similar" title={area ? `Similar deals near ${ctx.location?.city}` : "Similar deals"} href={`/categories/${deal.category.slug}`} deals={similar} now={ctx.now} unit={ctx.unit} surface="deal.similar" />
+      ) : null}
+      {more.length > 0 ? <DealRail id="more-from" title={`More from ${deal.channel.name}`} deals={more} now={ctx.now} unit={ctx.unit} surface="deal.channel" /> : null}
+      {similar.length + more.length === 0 ? (
+        <div className="flex items-center gap-3 rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
+          <CategoryIcon icon={deal.category.icon} className="size-5" />
+          <span>
+            No other {deal.category.name.toLowerCase()} deals right now. <Link href="/deals" className="font-medium text-primary hover:underline">Browse all deals</Link>
+          </span>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Records the view after the response is sent (never slows the page). */
+async function ViewRecorder({ dealId, channelId }: { dealId: string; channelId: string }) {
+  const [viewer, h] = await Promise.all([getViewer(), headers()]);
+  const snapshot = new Headers(h);
+  after(() => recordDealView({ id: dealId, channelId }, viewer?.id ?? null, "deal", snapshot));
+  return null;
+}
+
+/** schema.org Product + Offer (only facts the seller provided). */
+function JsonLd({ deal }: { deal: Deal }) {
+  const url = `${siteConfig.url}/deals/${dealPathSegment(deal.slug, deal.shortId)}`;
+  const data: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: deal.itemName ?? deal.title,
+    description: deal.description.slice(0, 500),
+    url,
+    image: deal.images.map((i) => i.url),
+    category: deal.category.name,
+  };
+  if (deal.dealPrice !== null) {
+    data.offers = {
+      "@type": "Offer",
+      price: Number(deal.dealPrice).toFixed(2),
+      priceCurrency: deal.currency,
+      url,
+      availability: deal.expired || deal.availability === "SOLD_OUT" ? "https://schema.org/OutOfStock" : deal.availability === "LIMITED" ? "https://schema.org/LimitedAvailability" : "https://schema.org/InStock",
+      ...(deal.expiresAt ? { priceValidUntil: deal.expiresAt.slice(0, 10) } : {}),
+      seller: { "@type": deal.channelKind === "BUSINESS" ? "Organization" : "Person", name: deal.channel.name },
+    };
+  }
+  // Escape "<" so seller text can never close the script tag.
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
+}

@@ -1,0 +1,123 @@
+# Changelog
+
+## [1.0.0-rc.1] — 2026-11-22 — Phase 10: Production readiness
+
+### Added
+
+- Content-Security-Policy and `/api/csp-report`; `src/instrumentation.ts` error reporting; structured logs; `ERROR_WEBHOOK_URL`.
+- `scripts/ops/backup.sh`, `scripts/ops/restore-drill.sh`; `docs/OPERATIONS.md`; `docs/LAUNCH_CHECKLIST.md`.
+- Web app manifest and icons; quality E2E sweep (axe, overflow, page errors, headers); Dependabot; CI audit step.
+- Index `AnalyticsEvent(userId, createdAt)`.
+
+### Changed
+
+- Report queue queries use tagged SQL; `effect` pinned ≥ 3.22.1; robots excludes personal pages; removed unused boilerplate assets.
+
+## [0.9.0] — 2026-11-22 — Phase 9: Advanced features
+
+### Added
+
+- For you feed with explanations; inferred interests cron.
+- Collections (private / shared by link); saved searches with alerts (`SavedSearch` model, `search-alerts` cron).
+- Business verification requests with private documents and encrypted registration numbers; staff review queue.
+- Trust panel; generated Open Graph images for deals and channels; category management.
+- `DATA_ENCRYPTION_KEY` env var (required in production); crons `infer-interests`, `prune-verification-docs`.
+
+## [0.8.0] — 2026-11-22 — Phase 8: Admin & owner system
+
+### Added
+
+- Report button and dialog on deals and channels; `REPORT_UPDATE` notifications.
+- Admin panel: reports, appeals, deals, channels, members, team, settings, audit log; admin home with work counts.
+- Enforcement: remove/restore deal, warn, suspend/close/reinstate account, suspend/reinstate channel, trust level, verification.
+- Account standing page with appeals; `expire-suspensions` cron; `ModerationAction.metadata`.
+- Demo owner login and trust & safety demo data.
+
+## [0.7.0] — 2026-11-21 — Phase 7: Analytics
+
+### Added
+
+- `PlatformDailyStat` rollup and `CHANNEL_VIEW` events; hourly `rollup-stats` and daily `prune-events` crons.
+- Business analytics page with ranges, previous-period comparison, trend charts, top deals, breakdowns, CSV.
+- Platform analytics page for staff with growth, engagement, categories, channels, geography, devices, CSV.
+- Admin home and navigation; `pnpm analytics:backfill`.
+
+## [0.6.0] — 2026-11-21 — Phase 6: Deal management
+
+### Added
+
+- Deal editor with photos, live preview, pricing integrity checks; deals list with status tabs and actions.
+- Deal lifecycle (draft, review, live, paused, expired, rejected, archived), renew and duplicate.
+- Automated risk checks and trust-based publish decision; moderator review queue with approve/reject.
+- Crons: `expire-deals`, `deal-reminders`; follower fan-out on first publish.
+- Demo moderator/seller logins and pending demo deals; static review-preview builder.
+
+## [0.5.0] — 2026-11-20 — Phase 5: Business channel system
+
+### Added
+
+- Public channel pages (cover, avatar, verified badge, follow, share, Deals / Ended / About tabs,
+  featured deals, contact reveal, JSON-LD) and a channel directory sorted by distance.
+- Follow / unfollow, "Following" page, "From channels you follow" home rail, new-follower notifications.
+- Business area: setup checklist after creating a channel, overview (followers, impressions, views,
+  clicks vs the previous week, top deals, deal counts, recent followers), channel settings (images,
+  profile, contact & social links, location with public-address switch, handle change), followers list.
+- Image upload pipeline (signed direct upload → magic-byte check → WebP variants, metadata stripped),
+  local storage driver for dev/preview, upload clean-up cron.
+- Migrations `20261120000000_channel_handles`, `20261120000100_channel_handles_constraints`.
+
+### Changed
+
+- Creating a channel now lands on `/business/setup`; the account menu shows "Business dashboard" for owners.
+- Deal pages link the seller card to the channel; sitemap includes channels with deals.
+
+## [0.4.0] — 2026-11-19 — Phase 4: Deal discovery
+
+### Added
+
+- Location-based default: location picker, viewer location resolution, `PostalCode` table + GeoNames
+  importer (`pnpm geo:import`), geocoding of channel and profile addresses.
+- Home feed sections, `/deals`, `/trending`, `/search`, category listings with filters and pagination.
+- Deal detail page with JSON-LD, coupon copy, contact reveal, directions, share, save.
+- `/dashboard/saved`, `/dashboard/history`, `/affiliate-disclosure`.
+- `/go/[shortId]` outbound redirect, `POST /api/events`, `GET /api/geo/places`, `/api/cron/[job]`
+  (trending, prune-notifications), `vercel.json` crons.
+- Demo data seeder (`pnpm db:seed:demo`). Migration `20261119100000_postal_codes`.
+
+### Security
+
+- Private channel addresses stripped and coordinates blurred; contact details revealed on request
+  and rate-limited; outbound redirect uses stored URLs only and re-validates them.
+
+## [0.3.0] — 2026-11-19 — Phase 3: Authentication & user management
+
+### Added
+
+- Outlert brand; login, sign-up, two-step verification, email verification, password reset, OAuth error pages.
+- Sign in with Google (safe linking), Cloudflare Turnstile, two-factor authentication (TOTP + backup codes).
+- Account dashboard, notifications inbox, settings (profile, interests, notification preferences), security
+  (password, 2FA, sessions, connected accounts, export, deletion).
+- Security notifications, automatic first-owner bootstrap, upgrade to channel.
+- Terms, Privacy, Contact pages. Migration `20261119000000_two_factor`. `scripts/verify-migrations.sh`.
+- docs/SECURITY.md.
+
+### Changed
+
+- Protected pages read sessions without the cookie cache (instant revocation).
+- Loading skeletons expose `role="status"` (accessibility).
+
+## [0.2.0] — 2026-11-18 — Phase 2: Foundation
+
+### Added
+
+- Project scaffold (Next.js 16.4, React 19.3, TypeScript strict, Tailwind 4, radix-ui, Lucide).
+- Prisma 7.10 schema and migrations for all 30 models; DB constraints and triggers; seed data.
+- Better Auth 1.7 integration, Resend email, Cloudflare R2 client, Upstash rate limiting.
+- In-app notifications service, API and header bell.
+- RBAC rules, guards, audit logging, env validation, health endpoint, security headers.
+- Public pages: home, categories, category detail; robots.txt; sitemap.xml.
+- Unit, integration and E2E test suites; GitHub Actions CI; docs and ADRs 0001–0005.
+
+## [0.1.0] — 2026-11-17 — Phase 1: Architecture
+
+- Architecture document approved.

@@ -1,0 +1,172 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Dark mode is class-based (next-themes sets .dark on <html>). */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens. See docs/ARCHITECTURE.md § Design system.
+ * Light blue + white surfaces, one dark-blue primary, one "deal" red for discounts.
+ * Every foreground/background pair meets WCAG AA (checked in tests/unit/contrast.test.ts).
+ */
+:root {
+  --radius: 0.75rem;
+
+  --background: #f7fafd;
+  --foreground: #0f1b2d;
+  --card: #ffffff;
+  --card-foreground: #0f1b2d;
+  --popover: #ffffff;
+  --popover-foreground: #0f1b2d;
+  --primary: #1e4fd8;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e3eeff;
+  --primary-soft-foreground: #163c9e;
+  --secondary: #eef4fa;
+  --secondary-foreground: #0f1b2d;
+  --muted: #eef4fa;
+  --muted-foreground: #5b6b82;
+  --accent: #e3eeff;
+  --accent-foreground: #163c9e;
+  --border: #dce6f0;
+  --input: #dce6f0;
+  --ring: #1e4fd8;
+
+  --deal: #d1343a;
+  --deal-foreground: #ffffff;
+  --success: #18794e;
+  --warning: #b25e09;
+  --destructive: #cd2b31;
+  --destructive-foreground: #ffffff;
+  --info: #0b68cb;
+  --verified: #0b68cb;
+
+  --gradient-from: #e8f2ff;
+  --gradient-to: #f7fafd;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f1b2d;
+}
+
+.dark {
+  --background: #0b1220;
+  --foreground: #e6edf7;
+  --card: #111a2e;
+  --card-foreground: #e6edf7;
+  --popover: #111a2e;
+  --popover-foreground: #e6edf7;
+  --primary: #5b8cff;
+  --primary-foreground: #0b1220;
+  --primary-soft: #1a2a4d;
+  --primary-soft-foreground: #c9d9ff;
+  --secondary: #172238;
+  --secondary-foreground: #e6edf7;
+  --muted: #172238;
+  --muted-foreground: #93a3bc;
+  --accent: #1a2a4d;
+  --accent-foreground: #c9d9ff;
+  --border: #24324d;
+  --input: #24324d;
+  --ring: #5b8cff;
+
+  --deal: #ff6369;
+  --deal-foreground: #0b1220;
+  --success: #3dd68c;
+  --warning: #f1a10d;
+  --destructive: #ff6369;
+  --destructive-foreground: #0b1220;
+  --info: #5eb0ef;
+  --verified: #5eb0ef;
+
+  --gradient-from: #14213d;
+  --gradient-to: #0b1220;
+
+  --sidebar: #0e1628;
+  --sidebar-foreground: #e6edf7;
+}
+
+@theme inline {
+  --font-sans: var(--font-rethink-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-deal: var(--deal);
+  --color-deal-foreground: var(--deal-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-verified: var(--verified);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "ss01";
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Charts (Recharts) ----------
+   One brand hue for the selected period; a dashed neutral for the comparison
+   period (a reference line, not a category — dash is its second encoding).
+   Validated: contrast ≥ 3:1 on card surfaces in light and dark. */
+:root {
+  --chart-current: #1e4fd8;
+  --chart-previous: #8a94a6;
+  --chart-grid: #e6ebf2;
+}
+.dark {
+  --chart-current: #5b8cff;
+  --chart-previous: #6b7590;
+  --chart-grid: #1f2a40;
+}
+.chart-cur .recharts-area-curve { stroke: var(--chart-current); stroke-width: 2; }
+.chart-cur .recharts-area-area { fill: var(--chart-current); fill-opacity: 0.1; }
+.chart-prev .recharts-line-curve { stroke: var(--chart-previous); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.chart-root .recharts-cartesian-grid line { stroke: var(--chart-grid); }
+.chart-root .recharts-cartesian-axis-tick-value { fill: var(--muted-foreground); font-size: 12px; }
+.chart-root .recharts-active-dot circle { fill: var(--chart-current); stroke: var(--card); stroke-width: 2; }
+.chart-root .recharts-tooltip-cursor { stroke: var(--muted-foreground); stroke-opacity: 0.4; }

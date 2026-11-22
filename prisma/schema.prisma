@@ -1,0 +1,904 @@
+// =============================================================================
+// Outlert — Prisma schema (Prisma ORM 7.x, PostgreSQL / Neon)
+// Conventions:
+//   * Every DateTime is timestamptz(3) and is written in UTC.
+//   * Money is Decimal(14,4) + an explicit ISO-4217 currency column.
+//   * Soft delete via `deletedAt` on User, Channel, Deal.
+//   * Constraints Prisma cannot express (CHECKs, partial indexes, FTS, triggers)
+//     live in hand-written migrations under prisma/migrations (see DATABASE_SCHEMA.md).
+// =============================================================================
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+// Prisma 7: no `url` here. The CLI reads prisma.config.ts (direct URL);
+// the app passes the pooled URL to the driver adapter at runtime.
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+enum PlatformRole {
+  USER
+  ADMIN
+  OWNER
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DEACTIVATED
+}
+
+enum ChannelKind {
+  INDIVIDUAL
+  BUSINESS
+}
+
+enum ChannelStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum TrustLevel {
+  NEW
+  STANDARD
+  TRUSTED
+  RESTRICTED
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+  REVOKED
+}
+
+enum DealType {
+  PHYSICAL_PRODUCT
+  DIGITAL_PRODUCT
+  SERVICE
+  FOOD_DINING
+  TRAVEL_STAY
+  SUBSCRIPTION
+}
+
+enum RedemptionMethod {
+  EXTERNAL_LINK
+  AFFILIATE_LINK
+  CONTACT_SELLER
+  IN_STORE
+}
+
+enum OfferKind {
+  PRICE_DROP
+  PERCENT_OFF
+  BOGO
+  FREEBIE
+  OTHER
+}
+
+enum DealStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  PAUSED
+  EXPIRED
+  REJECTED
+  ARCHIVED
+  REMOVED
+}
+
+enum Availability {
+  AVAILABLE
+  LIMITED
+  SOLD_OUT
+}
+
+enum AssetPurpose {
+  DEAL_IMAGE
+  CHANNEL_AVATAR
+  CHANNEL_COVER
+  USER_AVATAR
+  VERIFICATION_DOC
+}
+
+enum AssetStatus {
+  PENDING
+  READY
+  ATTACHED
+  REJECTED
+  DELETED
+}
+
+enum ReportReason {
+  FRAUD
+  FAKE_PRODUCT
+  MISLEADING_DISCOUNT
+  SPAM
+  INAPPROPRIATE
+  BROKEN_LINK
+  SUSPICIOUS_BUSINESS
+  EXPIRED_NOT_MARKED
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  ACTIONED
+  DISMISSED
+}
+
+enum ModerationActionType {
+  APPROVE_DEAL
+  REJECT_DEAL
+  REMOVE_DEAL
+  RESTORE_DEAL
+  WARN_USER
+  SUSPEND_USER
+  REINSTATE_USER
+  SUSPEND_CHANNEL
+  REINSTATE_CHANNEL
+  CHANGE_TRUST_LEVEL
+  VERIFY_CHANNEL
+  REVOKE_VERIFICATION
+  DISMISS_REPORT
+}
+
+enum AppealStatus {
+  OPEN
+  UPHELD
+  OVERTURNED
+}
+
+enum RiskSeverity {
+  INFO
+  WARN
+  HIGH
+}
+
+enum NotificationType {
+  NEW_DEAL_FROM_FOLLOWED
+  SAVED_DEAL_EXPIRING
+  INTEREST_MATCH
+  NEW_FOLLOWER
+  DEAL_APPROVED
+  DEAL_REJECTED
+  DEAL_REMOVED
+  MODERATION_WARNING
+  VERIFICATION_DECISION
+  SECURITY_ALERT
+  SYSTEM_ANNOUNCEMENT
+  REPORT_UPDATE
+}
+
+enum AnalyticsEventType {
+  IMPRESSION
+  VIEW
+  OUTBOUND_CLICK
+  AFFILIATE_CLICK
+  CONTACT_CLICK
+  DIRECTIONS_CLICK
+  COUPON_COPY
+  SAVE
+  UNSAVE
+  SHARE
+  FOLLOW
+  UNFOLLOW
+  CHANNEL_VIEW
+}
+
+enum InterestSource {
+  EXPLICIT
+  INFERRED
+}
+
+enum AdminPermission {
+  REPORTS_REVIEW
+  DEALS_MODERATE
+  DEALS_REMOVE
+  USERS_VIEW
+  USERS_SUSPEND
+  CHANNELS_REVIEW
+  CHANNELS_SUSPEND
+  VERIFICATIONS_DECIDE
+  APPEALS_DECIDE
+  CATEGORIES_MANAGE
+  ANALYTICS_VIEW
+  ANALYTICS_EXPORT
+  AUDIT_VIEW
+}
+
+// ---------- Identity (Better Auth core tables + our fields) ----------
+model User {
+  id               String        @id
+  name             String
+  email            String        @unique
+  emailVerified    Boolean       @default(false)
+  image            String?
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+  // Ours. Registered in Better Auth as additionalFields with input:false where privileged.
+  platformRole     PlatformRole  @default(USER)
+  status           AccountStatus @default(ACTIVE)
+  suspendedUntil   DateTime?     @db.Timestamptz(3)
+  locale           String        @default("en-US")
+  timeZone         String? // IANA, e.g. America/Chicago. Null = use browser / platform default.
+  countryCode      String        @default("US") @db.Char(2)
+  postalCode       String?
+  latitude         Decimal?      @db.Decimal(9, 6)
+  longitude        Decimal?      @db.Decimal(9, 6)
+  twoFactorEnabled Boolean       @default(false) // Better Auth two-factor plugin
+  lastActiveAt     DateTime?     @db.Timestamptz(3)
+  deletedAt        DateTime?     @db.Timestamptz(3)
+
+  sessions               Session[]
+  accounts               Account[]
+  twoFactors             TwoFactor[]
+  channels               Channel[]                @relation("ChannelOwner")
+  follows                Follow[]
+  savedDeals             SavedDeal[]
+  collections            DealCollection[]
+  viewHistory            DealViewHistory[]
+  searches               SearchHistory[]
+  savedSearches          SavedSearch[]
+  interests              UserInterest[]
+  notifications          Notification[]
+  notificationPrefs      NotificationPreference[]
+  adminGrants            AdminGrant[]             @relation("GrantedTo")
+  grantsGiven            AdminGrant[]             @relation("GrantedBy")
+  reports                Report[]                 @relation("Reporter")
+  assets                 MediaAsset[]
+  modActions             ModerationAction[]       @relation("ModActor")
+  modTargets             ModerationAction[]       @relation("ModTargetUser")
+  appeals                Appeal[]                 @relation("Appellant")
+  auditLogs              AuditLog[]
+  authoredDeals          Deal[]                   @relation("DealAuthor")
+  verificationsSubmitted BusinessVerification[]   @relation("VerificationSubmitter")
+  verificationsReviewed  BusinessVerification[]   @relation("VerificationReviewer")
+  reportsAssigned        Report[]                 @relation("ReportAssignee")
+  appealsReviewed        Appeal[]                 @relation("AppealReviewer")
+
+  @@index([platformRole])
+  @@index([status])
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+/// TOTP secret + backup codes (Better Auth two-factor plugin; values encrypted by Better Auth).
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime? @db.Timestamptz(3)
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+}
+
+model AdminGrant {
+  id          String          @id @default(cuid(2))
+  userId      String
+  permission  AdminPermission
+  grantedById String
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  user        User            @relation("GrantedTo", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy   User            @relation("GrantedBy", fields: [grantedById], references: [id], onDelete: Restrict)
+
+  @@unique([userId, permission])
+}
+
+// ---------- Shared ----------
+model Address {
+  id          String    @id @default(cuid(2))
+  line1       String?
+  line2       String?
+  city        String
+  region      String? // US state code, province, etc.
+  postalCode  String?
+  countryCode String    @db.Char(2) // ISO 3166-1 alpha-2
+  latitude    Decimal?  @db.Decimal(9, 6)
+  longitude   Decimal?  @db.Decimal(9, 6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  channels    Channel[]
+  deals       Deal[]
+
+  @@index([countryCode, region, city])
+  @@index([latitude, longitude])
+}
+
+model MediaAsset {
+  id         String       @id @default(cuid(2))
+  ownerId    String
+  purpose    AssetPurpose
+  status     AssetStatus  @default(PENDING)
+  storageKey String       @unique // server-generated, never from the client
+  mimeType   String? // detected from magic bytes after upload
+  bytes      Int?
+  width      Int?
+  height     Int?
+  blurHash   String?
+  variants   Json? // { thumb: key, card: key, full: key }
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+  attachedAt DateTime?    @db.Timestamptz(3)
+  owner      User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  dealImages DealImage[]
+
+  @@index([status, createdAt])
+  @@index([ownerId])
+}
+
+model Category {
+  id          String         @id @default(cuid(2))
+  parentId    String?
+  slug        String         @unique
+  name        String
+  description String?
+  icon        String? // Lucide icon name
+  sortOrder   Int            @default(0)
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  parent      Category?      @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[]     @relation("CategoryTree")
+  deals       Deal[]
+  channels    Channel[]
+  interests   UserInterest[]
+
+  @@index([parentId, sortOrder])
+}
+
+// ---------- Channels ----------
+model Channel {
+  id                 String                 @id @default(cuid(2))
+  ownerId            String
+  handle             String                 @unique // stored lowercase; lower() unique index in SQL
+  name               String
+  kind               ChannelKind            @default(INDIVIDUAL)
+  description        String?
+  categoryId         String?
+  avatarKey          String?
+  coverKey           String?
+  websiteUrl         String?
+  publicEmail        String?
+  phoneE164          String?
+  whatsappE164       String?
+  socialLinks        Json? // [{ platform, url }] validated by Zod
+  addressId          String?
+  showAddress        Boolean                @default(false)
+  status             ChannelStatus          @default(ACTIVE)
+  trustLevel         TrustLevel             @default(NEW)
+  verificationStatus VerificationStatus     @default(UNVERIFIED)
+  verifiedAt         DateTime?              @db.Timestamptz(3)
+  followerCount      Int                    @default(0)
+  activeDealCount    Int                    @default(0)
+  handleChangedAt    DateTime?              @db.Timestamptz(3)
+  createdAt          DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime               @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime?              @db.Timestamptz(3)
+  owner              User                   @relation("ChannelOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  category           Category?              @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  address            Address?               @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  deals              Deal[]
+  followers          Follow[]
+  verifications      BusinessVerification[]
+  reports            Report[]
+  modActions         ModerationAction[]
+  dailyStats         ChannelDailyStat[]
+  handleAliases      ChannelHandleAlias[]
+
+  @@index([ownerId])
+  @@index([status, followerCount(sort: Desc)])
+  @@index([categoryId])
+}
+
+/// A channel's previous handles. Old URLs redirect to the channel; the handle stays reserved for it.
+model ChannelHandleAlias {
+  handle    String   @id
+  channelId String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@index([channelId])
+}
+
+model Follow {
+  userId    String
+  channelId String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@id([userId, channelId])
+  @@index([channelId, createdAt])
+}
+
+model BusinessVerification {
+  id                 String             @id @default(cuid(2))
+  channelId          String
+  submittedById      String
+  legalName          String
+  registrationNumber String? // encrypted at the application layer
+  documentKeys       String[] // private R2 keys
+  status             VerificationStatus @default(PENDING)
+  reviewerId         String?
+  reviewerNote       String?
+  submittedAt        DateTime           @default(now()) @db.Timestamptz(3)
+  decidedAt          DateTime?          @db.Timestamptz(3)
+  expiresAt          DateTime?          @db.Timestamptz(3)
+  channel            Channel            @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  submittedBy        User               @relation("VerificationSubmitter", fields: [submittedById], references: [id], onDelete: Cascade)
+  reviewer           User?              @relation("VerificationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([status, submittedAt])
+  @@index([channelId])
+}
+
+// ---------- Deals ----------
+model Deal {
+  id                    String                   @id @default(cuid(2))
+  shortId               String                   @unique @db.VarChar(12) // URL suffix
+  slug                  String // title words; canonical URL = slug-shortId
+  channelId             String
+  authorId              String
+  title                 String                   @db.VarChar(140)
+  description           String                   @db.VarChar(5000)
+  itemName              String?                  @db.VarChar(140)
+  dealType              DealType
+  redemptionMethod      RedemptionMethod
+  offerKind             OfferKind                @default(PRICE_DROP)
+  categoryId            String
+  currency              String                   @default("USD") @db.Char(3) // ISO 4217
+  originalPrice         Decimal?                 @db.Decimal(14, 4)
+  dealPrice             Decimal?                 @db.Decimal(14, 4)
+  discountPercent       Decimal?                 @db.Decimal(5, 2) // computed by the service only
+  offerSummary          String?                  @db.VarChar(80)
+  couponCode            String?                  @db.VarChar(64)
+  externalUrl           String?
+  affiliateUrl          String?
+  outboundHost          String?
+  contactPhoneE164      String?
+  addressId             String?
+  terms                 String?                  @db.VarChar(3000)
+  availability          Availability             @default(AVAILABLE)
+  startsAt              DateTime?                @db.Timestamptz(3)
+  expiresAt             DateTime?                @db.Timestamptz(3)
+  status                DealStatus               @default(DRAFT)
+  statusChangedAt       DateTime                 @default(now()) @db.Timestamptz(3)
+  publishedAt           DateTime?                @db.Timestamptz(3)
+  firstPublishedAt      DateTime?                @db.Timestamptz(3)
+  rejectionReason       String?
+  riskScore             Int                      @default(0)
+  isHiddenPendingReview Boolean                  @default(false)
+  viewCount             Int                      @default(0)
+  saveCount             Int                      @default(0)
+  clickCount            Int                      @default(0)
+  trendingScore         Float                    @default(0)
+  createdAt             DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime                 @updatedAt @db.Timestamptz(3)
+  deletedAt             DateTime?                @db.Timestamptz(3)
+  // Full-text search vector. Converted to a GENERATED ALWAYS ... STORED column in
+  // migration 20261118000100_constraints_and_search. Never written by the app.
+  searchVector          Unsupported("tsvector")?
+  channel               Channel                  @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  author                User                     @relation("DealAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  category              Category                 @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  address               Address?                 @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  images                DealImage[]
+  savedBy               SavedDeal[]
+  collectionItems       DealCollectionItem[]
+  viewHistory           DealViewHistory[]
+  riskSignals           DealRiskSignal[]
+  reports               Report[]
+  modActions            ModerationAction[]
+  dailyStats            DealDailyStat[]
+  events                AnalyticsEvent[]
+
+  @@index([channelId, status, publishedAt(sort: Desc)])
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([categoryId, status, publishedAt(sort: Desc)])
+  @@index([status, discountPercent(sort: Desc)])
+  @@index([status, trendingScore(sort: Desc)])
+  @@index([status, expiresAt])
+  @@index([outboundHost])
+  @@index([authorId])
+  @@index([searchVector], type: Gin)
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+model DealImage {
+  id        String     @id @default(cuid(2))
+  dealId    String
+  assetId   String
+  sortOrder Int
+  altText   String?    @db.VarChar(200)
+  deal      Deal       @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  asset     MediaAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([dealId, sortOrder])
+  @@unique([dealId, assetId])
+  @@index([assetId])
+}
+
+model DealRiskSignal {
+  id        String       @id @default(cuid(2))
+  dealId    String
+  code      String
+  severity  RiskSeverity
+  details   Json?
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  clearedAt DateTime?    @db.Timestamptz(3)
+  deal      Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([dealId])
+  @@index([severity, clearedAt])
+}
+
+// ---------- Engagement ----------
+model SavedDeal {
+  userId    String
+  dealId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dealId])
+  @@index([dealId])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model DealCollection {
+  id          String               @id @default(cuid(2))
+  userId      String
+  name        String               @db.VarChar(80)
+  description String?              @db.VarChar(500)
+  isPublic    Boolean              @default(false)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @db.Timestamptz(3)
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items       DealCollectionItem[]
+
+  @@index([userId])
+}
+
+model DealCollectionItem {
+  collectionId String
+  dealId       String
+  addedAt      DateTime       @default(now()) @db.Timestamptz(3)
+  collection   DealCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  deal         Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, dealId])
+  @@index([dealId])
+}
+
+model DealViewHistory {
+  userId   String
+  dealId   String
+  viewedAt DateTime @default(now()) @db.Timestamptz(3)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deal     Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dealId])
+  @@index([userId, viewedAt(sort: Desc)])
+  @@index([dealId])
+}
+
+model SearchHistory {
+  id        String   @id @default(cuid(2))
+  userId    String
+  query     String   @db.VarChar(200)
+  filters   Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+/// A search a member saved, optionally with alerts for new matching deals (Phase 9).
+model SavedSearch {
+  id             String    @id @default(cuid(2))
+  userId         String
+  /// Normalised query string of the filters (stable key for dedupe), e.g. "?q=bike&how=local".
+  query          String    @db.VarChar(500)
+  label          String    @db.VarChar(120)
+  /// Location snapshot when the search was saved ("near" searches alert on deals near here).
+  latitude       Decimal?  @db.Decimal(9, 6)
+  longitude      Decimal?  @db.Decimal(9, 6)
+  placeLabel     String?   @db.VarChar(120)
+  alerts         Boolean   @default(true)
+  lastCheckedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  lastNotifiedAt DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, query])
+  @@index([alerts, lastCheckedAt])
+}
+
+model UserInterest {
+  userId     String
+  categoryId String
+  weight     Float          @default(1)
+  source     InterestSource
+  updatedAt  DateTime       @updatedAt @db.Timestamptz(3)
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([userId, categoryId])
+  @@index([categoryId])
+}
+
+// ---------- Trust & moderation ----------
+model Report {
+  id           String            @id @default(cuid(2))
+  reporterId   String?
+  dealId       String?
+  channelId    String?
+  reason       ReportReason
+  details      String?           @db.VarChar(2000)
+  status       ReportStatus      @default(OPEN)
+  assignedToId String?
+  resolutionId String?
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  resolvedAt   DateTime?         @db.Timestamptz(3)
+  reporter     User?             @relation("Reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  deal         Deal?             @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  channel      Channel?          @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  resolution   ModerationAction? @relation(fields: [resolutionId], references: [id], onDelete: SetNull)
+  assignedTo   User?             @relation("ReportAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([dealId, status])
+  @@index([channelId, status])
+  @@index([reporterId])
+}
+
+model ModerationAction {
+  id            String               @id @default(cuid(2))
+  actorId       String
+  type          ModerationActionType
+  dealId        String?
+  channelId     String?
+  targetUserId  String?
+  reasonCode    String
+  publicMessage String?
+  internalNote  String?
+  /// Prior state needed to reverse the action on appeal (e.g. previous trust level).
+  metadata      Json?
+  createdAt     DateTime             @default(now()) @db.Timestamptz(3)
+  actor         User                 @relation("ModActor", fields: [actorId], references: [id], onDelete: Restrict)
+  targetUser    User?                @relation("ModTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  deal          Deal?                @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  channel       Channel?             @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  reports       Report[]
+  appeals       Appeal[]
+
+  @@index([dealId, createdAt])
+  @@index([channelId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model Appeal {
+  id                 String           @id @default(cuid(2))
+  moderationActionId String
+  appellantId        String
+  message            String           @db.VarChar(2000)
+  status             AppealStatus     @default(OPEN)
+  reviewerId         String?
+  decisionNote       String?
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  decidedAt          DateTime?        @db.Timestamptz(3)
+  action             ModerationAction @relation(fields: [moderationActionId], references: [id], onDelete: Cascade)
+  appellant          User             @relation("Appellant", fields: [appellantId], references: [id], onDelete: Cascade)
+  reviewer           User?            @relation("AppealReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@unique([moderationActionId, appellantId])
+  @@index([status, createdAt])
+  @@index([appellantId])
+}
+
+model AuditLog {
+  id         BigInt        @id @default(autoincrement())
+  actorId    String?
+  actorRole  PlatformRole?
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  ipHash     String?
+  userAgent  String?
+  requestId  String?
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+  actor      User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+}
+
+// ---------- Notifications ----------
+model Notification {
+  id        String           @id @default(cuid(2))
+  userId    String
+  type      NotificationType
+  title     String           @db.VarChar(160)
+  body      String?          @db.VarChar(1000)
+  href      String?
+  data      Json?
+  dedupeKey String?
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model NotificationPreference {
+  userId String
+  type   NotificationType
+  inApp  Boolean          @default(true)
+  email  Boolean          @default(false)
+  push   Boolean          @default(false)
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, type])
+}
+
+// ---------- Analytics ----------
+model AnalyticsEvent {
+  id           BigInt             @id @default(autoincrement())
+  type         AnalyticsEventType
+  dealId       String?
+  channelId    String?
+  userId       String?
+  visitorId    String
+  surface      String?
+  position     Int?
+  referrerHost String?
+  countryCode  String?            @db.Char(2)
+  region       String?
+  deviceClass  String?
+  dedupeKey    String?            @unique
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  deal         Deal?              @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([dealId, type, createdAt])
+  @@index([channelId, type, createdAt])
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model DealDailyStat {
+  dealId          String
+  date            DateTime @db.Date
+  impressions     Int      @default(0)
+  views           Int      @default(0)
+  uniqueViewers   Int      @default(0)
+  outboundClicks  Int      @default(0)
+  affiliateClicks Int      @default(0)
+  contactClicks   Int      @default(0)
+  directionClicks Int      @default(0)
+  couponCopies    Int      @default(0)
+  saves           Int      @default(0)
+  shares          Int      @default(0)
+  deal            Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@id([dealId, date])
+  @@index([date])
+}
+
+/// Platform-wide daily rollup (owner analytics). Unique visitors are per day: they can't be summed.
+model PlatformDailyStat {
+  date            DateTime @id @db.Date
+  newUsers        Int      @default(0)
+  activeUsers     Int      @default(0)
+  uniqueVisitors  Int      @default(0)
+  newChannels     Int      @default(0)
+  dealsPublished  Int      @default(0)
+  impressions     Int      @default(0)
+  views           Int      @default(0)
+  outboundClicks  Int      @default(0)
+  affiliateClicks Int      @default(0)
+  contactClicks   Int      @default(0)
+  saves           Int      @default(0)
+  shares          Int      @default(0)
+  follows         Int      @default(0)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model ChannelDailyStat {
+  channelId       String
+  date            DateTime @db.Date
+  followersGained Int      @default(0)
+  followersLost   Int      @default(0)
+  followerTotal   Int      @default(0)
+  profileViews    Int      @default(0)
+  channel         Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, date])
+  @@index([date])
+}
+
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+}
+
+// ---------- Geography ----------
+/// Postal code centroids (GeoNames, CC BY 4.0). Powers "near me": ZIP/city -> coordinates.
+/// Loaded by `pnpm geo:import US` (scripts/import-postal-codes.ts).
+model PostalCode {
+  countryCode String  @db.Char(2)
+  postalCode  String
+  placeName   String
+  adminCode1  String? // US state code, province code, etc.
+  adminName1  String?
+  latitude    Decimal @db.Decimal(9, 6)
+  longitude   Decimal @db.Decimal(9, 6)
+
+  @@id([countryCode, postalCode])
+  @@index([countryCode, adminCode1, placeName])
+  @@index([placeName])
+  @@index([latitude, longitude])
+}
