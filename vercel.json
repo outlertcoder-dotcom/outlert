@@ -3,16 +3,16 @@
   "buildCommand": "pnpm db:deploy && pnpm build",
   "regions": ["iad1"],
   "crons": [
-    { "path": "/api/cron/trending", "schedule": "*/15 * * * *" },
-    { "path": "/api/cron/prune-notifications", "schedule": "17 4 * * *" },
-    { "path": "/api/cron/prune-uploads", "schedule": "41 * * * *" },
-    { "path": "/api/cron/expire-deals", "schedule": "*/10 * * * *" },
-    { "path": "/api/cron/deal-reminders", "schedule": "23 * * * *" },
-    { "path": "/api/cron/rollup-stats", "schedule": "5 * * * *" },
+    { "path": "/api/cron/expire-deals", "schedule": "0 0 * * *" },
+    { "path": "/api/cron/expire-suspensions", "schedule": "10 0 * * *" },
+    { "path": "/api/cron/rollup-stats", "schedule": "20 0 * * *" },
+    { "path": "/api/cron/trending", "schedule": "30 0 * * *" },
+    { "path": "/api/cron/deal-reminders", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/search-alerts", "schedule": "0 14 * * *" },
+    { "path": "/api/cron/prune-uploads", "schedule": "41 2 * * *" },
     { "path": "/api/cron/prune-events", "schedule": "47 3 * * *" },
-    { "path": "/api/cron/expire-suspensions", "schedule": "13 * * * *" },
-    { "path": "/api/cron/search-alerts", "schedule": "33 * * * *" },
-    { "path": "/api/cron/infer-interests", "schedule": "21 5 * * *" },
-    { "path": "/api/cron/prune-verification-docs", "schedule": "51 4 * * *" }
+    { "path": "/api/cron/prune-notifications", "schedule": "17 4 * * *" },
+    { "path": "/api/cron/prune-verification-docs", "schedule": "51 4 * * *" },
+    { "path": "/api/cron/infer-interests", "schedule": "21 5 * * *" }
   ]
 }
