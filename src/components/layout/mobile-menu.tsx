@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { Logo } from "@/components/layout/logo";
+import { NavLink } from "@/components/layout/nav-link";
+import { primaryNav } from "@/config/nav";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { CategoryNode } from "@/server/modules/categories/queries";
@@ -28,27 +30,44 @@ export function MobileMenu({ categories }: { categories: Pick<CategoryNode, "id"
           </SheetTitle>
           <SheetDescription className="sr-only">Site navigation</SheetDescription>
         </SheetHeader>
-        <nav aria-label="Categories" className="flex flex-col gap-0.5 overflow-y-auto p-3">
-          <p className="px-3 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Browse</p>
-          {categories.map((c) => (
+        <div className="overflow-y-auto">
+          <nav aria-label="Primary" className="flex flex-col gap-0.5 border-b p-3">
+            {primaryNav.map((item) => (
+              <NavLink
+                key={item.href}
+                href={item.href}
+                match={item.match}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-muted"
+                activeClassName="bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft"
+              >
+                <item.icon className="size-5 text-muted-foreground" aria-hidden />
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+          <nav aria-label="Categories" className="flex flex-col gap-0.5 p-3">
+            <p className="px-3 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Browse</p>
+            {categories.map((c) => (
+              <Link
+                key={c.id}
+                href={`/categories/${c.slug}`}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-muted"
+              >
+                <CategoryIcon icon={c.icon} className="size-4.5 text-muted-foreground" />
+                {c.name}
+              </Link>
+            ))}
             <Link
-              key={c.id}
-              href={`/categories/${c.slug}`}
+              href="/categories"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-muted"
+              className="px-3 py-2.5 text-sm font-medium text-primary"
             >
-              <CategoryIcon icon={c.icon} className="size-4.5 text-muted-foreground" />
-              {c.name}
+              All categories
             </Link>
-          ))}
-          <Link
-            href="/categories"
-            onClick={() => setOpen(false)}
-            className="px-3 py-2.5 text-sm font-medium text-primary"
-          >
-            All categories
-          </Link>
-        </nav>
+          </nav>
+        </div>
       </SheetContent>
     </Sheet>
   );

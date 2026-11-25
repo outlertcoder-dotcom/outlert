@@ -29,7 +29,10 @@ export function initials(name: string): string {
 }
 
 /** Header account area: sign-in buttons for visitors, avatar menu for members. */
-export function AccountMenu({ channelHandle, canModerate }: { channelHandle?: string | null; canModerate?: boolean } = {}) {
+export function AccountMenu({
+  channelHandle,
+  canModerate,
+}: { channelHandle?: string | null; canModerate?: boolean } = {}) {
   const { data, isPending } = useSession();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);

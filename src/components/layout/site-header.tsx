@@ -5,6 +5,7 @@ import { getViewer, loadActor } from "@/server/auth/guards";
 import { isStaff } from "@/server/auth/permissions";
 import { getOwnChannelSummary } from "@/server/modules/channels/service";
 import { MobileMenu } from "@/components/layout/mobile-menu";
+import { RailToggle } from "@/components/layout/rail-toggle";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { HeaderLocation, LocationChipSkeleton } from "@/components/location/header-location";
@@ -23,6 +24,7 @@ export function SiteHeader() {
         <Suspense fallback={<span className="size-10 lg:hidden" />}>
           <HeaderMenu />
         </Suspense>
+        <RailToggle />
         <Logo />
         <div className="ml-2 hidden md:block">
           <Suspense fallback={<LocationChipSkeleton />}>
@@ -64,6 +66,8 @@ async function HeaderMenu() {
 /** Owners get "Business dashboard" in their menu. Reads the session → inside Suspense. */
 async function AccountMenuWithChannel() {
   const viewer = await getViewer();
-  const [channel, actor] = viewer ? await Promise.all([getOwnChannelSummary(viewer.id), loadActor(viewer.id)]) : [null, null];
+  const [channel, actor] = viewer
+    ? await Promise.all([getOwnChannelSummary(viewer.id), loadActor(viewer.id)])
+    : [null, null];
   return <AccountMenu channelHandle={channel?.handle ?? null} canModerate={Boolean(actor && isStaff(actor))} />;
 }

@@ -12,7 +12,9 @@ export function NavLink({
   className,
   activeClassName,
   children,
+  onClick,
 }: {
+  onClick?: () => void;
   href: string;
   match?: "exact" | "prefix";
   className?: string;
@@ -23,7 +25,12 @@ export function NavLink({
   const path = href.split("?")[0];
   const active = match === "exact" ? pathname === path : pathname === path || pathname.startsWith(`${path}/`);
   return (
-    <Link href={href} aria-current={active ? "page" : undefined} className={cn(className, active && activeClassName)}>
+    <Link
+      href={href}
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={cn(className, active && activeClassName)}
+    >
       {children}
     </Link>
   );

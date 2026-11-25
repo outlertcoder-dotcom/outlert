@@ -10,29 +10,45 @@ const itemClass =
   "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground";
 const activeClass = "bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft";
 
-/** Desktop left rail (YouTube-style). Hidden below the lg breakpoint. */
+/** In the compact rail, primary items stack icon over a small label (YouTube mini-guide). */
+const miniItemClass =
+  "in-data-[rail=collapsed]:flex-col in-data-[rail=collapsed]:gap-1 in-data-[rail=collapsed]:px-1 in-data-[rail=collapsed]:py-3 in-data-[rail=collapsed]:text-[11px]";
+
+/** Hidden while the rail is compact. */
+const fullOnly = "in-data-[rail=collapsed]:hidden";
+
+/**
+ * Desktop left rail (YouTube-style), hidden below the lg breakpoint (phones/tablets use
+ * the header's slide-in menu). The header's RailToggle switches it between full (w-60)
+ * and compact (w-20) by setting `data-rail="collapsed"` on <html>.
+ */
 export function SideRail() {
   return (
-    <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-y-auto border-r bg-sidebar px-3 py-4 lg:block">
+    <aside
+      id="side-rail"
+      className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-x-hidden overflow-y-auto border-r bg-sidebar px-3 py-4 transition-[width] duration-200 ease-out in-data-[rail=collapsed]:w-20 in-data-[rail=collapsed]:px-1.5 motion-reduce:transition-none lg:block"
+    >
       <nav aria-label="Primary" className="flex flex-col gap-1">
         {primaryNav.map((item) => (
           <NavLink
             key={item.href}
             href={item.href}
             match={item.match}
-            className={itemClass}
+            className={`${itemClass} ${miniItemClass}`}
             activeClassName={activeClass}
           >
-            <item.icon className="size-5" aria-hidden />
-            {item.label}
+            <item.icon className="size-5 shrink-0" aria-hidden />
+            <span className="truncate in-data-[rail=collapsed]:max-w-full">{item.label}</span>
           </NavLink>
         ))}
       </nav>
-      <div className="my-4 h-px bg-border" />
-      <p className="px-3 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Browse</p>
-      <Suspense fallback={<RailCategoriesSkeleton />}>
-        <RailCategories />
-      </Suspense>
+      <div className={fullOnly}>
+        <div className="my-4 h-px bg-border" />
+        <p className="px-3 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Browse</p>
+        <Suspense fallback={<RailCategoriesSkeleton />}>
+          <RailCategories />
+        </Suspense>
+      </div>
     </aside>
   );
 }
