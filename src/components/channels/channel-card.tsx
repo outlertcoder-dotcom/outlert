@@ -1,4 +1,4 @@
-import { BadgeCheck, Globe, MapPin } from "lucide-react";
+import { BadgeCheck, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatDistance } from "@/lib/geo";
@@ -7,27 +7,48 @@ import { ChannelAvatar } from "./channel-avatar";
 import { FollowButton } from "./follow-button";
 
 /** Directory card: cover strip, avatar, name, stats, follow. The name link covers the card. */
-export function ChannelCard({ channel, unit = "mi", showFollow = true }: { channel: Channel; unit?: "mi" | "km"; showFollow?: boolean }) {
+export function ChannelCard({
+  channel,
+  unit = "mi",
+  showFollow = true,
+}: {
+  channel: Channel;
+  unit?: "mi" | "km";
+  showFollow?: boolean;
+}) {
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-ring">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition focus-within:ring-2 focus-within:ring-ring hover:-translate-y-0.5 hover:shadow-md">
       <div className="relative h-16 bg-gradient-to-r from-[var(--gradient-from)] to-[var(--gradient-to)]">
-        {channel.coverUrl ? <Image src={channel.coverUrl} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className="object-cover" /> : null}
+        {channel.coverUrl ? (
+          <Image src={channel.coverUrl} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className="object-cover" />
+        ) : null}
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4 pt-0">
         <div className="-mt-7 flex items-end justify-between gap-2">
           <ChannelAvatar name={channel.name} url={channel.avatarUrl} size="lg" ring className="size-14 text-base" />
           {showFollow ? (
             <div className="relative z-10">
-              <FollowButton channelId={channel.id} channelName={channel.name} initialFollowing={Boolean(channel.following)} size="sm" className="min-w-24" />
+              <FollowButton
+                channelId={channel.id}
+                channelName={channel.name}
+                initialFollowing={Boolean(channel.following)}
+                size="sm"
+                className="min-w-24"
+              />
             </div>
           ) : null}
         </div>
         <div className="min-w-0">
           <h3 className="flex items-center gap-1 font-semibold">
-            <Link href={`/channels/${channel.handle}`} className="truncate after:absolute after:inset-0 focus-visible:outline-none">
+            <Link
+              href={`/channels/${channel.handle}`}
+              className="truncate after:absolute after:inset-0 focus-visible:outline-none"
+            >
               {channel.name}
             </Link>
-            {channel.verified ? <BadgeCheck className="size-4 shrink-0 text-verified" aria-label="Verified business" /> : null}
+            {channel.verified ? (
+              <BadgeCheck className="size-4 shrink-0 text-verified" aria-label="Verified business" />
+            ) : null}
           </h3>
           <p className="truncate text-xs text-muted-foreground">
             @{channel.handle}
@@ -35,12 +56,16 @@ export function ChannelCard({ channel, unit = "mi", showFollow = true }: { chann
           </p>
         </div>
         <div className="mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span className="flex min-w-0 items-center gap-1">
-            {channel.isOnline ? <Globe className="size-3.5 shrink-0" aria-hidden /> : <MapPin className="size-3.5 shrink-0" aria-hidden />}
-            <span className="truncate">
-              {channel.isOnline ? "Online store" : `${channel.distanceMiles !== undefined ? `${formatDistance(channel.distanceMiles, unit)} · ` : ""}${[channel.city, channel.region].filter(Boolean).join(", ")}`}
+          {channel.isOnline ? (
+            <span />
+          ) : (
+            <span className="flex min-w-0 items-center gap-1">
+              <MapPin className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">
+                {`${channel.distanceMiles !== undefined ? `${formatDistance(channel.distanceMiles, unit)} · ` : ""}${[channel.city, channel.region].filter(Boolean).join(", ")}`}
+              </span>
             </span>
-          </span>
+          )}
           <span className="shrink-0 tabular-nums">
             {channel.followerCount.toLocaleString("en-US")} followers · {channel.activeDealCount} deals
           </span>

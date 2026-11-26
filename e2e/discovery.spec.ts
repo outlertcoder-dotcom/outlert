@@ -92,7 +92,8 @@ test.describe("Phase 4 discovery", () => {
     await page.getByRole("button", { name: "Online", exact: true }).click();
     await expect(page).toHaveURL(/how=online/);
     await expect(page.getByRole("article").filter({ hasText: "In store" })).toHaveCount(0);
-    for (const card of await page.getByRole("article").all()) await expect(card.getByText("Online")).toBeVisible();
+    // Online deals carry no location label; the local Brooklyn deal must be filtered out.
+    await expect(page.getByRole("article").filter({ hasText: "Brooklyn Bagel" })).toHaveCount(0);
 
     await page.getByRole("button", { name: /Filters/ }).click();
     const sheet = page.getByRole("dialog", { name: "Filters" });

@@ -6,6 +6,8 @@
 
 - Desktop side rail can be collapsed to a compact icon rail with a header menu button (choice remembered per browser).
   The phone/tablet slide-in menu now lists the primary links as well as categories.
+- Removed the "Online" / "Online deal" / "Online store" labels from deal cards, the deal page, channel cards and the
+  deal share image. Local deals still show their city; the "Online" filter chip is unchanged.
 - `vercel.json` crons run daily so the project deploys on the Vercel Hobby plan.
 
 ## [1.0.0-rc.1] — 2026-11-22 — Phase 10: Production readiness

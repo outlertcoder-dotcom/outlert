@@ -1,4 +1,4 @@
-import { BadgeCheck, Globe, MapPin, Sparkles } from "lucide-react";
+import { BadgeCheck, MapPin, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { formatDistance } from "@/lib/geo";
 import type { DealCard as Deal } from "@/server/modules/deals/types";
@@ -11,19 +11,44 @@ import { SaveButton } from "./save-button";
  * The unit of the whole product. One link (the title stretches over the card)
  * so screen readers hear one name; the save button sits above it.
  */
-export function DealCard({ deal, now, unit = "mi", position, surface, priority }: { deal: Deal; now: number; unit?: "mi" | "km"; position?: number; surface?: string; priority?: boolean }) {
+export function DealCard({
+  deal,
+  now,
+  unit = "mi",
+  position,
+  surface,
+  priority,
+}: {
+  deal: Deal;
+  now: number;
+  unit?: "mi" | "km";
+  position?: number;
+  surface?: string;
+  priority?: boolean;
+}) {
   const o = offerParts(deal);
   const place = deal.isOnline ? null : deal.location;
   return (
     <article
-      className="group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-ring"
+      className="group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition focus-within:ring-2 focus-within:ring-ring hover:-translate-y-0.5 hover:shadow-md"
       data-deal-id={deal.id}
       data-surface={surface}
       data-position={position}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        <DealImage image={deal.image} icon={deal.category.icon} title={deal.title} sizes="(min-width:1280px) 20vw, (min-width:768px) 30vw, 50vw" priority={priority} className="transition duration-300 group-hover:scale-[1.03]" />
-        {o.pct ? <span className="absolute top-2.5 left-2.5 rounded-md bg-deal px-2 py-0.5 text-sm font-bold text-deal-foreground tabular-nums shadow-sm">{o.pct}</span> : null}
+        <DealImage
+          image={deal.image}
+          icon={deal.category.icon}
+          title={deal.title}
+          sizes="(min-width:1280px) 20vw, (min-width:768px) 30vw, 50vw"
+          priority={priority}
+          className="transition duration-300 group-hover:scale-[1.03]"
+        />
+        {o.pct ? (
+          <span className="absolute top-2.5 left-2.5 rounded-md bg-deal px-2 py-0.5 text-sm font-bold text-deal-foreground tabular-nums shadow-sm">
+            {o.pct}
+          </span>
+        ) : null}
         <div className="absolute top-2 right-2 z-10">
           <SaveButton dealId={deal.id} initialSaved={deal.saved} />
         </div>
@@ -49,7 +74,9 @@ export function DealCard({ deal, now, unit = "mi", position, surface, priority }
         <div className="mt-auto flex flex-col gap-1 pt-1 text-xs text-muted-foreground">
           <span className="flex min-w-0 items-center gap-1">
             <span className="truncate">{deal.channel.name}</span>
-            {deal.channel.verified ? <BadgeCheck className="size-3.5 shrink-0 text-verified" aria-label="Verified business" /> : null}
+            {deal.channel.verified ? (
+              <BadgeCheck className="size-3.5 shrink-0 text-verified" aria-label="Verified business" />
+            ) : null}
           </span>
           <span className="flex items-center justify-between gap-2">
             {place ? (
@@ -61,9 +88,7 @@ export function DealCard({ deal, now, unit = "mi", position, surface, priority }
                 </span>
               </span>
             ) : (
-              <span className="flex items-center gap-1">
-                <Globe className="size-3.5 shrink-0" aria-hidden /> Online
-              </span>
+              <span />
             )}
             {deal.expiresAt ? <Expiry expiresAt={deal.expiresAt} serverNow={now} className="shrink-0" compact /> : null}
           </span>
