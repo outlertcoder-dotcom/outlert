@@ -31,6 +31,7 @@ const profileSelect = {
   showAddress: true,
   verificationStatus: true,
   followerCount: true,
+  likeCount: true,
   createdAt: true,
   category: { select: { slug: true, name: true, icon: true } },
   address: { select: { line1: true, city: true, region: true, postalCode: true, countryCode: true, latitude: true, longitude: true } },
@@ -49,6 +50,7 @@ export type PublicChannel = {
   social: ReturnType<typeof parseSocial>;
   verified: boolean;
   followerCount: number;
+  likeCount: number;
   activeDealCount: number;
   totalDealCount: number;
   createdAt: string;
@@ -91,6 +93,7 @@ export async function getPublicChannel(rawHandle: string): Promise<PublicChannel
     social: parseSocial(c.socialLinks),
     verified: c.verificationStatus === "VERIFIED",
     followerCount: c.followerCount,
+    likeCount: c.likeCount,
     activeDealCount: active,
     totalDealCount: total,
     createdAt: c.createdAt.toISOString(),
@@ -200,6 +203,33 @@ export async function setFollow(userId: string, channelId: string, follow: boole
     }
   }
   return { following: follow, followerCount: result.followerCount };
+}
+
+/* ---------------- Like ---------------- */
+
+export async function isLiked(userId: string, channelId: string) {
+  return (await db.channelLike.count({ where: { userId, channelId } })) > 0;
+}
+
+/**
+ * Idempotent like/unlike (a public thumbs-up, separate from Follow). The counter changes only
+ * when a row is really added/removed. No notification: likes are lightweight.
+ */
+export async function setLike(userId: string, channelId: string, like: boolean): Promise<{ liked: boolean; likeCount: number }> {
+  const channel = await db.channel.findFirst({ where: { id: channelId, ...publicChannelWhere }, select: { ownerId: true } });
+  if (!channel) throw new AppError("NOT_FOUND", "This channel isn't available.");
+  if (channel.ownerId === userId) throw new AppError("VALIDATION", "You can't like your own channel.");
+
+  const likeCount = await db.$transaction(async (tx) => {
+    const changed = like
+      ? (await tx.channelLike.createMany({ data: [{ userId, channelId }], skipDuplicates: true })).count > 0
+      : (await tx.channelLike.deleteMany({ where: { userId, channelId } })).count > 0;
+    const c = changed
+      ? await tx.channel.update({ where: { id: channelId }, data: { likeCount: { [like ? "increment" : "decrement"]: 1 } }, select: { likeCount: true } })
+      : await tx.channel.findUniqueOrThrow({ where: { id: channelId }, select: { likeCount: true } });
+    return Math.max(0, c.likeCount);
+  });
+  return { liked: like, likeCount };
 }
 
 /* ---------------- Directory ---------------- */

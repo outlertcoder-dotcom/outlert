@@ -4,6 +4,7 @@ import { Globe, LoaderCircle, LocateFixed, MapPin, RotateCcw, Search } from "luc
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { PICKER_COUNTRIES, pickerCountry } from "@/config/countries";
 import { cn } from "@/lib/cn";
 import { resetLocationAction, setEverywhereAction, setLocationAction, setLocationFromCoordsAction } from "@/server/modules/geo/actions";
 
@@ -11,6 +12,8 @@ export type PickerState = {
   label: string | null;
   source: "chosen" | "profile" | "ip" | null;
   everywhere: boolean;
+  /** Viewer's current country; preselects the country dropdown. */
+  countryCode?: string | null;
 };
 
 type PlaceResult = { city: string; region: string | null; countryCode: string; postalCode: string | null; lat: number; lng: number; label: string };
@@ -29,6 +32,8 @@ const SOURCE_HINT = {
 export function LocationPicker({ state, compact = false }: { state: PickerState; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [country, setCountry] = useState(() => pickerCountry(state.countryCode).code);
+  const countryInfo = pickerCountry(country);
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [active, setActive] = useState(0);
@@ -53,7 +58,9 @@ export function LocationPicker({ state, compact = false }: { state: PickerState;
       abort.current = ctrl;
       setSearching(true);
       try {
-        const res = await fetch(`/api/geo/places?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
+        const res = await fetch(`/api/geo/places?q=${encodeURIComponent(term)}&country=${country}`, {
+          signal: ctrl.signal,
+        });
         const json = (await res.json()) as { places?: PlaceResult[] };
         setResults(json.places ?? []);
         setActive(0);
@@ -64,7 +71,7 @@ export function LocationPicker({ state, compact = false }: { state: PickerState;
       }
     }, 180);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, country]);
 
   const done = (message: string) => {
     setOpen(false);
@@ -133,7 +140,21 @@ export function LocationPicker({ state, compact = false }: { state: PickerState;
           <p className="mt-0.5 text-xs text-muted-foreground">
             {state.everywhere ? "You're browsing deals from everywhere." : state.label && state.source ? `${state.label} · ${SOURCE_HINT[state.source]}` : "We couldn't tell where you are."}
           </p>
-          <div className="relative mt-3">
+          <label className="mt-3 block">
+            <span className="sr-only">Country</span>
+            <select
+              value={country}
+              onChange={(e) => setCountry(pickerCountry(e.target.value).code)}
+              className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {PICKER_COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="relative mt-2">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input
               autoFocus
@@ -152,8 +173,8 @@ export function LocationPicker({ state, compact = false }: { state: PickerState;
                   choose(results[active]);
                 }
               }}
-              placeholder="City or ZIP code"
-              aria-label="Search city or ZIP code"
+              placeholder={countryInfo.postalSearch ? "City or ZIP code" : "City"}
+              aria-label={`Search ${countryInfo.postalSearch ? "city or ZIP code" : "city"} in ${countryInfo.name}`}
               role="combobox"
               aria-expanded={results.length > 0}
               aria-controls={listId}

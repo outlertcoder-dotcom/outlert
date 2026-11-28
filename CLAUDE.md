@@ -86,7 +86,7 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
 
 ## 6. Database
 
-- Schema: `prisma/schema.prisma` (31 models). Migrations: `prisma/migrations/`.
+- Schema: `prisma/schema.prisma` (34 models). Migrations: `prisma/migrations/`.
   - `20261118000000_init` — tables, enums, indexes, FKs (generated from the schema; see note below).
   - `20261118000100_constraints_and_search` — hand-written CHECKs, generated tsvector column,
     triggers (last-owner protection, append-only audit, report dedupe, category depth).
@@ -130,8 +130,9 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
 - **Privacy**: a channel address is public only when `showAddress` is true. Otherwise line1/postal
   code are stripped and coordinates are rounded to 2 decimals before leaving the server (prevents
   distance triangulation). Contact details load via `revealContactAction`, never in HTML.
-- **Postal codes**: `PostalCode` table from GeoNames (CC BY 4.0). Prod: `pnpm geo:import US`
-  (add more country codes as needed). Dev/CI: `pnpm geo:import --fixture`.
+- **Postal codes / cities**: `PostalCode` table from GeoNames (CC BY 4.0). Prod: `pnpm geo:import US` and
+  `pnpm geo:import --places PK SA` (countries without usable postal data: cities only, synthetic `~<id>` keys
+  that are never shown). Picker countries live in `src/config/countries.ts`. Dev/CI: `pnpm geo:import --fixture`.
 - **Demo data**: `pnpm db:seed:demo` (refuses to run in production; `--remove` deletes it). E2E
   depends on it.
 - **Analytics**: views are recorded server-side in `after()` (read `headers()` BEFORE `after()`),
@@ -249,6 +250,16 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
   on desktop and phone, plus a security-header check. Keep it green.
 - **Installable**: `src/app/manifest.ts` + icons in `public/` and `src/app/apple-icon.png`.
 
+## 6j. Likes & reviews
+
+- **Channel likes** (`ChannelLike`, `Channel.likeCount`): `setLike` in `channels/public.ts`, mirrors `setFollow`
+  (idempotent, counter changes only when a row changes). Owners can't like their own channel. No notification.
+- **Deal reviews** (`DealReview`, `ReviewFlag`): all rules in `src/server/modules/reviews/service.ts`. One review per
+  member per deal; the deal's channel owner can't review but can reply once. `Deal.reviewCount`/`ratingSum` are
+  recomputed from visible reviews inside the same transaction (`syncTotals`) — never update them elsewhere.
+  Moderator removal sets `hiddenAt` (audited `review.remove`); "Keep" clears flags (`review.keep`). Reviews render
+  per viewer inside `<Suspense>` on the deal page (not part of the cached deal).
+
 ## 7. Phase status
 
 | Phase          | Status                                                                                               |
@@ -279,7 +290,7 @@ pnpm db:check-drift && pnpm db:seed`.
    (`APP_ENV=production` on Production makes missing integrations a hard error).
 5. Push to GitHub → CI green → Vercel deploys; `vercel.json` runs `prisma migrate deploy` before build.
 6. Sign up with `OWNER_EMAIL`, verify, run `pnpm db:seed` against prod to grant OWNER.
-   Run `pnpm geo:import US` against prod once (postal-code centroids for "near you").
+   Run `pnpm geo:import US` and `pnpm geo:import --places PK SA` against prod once (places for "near you").
 7. Check `GET /api/health` → `{"status":"ok"}` with `rateLimitStore: "redis"`.
 8. Work through `docs/LAUNCH_CHECKLIST.md` line by line (DNS, OAuth redirect URI, Resend DNS, private R2 bucket,
    `DATA_ENCRYPTION_KEY`, uptime monitor, first backup + restore drill, smoke test).

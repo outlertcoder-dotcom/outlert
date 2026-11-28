@@ -83,6 +83,9 @@ export const LIMITS = {
   "admin.write": { window: 3600, max: 300 },
   "deal.create": { window: 86_400, max: 30 },
   "follow.toggle": { window: 60, max: 60 },
+  "like.toggle": { window: 60, max: 60 },
+  "review.write": { window: 3600, max: 30 },
+  "review.flag": { window: 3600, max: 30 },
   "contact.form": { window: 3600, max: 5 },
   "events.ingest": { window: 60, max: 120 },
 } satisfies Record<string, Rule>;

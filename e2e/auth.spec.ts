@@ -9,7 +9,7 @@ import { PASSWORD, signIn, signUpAndVerify, totp, uniqueEmail, waitForEmailLink 
 test.describe("auth flows", () => {
   test.skip(({ isMobile }) => isMobile, "flows covered on desktop; mobile layout checked separately");
 
-  test("sign up → verify email → welcome notification → sign out → sign in", async ({ page }) => {
+  test("sign up â†’ verify email â†’ welcome notification â†’ sign out â†’ sign in", async ({ page }) => {
     const email = uniqueEmail("signup");
     await signUpAndVerify(page, { name: "Ada Lovelace", email });
 
@@ -24,7 +24,7 @@ test.describe("auth flows", () => {
     // Sign out from the account menu.
     await page.getByRole("button", { name: /Account menu for Ada Lovelace/ }).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
-    await expect(page.getByRole("link", { name: /Join/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Add deal" })).toHaveAttribute("href", "/login?next=%2Fbusiness%2Fdeals%2Fnew");
 
     await signIn(page, email);
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -94,7 +94,7 @@ test.describe("auth flows", () => {
     await expect(page).toHaveURL(/localhost:3000\/dashboard$/);
   });
 
-  test("forgot password → email link → new password → old one stops working", async ({ page }) => {
+  test("forgot password â†’ email link â†’ new password â†’ old one stops working", async ({ page }) => {
     const email = uniqueEmail("reset");
     await signUpAndVerify(page, { email });
     await page.context().clearCookies();
@@ -345,7 +345,7 @@ test.describe("upgrade to a channel", () => {
     await page.getByLabel("Channel name").fill("E2E Phone Repair");
     await expect(page.getByLabel("Handle")).toHaveValue("e2e_phone_repair");
     await page.getByLabel("Handle").fill("Admin");
-    await expect(page.getByText(/3–30 characters|is taken/).first()).toBeVisible();
+    await expect(page.getByText(/3â€“30 characters|is taken/).first()).toBeVisible();
     await page.getByLabel("Handle").fill(handle);
     await expect(page.getByText(`@${handle} is available`)).toBeVisible();
     await page.getByLabel("Main category").selectOption({ label: "Phones & Tablets" });
@@ -392,7 +392,7 @@ test.describe("auth screens on every device", () => {
 
   test("signed-out header offers sign in; protected pages redirect with next", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: /Join/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Add deal" })).toHaveAttribute("href", "/login?next=%2Fbusiness%2Fdeals%2Fnew");
     await page.goto("/dashboard/security");
     await expect(page).toHaveURL(/\/login\?next=%2Fdashboard%2Fsecurity/);
   });

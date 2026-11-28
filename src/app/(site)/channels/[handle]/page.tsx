@@ -9,6 +9,7 @@ import { Suspense } from "react";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { ChannelAvatar } from "@/components/channels/channel-avatar";
 import { ChannelFollow } from "@/components/channels/channel-follow";
+import { LikeButton } from "@/components/channels/like-button";
 import { ContactSeller, ShareButton } from "@/components/deals/deal-actions";
 import { ReportButton } from "@/components/trust/report-button";
 import { TrustPanel } from "@/components/trust/trust-panel";
@@ -22,7 +23,7 @@ import { cn } from "@/lib/cn";
 import { distanceMiles, formatDistance } from "@/lib/geo";
 import { SOCIAL_PLATFORMS, type SocialPlatform } from "@/lib/validation/channel";
 import { getViewer } from "@/server/auth/guards";
-import { channelDeals, featuredDeals, getPublicChannel, isChannelOwner, isFollowing, isRedirect, type ChannelDealsTab, type PublicChannel } from "@/server/modules/channels/public";
+import { channelDeals, featuredDeals, getPublicChannel, isChannelOwner, isFollowing, isLiked, isRedirect, type ChannelDealsTab, type PublicChannel } from "@/server/modules/channels/public";
 import { recordChannelView } from "@/server/modules/analytics/events";
 import { getDiscoveryContext } from "@/server/modules/deals/context";
 
@@ -162,14 +163,22 @@ async function FollowArea({ channel }: { channel: PublicChannel }) {
         <span className="text-sm text-muted-foreground">
           <strong className="font-semibold text-foreground tabular-nums">{channel.followerCount.toLocaleString("en-US")}</strong> followers
         </span>
+        <LikeButton channelId={channel.id} channelName={channel.name} initialLiked={false} initialCount={channel.likeCount} readOnly />
         <Button asChild variant="outline">
           <Link href="/business/channel-settings">Edit channel</Link>
         </Button>
       </>
     );
   }
-  const following = viewer ? await isFollowing(viewer.id, channel.id) : false;
-  return <ChannelFollow channelId={channel.id} channelName={channel.name} initialFollowing={following} initialCount={channel.followerCount} />;
+  const [following, liked] = viewer
+    ? await Promise.all([isFollowing(viewer.id, channel.id), isLiked(viewer.id, channel.id)])
+    : [false, false];
+  return (
+    <>
+      <ChannelFollow channelId={channel.id} channelName={channel.name} initialFollowing={following} initialCount={channel.followerCount} />
+      <LikeButton channelId={channel.id} channelName={channel.name} initialLiked={liked} initialCount={channel.likeCount} />
+    </>
+  );
 }
 
 async function Distance({ coords }: { coords: { lat: number; lng: number } | null }) {

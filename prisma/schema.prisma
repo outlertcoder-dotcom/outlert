@@ -177,6 +177,7 @@ enum NotificationType {
   SECURITY_ALERT
   SYSTEM_ANNOUNCEMENT
   REPORT_UPDATE
+  NEW_REVIEW
 }
 
 enum AnalyticsEventType {
@@ -244,6 +245,9 @@ model User {
   twoFactors             TwoFactor[]
   channels               Channel[]                @relation("ChannelOwner")
   follows                Follow[]
+  channelLikes           ChannelLike[]
+  dealReviews            DealReview[]
+  reviewFlags            ReviewFlag[]
   savedDeals             SavedDeal[]
   collections            DealCollection[]
   viewHistory            DealViewHistory[]
@@ -425,6 +429,7 @@ model Channel {
   verificationStatus VerificationStatus     @default(UNVERIFIED)
   verifiedAt         DateTime?              @db.Timestamptz(3)
   followerCount      Int                    @default(0)
+  likeCount          Int                    @default(0)
   activeDealCount    Int                    @default(0)
   handleChangedAt    DateTime?              @db.Timestamptz(3)
   createdAt          DateTime               @default(now()) @db.Timestamptz(3)
@@ -435,6 +440,7 @@ model Channel {
   address            Address?               @relation(fields: [addressId], references: [id], onDelete: SetNull)
   deals              Deal[]
   followers          Follow[]
+  likes              ChannelLike[]
   verifications      BusinessVerification[]
   reports            Report[]
   modActions         ModerationAction[]
@@ -457,6 +463,52 @@ model ChannelHandleAlias {
 }
 
 model Follow {
+  userId    String
+  channelId String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@id([userId, channelId])
+  @@index([channelId, createdAt])
+}
+
+/// A member's rating (1–5, CHECK in SQL) and optional text for a deal. One per member per deal.
+/// Hidden reviews (`hiddenAt`) were removed by a moderator; they don't count toward Deal.reviewCount/ratingSum.
+model DealReview {
+  id        String       @id @default(cuid(2))
+  dealId    String
+  authorId  String
+  rating    Int
+  body      String?      @db.VarChar(1000)
+  reply     String?      @db.VarChar(1000) // the channel owner's single public reply
+  repliedAt DateTime?    @db.Timestamptz(3)
+  flagCount Int          @default(0)
+  hiddenAt  DateTime?    @db.Timestamptz(3)
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+  deal      Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  author    User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  flags     ReviewFlag[]
+
+  @@unique([dealId, authorId])
+  @@index([dealId, createdAt(sort: Desc)])
+  @@index([flagCount])
+}
+
+/// A member flagging a review for moderators. One per member per review.
+model ReviewFlag {
+  reviewId  String
+  userId    String
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  review    DealReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, userId])
+}
+
+/// A member's public thumbs-up for a channel (separate from Follow, which drives notifications).
+model ChannelLike {
   userId    String
   channelId String
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -527,6 +579,8 @@ model Deal {
   viewCount             Int                      @default(0)
   saveCount             Int                      @default(0)
   clickCount            Int                      @default(0)
+  reviewCount           Int                      @default(0) // visible reviews only (reviews/service.ts)
+  ratingSum             Int                      @default(0) // sum of visible ratings; average = ratingSum / reviewCount
   trendingScore         Float                    @default(0)
   createdAt             DateTime                 @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime                 @updatedAt @db.Timestamptz(3)
@@ -547,6 +601,7 @@ model Deal {
   modActions            ModerationAction[]
   dailyStats            DealDailyStat[]
   events                AnalyticsEvent[]
+  reviews               DealReview[]
 
   @@index([channelId, status, publishedAt(sort: Desc)])
   @@index([status, publishedAt(sort: Desc)])

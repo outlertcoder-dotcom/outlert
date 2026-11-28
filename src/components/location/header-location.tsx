@@ -5,7 +5,7 @@ import { LocationPicker } from "./location-picker";
 export async function HeaderLocation({ compact }: { compact?: boolean }) {
   const { location, everywhere } = await getViewerLocation();
   const label = location ? [location.city, location.region ?? (location.countryCode !== "US" ? location.countryCode : null)].filter(Boolean).join(", ") : null;
-  return <LocationPicker compact={compact} state={{ label, source: location?.source ?? null, everywhere }} />;
+  return <LocationPicker compact={compact} state={{ label, source: location?.source ?? null, everywhere, countryCode: location?.countryCode ?? null }} />;
 }
 
 export function LocationChipSkeleton() {

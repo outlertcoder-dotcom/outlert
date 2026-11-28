@@ -2,12 +2,34 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Deal reviews**: signed-in, verified members rate a deal 1–5 stars with optional text (one review each, editable,
+  deletable). Reviews show immediately; the deal page shows the average, a breakdown and the list. The channel owner
+  can post one public reply per review and can't review their own deal. Members can flag a review; moderators
+  (`DEALS_MODERATE`) remove it or clear its flags at `/admin/reviews` (audited). New `NEW_REVIEW` notification.
+  Models `DealReview`, `ReviewFlag`; `Deal.reviewCount` / `ratingSum` (visible reviews only).
+- **Channel likes**: a public thumbs-up with a count on the channel page, separate from Follow (no notifications).
+  Model `ChannelLike`; `Channel.likeCount`.
+
 ### Changed
 
 - Desktop side rail can be collapsed to a compact icon rail with a header menu button (choice remembered per browser).
   The phone/tablet slide-in menu now lists the primary links as well as categories.
 - Removed the "Online" / "Online deal" / "Online store" labels from deal cards, the deal page, channel cards and the
   deal share image. Local deals still show their city; the "Online" filter chip is unchanged.
+- Only one sidebar per page: account, business and admin areas show their own section menu and hide the global
+  rail and its toggle (`hasSectionSidebar` in `src/config/nav.ts`).
+- Location picker has a country dropdown (United States, Pakistan, Saudi Arabia; `src/config/countries.ts`).
+  US searches cities and ZIP codes; Pakistan and Saudi Arabia search cities.
+- `geo:import` writes in bulk (`INSERT … ON CONFLICT`); the old per-row upserts timed out on Neon, which left the
+  place table empty. New `--places CC` mode imports GeoNames populated places (≥ 1,000 people or admin seats) for
+  countries without usable postal data.
+- Header CTA "Join free" replaced by "Add deal" (`/business/deals/new`). Signed-out visitors go to
+  `/login?next=/business/deals/new`; members without a channel are sent to `/business/upgrade` by the page guard.
+- Header hides while scrolling down and reappears on scroll up (stays visible near the top and while focused);
+  the side rail moves up into the freed space.
+- Deal page: the seller card now sits directly under the breadcrumb.
 - `vercel.json` crons run daily so the project deploys on the Vercel Hobby plan.
 
 ## [1.0.0-rc.1] — 2026-11-22 — Phase 10: Production readiness

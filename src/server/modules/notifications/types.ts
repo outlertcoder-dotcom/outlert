@@ -39,6 +39,14 @@ export const NOTIFICATION_DEFAULTS: Record<
     description: "A short digest of new deals in categories you like.",
     audience: "member",
   },
+  NEW_REVIEW: {
+    inApp: true,
+    email: false,
+    push: false,
+    label: "New reviews",
+    description: "When someone reviews one of your deals.",
+    audience: "business",
+  },
   NEW_FOLLOWER: {
     inApp: true,
     email: false,

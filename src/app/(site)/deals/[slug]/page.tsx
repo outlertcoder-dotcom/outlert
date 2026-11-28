@@ -17,6 +17,7 @@ import { after } from "next/server";
 import { Suspense } from "react";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { ContactSeller, CouponCode, ShareButton } from "@/components/deals/deal-actions";
+import { DealReviews, DealReviewsSkeleton, ReviewSummaryLink } from "@/components/reviews/deal-reviews";
 import { ReportButton } from "@/components/trust/report-button";
 import { TrustPanel } from "@/components/trust/trust-panel";
 import { trustSignals } from "@/server/modules/trust/signals";
@@ -81,7 +82,10 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
   return (
     <div className="flex flex-col gap-8">
       <JsonLd deal={deal} />
-      <Breadcrumbs deal={deal} />
+      <div className="flex flex-col gap-4">
+        <Breadcrumbs deal={deal} />
+        <ChannelCard deal={deal} />
+      </div>
 
       {deal.expired ? (
         <div role="status" className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
@@ -119,6 +123,9 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
           </div>
 
           <h1 className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">{deal.title}</h1>
+          <Suspense fallback={null}>
+            <ReviewSummaryLink dealId={deal.id} />
+          </Suspense>
           {deal.itemName && deal.itemName !== deal.title ? (
             <p className="-mt-3 text-muted-foreground">{deal.itemName}</p>
           ) : null}
@@ -154,8 +161,6 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
           </div>
 
           <CtaPanel deal={deal} />
-
-          <ChannelCard deal={deal} />
         </div>
       </div>
 
@@ -201,6 +206,10 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
           <p className="pl-6">Never pay by gift card or wire transfer to someone you haven&apos;t met.</p>
         </aside>
       </div>
+
+      <Suspense fallback={<DealReviewsSkeleton />}>
+        <DealReviews dealId={deal.id} path={`/deals/${dealPathSegment(deal.slug, deal.shortId)}`} />
+      </Suspense>
 
       <Suspense fallback={<DealRailSkeleton title="similar deals" />}>
         <Related deal={deal} />

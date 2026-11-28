@@ -5,6 +5,8 @@ import { getViewer, loadActor } from "@/server/auth/guards";
 import { isStaff } from "@/server/auth/permissions";
 import { getOwnChannelSummary } from "@/server/modules/channels/service";
 import { MobileMenu } from "@/components/layout/mobile-menu";
+import { AutoHideHeader } from "@/components/layout/auto-hide-header";
+import { RailGate } from "@/components/layout/rail-gate";
 import { RailToggle } from "@/components/layout/rail-toggle";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -15,16 +17,19 @@ import { getCategoryTree } from "@/server/modules/categories/queries";
 /**
  * Global header. Static shell: user-specific pieces (bell, account menu) are
  * Client Components that read the session in the browser, so the header itself
- * prerenders and never blocks the page on a session lookup.
+ * prerenders and never blocks the page on a session lookup. It hides while scrolling
+ * down and returns on scroll up (AutoHideHeader).
  */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/75">
+    <AutoHideHeader className="sticky top-0 z-40 border-b bg-card/90 backdrop-blur transition-transform duration-200 ease-out supports-[backdrop-filter]:bg-card/75 data-hidden:-translate-y-full motion-reduce:transition-none">
       <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-2 px-3 sm:px-4">
         <Suspense fallback={<span className="size-10 lg:hidden" />}>
           <HeaderMenu />
         </Suspense>
-        <RailToggle />
+        <RailGate>
+          <RailToggle />
+        </RailGate>
         <Logo />
         <div className="ml-2 hidden md:block">
           <Suspense fallback={<LocationChipSkeleton />}>
@@ -54,7 +59,7 @@ export function SiteHeader() {
           <HeaderSearch className="flex-1" />
         </Suspense>
       </div>
-    </header>
+    </AutoHideHeader>
   );
 }
 

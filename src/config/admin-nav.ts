@@ -6,6 +6,7 @@ export type AdminNavItem = { href: string; label: string; icon: string; permissi
 export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin", label: "Overview", icon: "layout-dashboard" },
   { href: "/admin/moderation", label: "Review queue", icon: "shield-check", permission: "DEALS_MODERATE", description: "New and edited deals waiting for a decision." },
+  { href: "/admin/reviews", label: "Flagged reviews", icon: "star", permission: "DEALS_MODERATE", description: "Deal reviews members flagged: remove or keep." },
   { href: "/admin/reports", label: "Reports", icon: "flag", permission: "REPORTS_REVIEW", description: "What members reported, grouped by deal or channel." },
   { href: "/admin/appeals", label: "Appeals", icon: "scale", permission: "APPEALS_DECIDE", description: "Members asking us to reconsider a decision." },
   { href: "/admin/verifications", label: "Verification", icon: "badge-check", permission: "VERIFICATIONS_DECIDE", description: "Businesses asking for the verified badge." },

@@ -107,7 +107,7 @@ async function ForYouRail({ ctx }: { ctx: DiscoveryContext }) {
 }
 
 async function NearYou({ ctx }: { ctx: DiscoveryContext }) {
-  const pickerState = { label: ctx.locationLabel, source: ctx.location?.source ?? null, everywhere: ctx.everywhere };
+  const pickerState = { label: ctx.locationLabel, source: ctx.location?.source ?? null, everywhere: ctx.everywhere, countryCode: ctx.location?.countryCode ?? null };
 
   if (!ctx.location) {
     return (

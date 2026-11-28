@@ -10,7 +10,7 @@ import { clientIp } from "@/server/http";
 import { checkHandle, createChannel } from "@/server/modules/channels/service";
 import { enforceRateLimit } from "@/server/ratelimit";
 import { changeHandle, setChannelImage, updateChannelContact, updateChannelLocation, updateChannelProfile } from "./manage";
-import { revealChannelContact, setFollow } from "./public";
+import { revealChannelContact, setFollow, setLike } from "./public";
 
 export async function checkHandleAction(input: unknown) {
   return runAction(z.object({ handle: z.string().max(40) }), input, async ({ handle }) => {
@@ -86,6 +86,14 @@ export async function setFollowAction(input: unknown) {
     const { actor } = await requireUser();
     await enforceRateLimit("follow.toggle", actor.id);
     return setFollow(actor.id, channelId, follow, new Headers(await headers()));
+  });
+}
+
+export async function setLikeAction(input: unknown) {
+  return runAction(z.object({ channelId: z.string().min(1).max(40), like: z.boolean() }), input, async ({ channelId, like }) => {
+    const { actor } = await requireUser();
+    await enforceRateLimit("like.toggle", actor.id);
+    return setLike(actor.id, channelId, like);
   });
 }
 

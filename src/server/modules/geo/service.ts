@@ -20,7 +20,8 @@ const toPlace = (r: { placeName: string; adminCode1: string | null; adminName1: 
   region: r.adminCode1,
   regionName: r.adminName1,
   countryCode: r.countryCode,
-  postalCode: r.postalCode,
+  // Rows imported from GeoNames places (no postal code) use a synthetic "~<id>" key: never expose it.
+  postalCode: r.postalCode.startsWith("~") ? null : r.postalCode,
   lat: Number(r.latitude),
   lng: Number(r.longitude),
 });

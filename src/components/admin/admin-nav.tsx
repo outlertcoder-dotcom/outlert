@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, BadgeCheck, FileWarning, Flag, FolderTree, LayoutDashboard, Scale, ScrollText, Settings, ShieldCheck, Store, Tag, UserCog, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BadgeCheck, FileWarning, Flag, FolderTree, LayoutDashboard, Scale, ScrollText, Settings, ShieldCheck, Star, Store, Tag, UserCog, Users, type LucideIcon } from "lucide-react";
 import { NavLink } from "@/components/layout/nav-link";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -18,6 +18,7 @@ const ICONS: Record<string, LucideIcon> = {
   "file-warning": FileWarning,
   scale: Scale,
   "folder-tree": FolderTree,
+  star: Star,
 };
 
 export function AdminNav({ items }: { items: { href: string; label: string; icon: string; badge?: number }[] }) {
