@@ -30,6 +30,7 @@
 - Header hides while scrolling down and reappears on scroll up (stays visible near the top and while focused);
   the side rail moves up into the freed space.
 - Deal page: the seller card now sits directly under the breadcrumb.
+- The theme now defaults to light instead of following the device setting. Visitors can still switch to dark or system.
 - `vercel.json` crons run daily so the project deploys on the Vercel Hobby plan.
 
 ## [1.0.0-rc.1] — 2026-11-22 — Phase 10: Production readiness

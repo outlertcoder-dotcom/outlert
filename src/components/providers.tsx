@@ -7,7 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 /** Client-side providers. Theme follows the OS by default; the toggle persists a choice. */
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
       {children}
       <Toaster />
     </ThemeProvider>
