@@ -106,7 +106,13 @@ export async function putPrivateObject(key: string, body: Uint8Array, contentTyp
 }
 
 export async function getObjectBytes(bucket: string, key: string, maxBytes: number): Promise<Uint8Array> {
-  const res = await r2().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+  const res = await r2()
+    .send(new GetObjectCommand({ Bucket: bucket, Key: key }))
+    .catch((e: unknown) => {
+      // The browser's PUT never arrived (blocked by CORS, cancelled, expired URL).
+      if ((e as { name?: string })?.name === "NoSuchKey") throw new AppError("NOT_FOUND", "The upload didn't arrive. Try again.");
+      throw e;
+    });
   if ((res.ContentLength ?? 0) > maxBytes) throw new AppError("PAYLOAD_TOO_LARGE");
   const bytes = await res.Body?.transformToByteArray();
   if (!bytes) throw new AppError("NOT_FOUND");

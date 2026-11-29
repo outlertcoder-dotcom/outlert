@@ -13,6 +13,6 @@ export async function POST(request: Request, ctx: RouteContext<"/api/uploads/[as
     const { assetId } = await ctx.params;
     return NextResponse.json(await completeUpload(actor, assetId), { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
-    return jsonError(e, "api/uploads/complete");
+    return jsonError(e, "api/uploads/complete", { step: "complete" });
   }
 }

@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, ImagePlus, LoaderCircle, Star, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { IMAGE_LIMITS, IMAGE_TYPES, imageSize, uploadImage } from "@/components/media/image-uploader";
+import { IMAGE_LIMITS, IMAGE_TYPES, prepareImage, UploadError, uploadImage } from "@/components/media/image-uploader";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { MAX_DEAL_IMAGES } from "@/lib/validation/deal";
@@ -28,23 +28,17 @@ export function DealImagesField({ value, onChange, previews, onPreview, error }:
 
   async function addFiles(files: File[]) {
     if (files.length > room) toast.error(`You can add ${room} more photo${room === 1 ? "" : "s"}.`);
-    for (const file of files.slice(0, Math.max(0, room))) {
-      if (!IMAGE_TYPES.includes(file.type)) {
-        toast.error(`${file.name}: use JPG, PNG or WebP.`);
+    for (const picked of files.slice(0, Math.max(0, room))) {
+      let file: File;
+      try {
+        file = (await prepareImage(picked, "DEAL_IMAGE")).file;
+      } catch (e) {
+        toast.error(`${picked.name}: ${e instanceof UploadError ? e.message : "We couldn't read that image."}`);
         continue;
       }
-      if (file.size > limits.maxMb * 1024 * 1024) {
-        toast.error(`${file.name} is over ${limits.maxMb} MB.`);
-        continue;
-      }
-      const size = await imageSize(file);
-      if (size && (size.w < limits.minW || size.h < limits.minH)) {
-        toast.error(`${file.name} is too small (${size.w}×${size.h}). Use at least ${limits.minW}×${limits.minH} px.`);
-        continue;
-      }
-      const key = `${file.name}-${Date.now()}-${Math.random()}`;
+      const key = `${picked.name}-${Date.now()}-${Math.random()}`;
       const preview = URL.createObjectURL(file);
-      setUploading((u) => [...u, { key, name: file.name, progress: 0, preview }]);
+      setUploading((u) => [...u, { key, name: picked.name, progress: 0, preview }]);
       try {
         const r = await uploadImage(file, "DEAL_IMAGE", (p) => setUploading((u) => u.map((x) => (x.key === key ? { ...x, progress: p } : x))));
         onPreview(r.assetId, r.urls.card ?? preview);
@@ -52,7 +46,7 @@ export function DealImagesField({ value, onChange, previews, onPreview, error }:
         valueRef.current = next;
         onChange(next);
       } catch (e) {
-        toast.error(`${file.name}: ${(e as Error).message}`);
+        toast.error(`${picked.name}: ${e instanceof UploadError ? e.message : "Upload failed. Try again."}`);
       } finally {
         setUploading((u) => u.filter((x) => x.key !== key));
       }

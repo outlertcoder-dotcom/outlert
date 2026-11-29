@@ -11,13 +11,17 @@ import * as r2 from "./r2";
  * Storage façade. Production uses Cloudflare R2 (./r2.ts). Development and
  * previews without R2 credentials use a local-disk driver with the SAME
  * contract (signed, size- and type-locked PUT URL), so the upload flow is
- * exercised end to end everywhere. The local driver refuses to run in production.
+ * exercised end to end everywhere. The local driver refuses to run in production
+ * and on Vercel (read-only filesystem, many short-lived instances): there,
+ * missing R2 credentials mean uploads are unavailable (503), never silently broken.
  */
 export type SignedUpload = { storageKey: string; url: string; method: "PUT"; headers: Record<string, string>; expiresIn: number };
 
+export const UPLOADS_UNAVAILABLE = "Image uploads are temporarily unavailable.";
+
 export function storageDriver(): "r2" | "local" {
   if (integrations().storage) return "r2";
-  if (isProductionDeployment()) throw new AppError("SERVICE_UNAVAILABLE", "File storage is not configured.");
+  if (isProductionDeployment() || process.env.VERCEL) throw new AppError("SERVICE_UNAVAILABLE", UPLOADS_UNAVAILABLE);
   return "local";
 }
 
@@ -28,7 +32,7 @@ export async function signUpload(opts: { purpose: AssetPurpose; contentType: str
   const doc = opts.purpose === "VERIFICATION_DOC";
   if (!limits.types.includes(opts.contentType)) throw new AppError("UNSUPPORTED_MEDIA", doc ? "Use a PDF, JPG or PNG file." : "Use a JPG, PNG or WebP image.");
   if (opts.contentLength <= 0 || opts.contentLength > limits.maxBytes) {
-    throw new AppError("PAYLOAD_TOO_LARGE", `${doc ? "Files" : "Images"} can be up to ${Math.round(limits.maxBytes / 1024 / 1024)} MB.`);
+    throw new AppError("PAYLOAD_TOO_LARGE", `That file is over ${Math.round(limits.maxBytes / 1024 / 1024)} MB.`);
   }
   const headers = { "content-type": opts.contentType };
   if (storageDriver() === "r2") {
