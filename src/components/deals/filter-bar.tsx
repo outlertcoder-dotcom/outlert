@@ -4,8 +4,10 @@ import { Globe, MapPin, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { Select } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { categoryOptions } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { activeFilterCount, DEAL_TYPE_LABELS, filtersToQuery, RADII, SORT_LABELS, type Filters, type Sort } from "@/lib/deals/filters";
 
@@ -130,19 +132,13 @@ function FilterSheet({ filters, categories, lockedCategory, count, near, onApply
           <div className="flex flex-col gap-5 p-4">
             {!lockedCategory ? (
               <Field label="Category">
-                <Select value={draft.category ?? ""} onChange={(e) => set("category", e.target.value || undefined)}>
-                  <option value="">All categories</option>
-                  {categories.map((c) => (
-                    <optgroup key={c.slug} label={c.name}>
-                      <option value={c.slug}>All {c.name}</option>
-                      {c.children.map((ch) => (
-                        <option key={ch.slug} value={ch.slug}>
-                          {ch.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </Select>
+                <Combobox
+                  label="Category"
+                  options={[{ value: "", label: "All categories" }, ...categoryOptions(categories.map((c) => ({ ...c, id: c.slug, children: c.children.map((ch) => ({ ...ch, id: ch.slug })) })), { general: (n) => `All ${n}` })]}
+                  value={draft.category ?? ""}
+                  onChange={(slug) => set("category", slug ?? undefined)}
+                  searchPlaceholder="Type a category"
+                />
               </Field>
             ) : null}
             <Field label="Type of deal">

@@ -9,6 +9,7 @@ import { requireUserPage } from "@/server/auth/page-guards";
 import { getAccountOverview, getInterestIds } from "@/server/modules/account/service";
 import { getCategoryTree } from "@/server/modules/categories/queries";
 import { listPreferences } from "@/server/modules/notifications/service";
+import { toCityOption } from "@/server/modules/geo/cities";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
@@ -36,6 +37,7 @@ async function SettingsContent() {
       <Section id="profile" title="Profile" description="How you appear and where you are.">
         <ProfileForm
           email={o.user.email}
+          initialCity={o.user.cityRef ? toCityOption(o.user.cityRef) : null}
           defaults={{
             name: o.user.name,
             countryCode: o.user.countryCode,

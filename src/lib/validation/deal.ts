@@ -2,7 +2,7 @@ import { z } from "zod";
 import { toE164 } from "@/lib/phone";
 import { validateOutboundUrl } from "@/lib/url";
 import { US_STATES } from "./channel";
-import { isValidPostalCode } from "./common";
+import { cityIdSchema, isValidPostalCode } from "./common";
 
 /**
  * Deal editor input. The browser sends strings; the schema normalizes them.
@@ -14,7 +14,12 @@ import { isValidPostalCode } from "./common";
 export const DEAL_TYPES = ["PHYSICAL_PRODUCT", "DIGITAL_PRODUCT", "SERVICE", "FOOD_DINING", "TRAVEL_STAY", "SUBSCRIPTION"] as const;
 export const REDEMPTION_METHODS = ["EXTERNAL_LINK", "AFFILIATE_LINK", "CONTACT_SELLER", "IN_STORE"] as const;
 export const OFFER_KINDS = ["PRICE_DROP", "PERCENT_OFF", "BOGO", "FREEBIE", "OTHER"] as const;
-export const CURRENCIES = ["USD", "CAD", "EUR", "GBP", "AUD", "INR", "PKR", "AED", "SAR", "MXN"] as const;
+/** Prices can be listed in these currencies. The editor defaults to the channel country's (currencyForCountry). */
+export const CURRENCIES = [
+  "USD", "AED", "PKR", "SAR", "INR", "GBP", "EUR", "QAR", "KWD", "BHD", "OMR", "JOD", "EGP", "TRY", "MAD", "BDT", "LKR", "NPR",
+  "CAD", "AUD", "NZD", "MXN", "BRL", "CHF", "SEK", "NOK", "DKK", "PLN", "ZAR", "NGN", "KES", "SGD", "MYR", "IDR", "PHP", "THB",
+  "HKD", "CNY", "JPY", "KRW",
+] as const;
 export const MAX_DEAL_IMAGES = 10;
 export const MAX_EXPIRY_DAYS = 366;
 
@@ -58,6 +63,20 @@ const money = z
       return z.NEVER;
     }
     return Number(clean);
+  });
+
+/** "20" or "20%" → 20. Whole percentages only, like a shop sign. */
+const percent = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    const n = Number(v.replace(/\s*%$/, ""));
+    if (!Number.isInteger(n) || n < 1 || n > 99) {
+      ctx.addIssue({ code: "custom", message: "Enter a whole number from 1 to 99" });
+      return z.NEVER;
+    }
+    return n;
   });
 
 const isoDate = z
@@ -116,6 +135,8 @@ export const dealInputSchema = z.object({
   currency: z.enum(CURRENCIES),
   originalPrice: money,
   dealPrice: money,
+  /** PERCENT_OFF only: the advertised percentage (prices aren't used for these offers). */
+  percentOff: percent,
   offerSummary: text(80),
   couponCode: z
     .string()
@@ -130,6 +151,8 @@ export const dealInputSchema = z.object({
   location: z.enum(["channel", "custom", "none"]),
   address: z.object({
     line1: text(120),
+    /** Chosen from the city list (countries we have one for). */
+    cityId: cityIdSchema,
     city: text(80),
     region: text(80),
     postalCode: text(12),
@@ -153,11 +176,38 @@ export function computeDiscount(original: number | null, deal: number | null): n
   return Math.round(((original - deal) * 10000) / original) / 100;
 }
 
-type Mode = "draft" | "publish";
+/** The discount buyers see: computed from the prices, or the advertised percentage for "Percent off" offers. */
+export function dealDiscount(v: Pick<DealInput, "offerKind" | "originalPrice" | "dealPrice" | "percentOff">): number | null {
+  if (v.offerKind === "PERCENT_OFF") return v.percentOff;
+  return computeDiscount(v.originalPrice, v.dealPrice);
+}
 
-/** Cross-field rules. `now` is injectable for tests. */
-export function dealRules(mode: Mode, now: Date = new Date()) {
+/** Offers the minimum-discount rule (setting deals.minDiscountPercent) applies to. BOGO, free and other offers have no comparable percentage. */
+export const MIN_DISCOUNT_OFFERS: readonly DealInput["offerKind"][] = ["PRICE_DROP", "PERCENT_OFF"];
+
+/** "8%" or "9.6%": never rounded up past the threshold. */
+export const formatDiscount = (d: number) => `${Math.floor(d * 10) / 10}%`;
+
+export const minDiscountMessage = (discount: number, min: number) => `Buyers will see ${formatDiscount(discount)} off — deals need at least ${min}% off to be published`;
+
+/** The highest deal price (in cents) that still gives at least `minPercent` off `original`. */
+export function maxDealPriceFor(original: number, minPercent: number): number {
+  let cents = Math.floor(original * (100 - minPercent) + 1e-6);
+  while (cents > 0 && (computeDiscount(original, cents / 100) ?? 0) < minPercent) cents -= 1;
+  return cents / 100;
+}
+
+type Mode = "draft" | "publish";
+export type DealRuleOptions = { now?: Date; minDiscountPercent?: number };
+
+/**
+ * Cross-field rules. `now` is injectable for tests (otherwise read at validation time).
+ * `minDiscountPercent` (platform setting, 0 = off) applies when publishing only: drafts may be below it.
+ */
+export function dealRules(mode: Mode, opts: Date | DealRuleOptions = {}) {
+  const o: DealRuleOptions = opts instanceof Date ? { now: opts } : opts;
   return (v: DealInput, ctx: z.RefinementCtx) => {
+    const now = o.now ?? new Date();
     const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
     const pub = mode === "publish";
 
@@ -172,18 +222,23 @@ export function dealRules(mode: Mode, now: Date = new Date()) {
       if (v.originalPrice !== null && v.dealPrice !== null && v.dealPrice === v.originalPrice) issue(["dealPrice"], "A price drop needs a lower deal price");
       if (v.originalPrice === 0) issue(["originalPrice"], "The original price must be more than 0");
     }
-    if (v.dealPrice !== null && v.originalPrice === null && v.offerKind === "PERCENT_OFF") issue(["originalPrice"], "Add the original price too, or leave both empty");
 
     if (!pub) return;
 
     if (v.description.length < 30) issue(["description"], "Describe the deal in at least 30 characters");
-    if ((v.offerKind === "PERCENT_OFF" || v.offerKind === "OTHER" || v.offerKind === "BOGO") && !v.offerSummary) issue(["offerSummary"], "Sum up the offer, e.g. “20% off all helmets”");
+    if (v.offerKind === "PERCENT_OFF" && v.percentOff === null) issue(["percentOff"], "Enter how much is off, e.g. 20");
+    if ((v.offerKind === "OTHER" || v.offerKind === "BOGO") && !v.offerSummary) issue(["offerSummary"], "Sum up the offer, e.g. “Buy 2, get 1 free”");
+    const min = o.minDiscountPercent ?? 0;
+    const discount = dealDiscount(v);
+    if (min > 0 && MIN_DISCOUNT_OFFERS.includes(v.offerKind) && discount !== null && discount < min) {
+      issue([v.offerKind === "PERCENT_OFF" ? "percentOff" : "dealPrice"], minDiscountMessage(discount, min));
+    }
 
     if (v.redemptionMethod === "EXTERNAL_LINK" && !v.externalUrl) issue(["externalUrl"], "Add the link where buyers get the deal");
     if (v.redemptionMethod === "AFFILIATE_LINK" && !v.affiliateUrl) issue(["affiliateUrl"], "Add your affiliate link");
     if (v.redemptionMethod === "IN_STORE" && v.location === "none") issue(["location"], "In-store deals need a location");
     if (v.location === "custom") {
-      if (v.address.city.length < 2) issue(["address", "city"], "Enter a city");
+      if (v.address.cityId === null && v.address.city.length < 2) issue(["address", "cityId"], "Choose the city");
       if (v.address.countryCode === "US" && v.address.region && !US_STATES.some(([c]) => c === v.address.region)) issue(["address", "region"], "Choose a state");
       if (v.address.postalCode && !isValidPostalCode(v.address.postalCode, v.address.countryCode)) issue(["address", "postalCode"], "Enter a valid postal code");
     }
@@ -199,7 +254,10 @@ export function dealRules(mode: Mode, now: Date = new Date()) {
 }
 
 export const draftDealSchema = dealInputSchema.superRefine(dealRules("draft"));
+/** Publish validation without the platform's minimum discount (see publishDealSchemaFor). */
 export const publishDealSchema = dealInputSchema.superRefine(dealRules("publish"));
+/** Publish validation with the platform's minimum discount (setting deals.minDiscountPercent). */
+export const publishDealSchemaFor = (minDiscountPercent: number) => dealInputSchema.superRefine(dealRules("publish", { minDiscountPercent }));
 
 /** An empty editor (new deal). */
 export function emptyDealForm(defaults: { currency?: string; hasChannelAddress: boolean; countryCode?: string }): DealFormInput {
@@ -213,6 +271,7 @@ export function emptyDealForm(defaults: { currency?: string; hasChannelAddress: 
     currency: (CURRENCIES as readonly string[]).includes(defaults.currency ?? "") ? (defaults.currency as DealFormInput["currency"]) : "USD",
     originalPrice: "",
     dealPrice: "",
+    percentOff: "",
     offerSummary: "",
     couponCode: "",
     redemptionMethod: "IN_STORE",
@@ -220,7 +279,7 @@ export function emptyDealForm(defaults: { currency?: string; hasChannelAddress: 
     affiliateUrl: "",
     contactPhone: "",
     location: defaults.hasChannelAddress ? "channel" : "none",
-    address: { line1: "", city: "", region: "", postalCode: "", countryCode: defaults.countryCode ?? "US" },
+    address: { line1: "", cityId: null, city: "", region: "", postalCode: "", countryCode: defaults.countryCode ?? "US" },
     availability: "AVAILABLE",
     startsAt: "",
     expiresAt: "",

@@ -7,11 +7,13 @@ import { AppError } from "@/lib/errors";
 import { canSeller, MATERIAL_FIELDS, type SellerAction } from "@/lib/deals/lifecycle";
 import { decidePublish, riskScore, type PublishDecision } from "@/lib/deals/risk";
 import { createShortId, slugify } from "@/lib/slug";
-import { computeDiscount, draftDealSchema, publishDealSchema, type DealFormInput, type DealInput } from "@/lib/validation/deal";
+import { dealDiscount, draftDealSchema, publishDealSchemaFor, type DealFormInput, type DealInput } from "@/lib/validation/deal";
 import type { Actor } from "@/server/auth/permissions";
 import { writeAudit } from "@/server/audit";
 import { db, type Tx } from "@/server/db/client";
-import { geocodeAddress } from "@/server/modules/geo/service";
+import { currencyForCountry } from "@/lib/money";
+import { addressFromInput } from "@/server/modules/geo/address";
+import { toCityOption } from "@/server/modules/geo/cities";
 import { releaseAsset } from "@/server/modules/media/service";
 import { collectSignals, storeSignals } from "@/server/modules/moderation/risk";
 import { getSetting } from "@/server/modules/settings/service";
@@ -27,13 +29,13 @@ import { formatPlace } from "@/lib/geo";
  *  - keeps Channel.activeDealCount in sync and expires cached pages.
  */
 
-type OwnChannel = { id: string; handle: string; status: string; trustLevel: "NEW" | "STANDARD" | "TRUSTED" | "RESTRICTED"; phoneE164: string | null; whatsappE164: string | null; publicEmail: string | null; addressId: string | null };
+type OwnChannel = { id: string; handle: string; status: string; trustLevel: "NEW" | "STANDARD" | "TRUSTED" | "RESTRICTED"; phoneE164: string | null; whatsappE164: string | null; publicEmail: string | null; addressId: string | null; address: { countryCode: string } | null };
 
 async function ownChannel(actor: Actor): Promise<OwnChannel> {
   const c = await db.channel.findFirst({
     where: { ownerId: actor.id, deletedAt: null },
     orderBy: { createdAt: "asc" },
-    select: { id: true, handle: true, status: true, trustLevel: true, phoneE164: true, whatsappE164: true, publicEmail: true, addressId: true },
+    select: { id: true, handle: true, status: true, trustLevel: true, phoneE164: true, whatsappE164: true, publicEmail: true, addressId: true, address: { select: { countryCode: true } } },
   });
   if (!c) throw new AppError("FORBIDDEN", "Create a channel first.");
   if (c.status !== "ACTIVE") throw new AppError("ACCOUNT_SUSPENDED", "Your channel is suspended, so deals can't be changed.");
@@ -108,7 +110,17 @@ const editorSelect = {
   saveCount: true,
   createdAt: true,
   updatedAt: true,
-  address: { select: { line1: true, city: true, region: true, postalCode: true, countryCode: true } },
+  address: {
+    select: {
+      line1: true,
+      city: true,
+      region: true,
+      postalCode: true,
+      countryCode: true,
+      cityId: true,
+      cityRef: { select: { id: true, name: true, countryCode: true, admin1Code: true, admin1Name: true, latitude: true, longitude: true, timezone: true } },
+    },
+  },
   images: { orderBy: { sortOrder: "asc" }, select: { assetId: true, altText: true, asset: { select: { variants: true } } } },
 } satisfies Prisma.DealSelect;
 
@@ -126,6 +138,7 @@ export async function getEditableDeal(ownerId: string, dealId: string) {
     currency: d.currency as DealFormInput["currency"],
     originalPrice: toStr(d.originalPrice),
     dealPrice: toStr(d.dealPrice),
+    percentOff: d.offerKind === "PERCENT_OFF" && d.discountPercent !== null ? String(Math.round(Number(d.discountPercent))) : "",
     offerSummary: d.offerSummary ?? "",
     couponCode: d.couponCode ?? "",
     redemptionMethod: d.redemptionMethod,
@@ -133,7 +146,7 @@ export async function getEditableDeal(ownerId: string, dealId: string) {
     affiliateUrl: d.affiliateUrl ?? "",
     contactPhone: d.contactPhoneE164 ?? "",
     location: d.addressId ? "custom" : d.redemptionMethod === "IN_STORE" || d.redemptionMethod === "CONTACT_SELLER" ? "channel" : "none",
-    address: { line1: d.address?.line1 ?? "", city: d.address?.city ?? "", region: d.address?.region ?? "", postalCode: d.address?.postalCode ?? "", countryCode: d.address?.countryCode ?? "US" },
+    address: { line1: d.address?.line1 ?? "", cityId: d.address?.cityId ?? null, city: d.address?.city ?? "", region: d.address?.region ?? "", postalCode: d.address?.postalCode ?? "", countryCode: d.address?.countryCode ?? "US" },
     availability: d.availability,
     startsAt: d.startsAt?.toISOString() ?? "",
     expiresAt: d.expiresAt?.toISOString() ?? "",
@@ -158,6 +171,7 @@ export async function getEditableDeal(ownerId: string, dealId: string) {
     stats: { views: d.viewCount, clicks: d.clickCount, saves: d.saveCount },
     form,
     previews,
+    city: d.address?.cityRef ? toCityOption(d.address.cityRef) : null,
   };
 }
 export type EditableDeal = NonNullable<Awaited<ReturnType<typeof getEditableDeal>>>;
@@ -285,10 +299,13 @@ export async function saveDeal(actor: Actor, input: { dealId?: string; data: unk
   const intent: SaveIntent = isDraftLike ? input.intent : "publish";
   let data: DealInput;
   try {
-    data = (intent === "publish" ? publishDealSchema : draftDealSchema).parse(input.data);
+    data = (intent === "publish" ? publishDealSchemaFor(await getSetting<number>("deals.minDiscountPercent")) : draftDealSchema).parse(input.data);
   } catch (e) {
     zodToAppError(e);
   }
+  // A deal-specific address must be in the channel's country (the editor shows it read-only).
+  const channelCountry = channel.address?.countryCode ?? null;
+  if (data.location === "custom" && channelCountry && data.address.countryCode !== channelCountry) fieldError("address.countryCode", "Deal addresses must be in your channel's country");
 
   const category = data.categoryId ? await db.category.findFirst({ where: { id: data.categoryId, isActive: true }, select: { id: true } }) : null;
   if (!category) fieldError("categoryId", "Choose a category");
@@ -309,10 +326,16 @@ export async function saveDeal(actor: Actor, input: { dealId?: string; data: unk
     if (assetIds.some((id) => !ok.has(id))) fieldError("images", "A photo couldn't be used. Remove it and upload it again");
   }
 
-  const discount = computeDiscount(data.originalPrice, data.dealPrice);
+  // "Percent off" offers advertise a percentage, not prices.
+  const percentOffer = data.offerKind === "PERCENT_OFF";
+  const discount = dealDiscount(data);
   const outboundUrl = data.redemptionMethod === "AFFILIATE_LINK" ? data.affiliateUrl : data.redemptionMethod === "EXTERNAL_LINK" ? data.externalUrl : null;
   const outboundHost = outboundUrl ? new URL(outboundUrl).hostname.replace(/^www\./, "") : null;
-  const coords = data.location === "custom" && data.address.city ? await geocodeAddress({ postalCode: data.address.postalCode, city: data.address.city, region: data.address.region, countryCode: data.address.countryCode }) : null;
+  // Deal address: chosen city (centre) or postal code. Drafts may leave the city empty.
+  const customAddress =
+    data.location === "custom" && (data.address.cityId !== null || data.address.city)
+      ? (await addressFromInput({ countryCode: data.address.countryCode, cityId: data.address.cityId, city: data.address.city, region: data.address.region, postalCode: data.address.postalCode }, { city: "address.cityId" })).data
+      : null;
 
   const fields = {
     title: data.title,
@@ -323,8 +346,8 @@ export async function saveDeal(actor: Actor, input: { dealId?: string; data: unk
     categoryId: category.id,
     offerKind: data.offerKind,
     currency: data.currency,
-    originalPrice: data.originalPrice,
-    dealPrice: data.dealPrice,
+    originalPrice: percentOffer ? null : data.originalPrice,
+    dealPrice: percentOffer ? null : data.dealPrice,
     discountPercent: discount,
     offerSummary: data.offerSummary || null,
     couponCode: data.couponCode,
@@ -360,8 +383,8 @@ export async function saveDeal(actor: Actor, input: { dealId?: string; data: unk
   const result = await db.$transaction(async (tx) => {
     // Custom address (deal-specific). "channel"/"none" → no own address.
     let addressId = existing?.addressId ?? null;
-    if (data.location === "custom") {
-      const addr = { line1: data.address.line1 || null, city: data.address.city, region: data.address.region || null, postalCode: data.address.postalCode ? data.address.postalCode.toUpperCase() : null, countryCode: data.address.countryCode, latitude: coords?.lat ?? null, longitude: coords?.lng ?? null };
+    if (data.location === "custom" && customAddress) {
+      const addr = { line1: data.address.line1 || null, ...customAddress };
       if (addressId) await tx.address.update({ where: { id: addressId }, data: addr });
       else addressId = (await tx.address.create({ data: addr })).id;
     } else if (addressId) {
@@ -547,10 +570,12 @@ export async function editorContext(ownerId: string) {
     select: { id: true, name: true, handle: true, verificationStatus: true, avatarKey: true, trustLevel: true, phoneE164: true, whatsappE164: true, publicEmail: true, address: { select: { city: true, region: true, countryCode: true } } },
   });
   if (!c) return null;
-  const [approvals, required, suspicious] = await Promise.all([
+  const [approvals, required, suspicious, minDiscount, owner] = await Promise.all([
     db.moderationAction.count({ where: { type: "APPROVE_DEAL", channelId: c.id } }),
     getSetting<number>("moderation.newChannelApprovalsRequired"),
     getSetting<number>("risk.suspiciousDiscountPercent"),
+    getSetting<number>("deals.minDiscountPercent"),
+    db.user.findUnique({ where: { id: ownerId }, select: { timeZone: true } }),
   ]);
   return {
     name: c.name,
@@ -562,7 +587,11 @@ export async function editorContext(ownerId: string) {
     hasContact: Boolean(c.phoneE164 || c.whatsappE164 || c.publicEmail),
     reviewFirst: c.trustLevel === "RESTRICTED" || (c.trustLevel === "NEW" && approvals < required),
     suspiciousDiscount: suspicious,
+    minDiscountPercent: minDiscount,
     countryCode: c.address?.countryCode ?? "US",
+    currency: currencyForCountry(c.address?.countryCode),
+    /** Deal dates are entered in this zone (the profile setting; the editor falls back to the browser's). */
+    timeZone: owner?.timeZone ?? null,
   };
 }
 

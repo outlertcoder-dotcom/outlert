@@ -322,3 +322,17 @@ export function Combobox({
     </PickerPanel>
   );
 }
+
+/**
+ * Uncontrolled combobox for plain GET forms (admin filters): keeps its own value and submits
+ * it under `name` through a hidden input, so filters keep working as ordinary form fields.
+ */
+export function FormCombobox({ name, defaultValue, ...props }: Omit<Parameters<typeof Combobox>[0], "value" | "onChange"> & { name: string; defaultValue?: string | null }) {
+  const [value, setValue] = useState(defaultValue ?? "");
+  return (
+    <>
+      <Combobox {...props} value={value} onChange={(v) => setValue(v ?? "")} />
+      <input type="hidden" name={name} value={value} />
+    </>
+  );
+}

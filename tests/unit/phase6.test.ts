@@ -73,7 +73,8 @@ describe("deal input", () => {
     expect(err({ expiresAt: "2026-11-21T12:05:00Z" })).toContain("expiresAt");
     expect(err({ expiresAt: "2028-01-01T00:00:00Z" })).toContain("expiresAt");
     expect(err({ startsAt: "2026-12-10T00:00:00Z", expiresAt: "2026-12-05T00:00:00Z" })).toContain("expiresAt");
-    expect(err({ offerKind: "PERCENT_OFF", originalPrice: "", dealPrice: "", offerSummary: "" })).toContain("offerSummary");
+    expect(err({ offerKind: "PERCENT_OFF", originalPrice: "", dealPrice: "", offerSummary: "" })).toContain("percentOff");
+    expect(err({ offerKind: "OTHER", originalPrice: "", dealPrice: "", offerSummary: "" })).toContain("offerSummary");
     expect(err({ availability: "SOLD_OUT" })).toContain("availability");
     expect(err({ couponCode: "BAD CODE!" })).toContain("couponCode");
     expect(err({})).toEqual([]);

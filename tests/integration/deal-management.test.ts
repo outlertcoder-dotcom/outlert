@@ -16,6 +16,7 @@ import { getPublicDeal, listDeals } from "@/server/modules/deals/queries";
 import { completeUpload, createUpload } from "@/server/modules/media/service";
 import { approveDeal, moderationQueue, rejectDeal } from "@/server/modules/moderation/service";
 import { verifyLocalUpload, writeLocalIncoming } from "@/server/storage";
+import { fixtureRows, loadCities } from "../../scripts/import-cities";
 import { actorFor, createCategory, createUser, db, resetDatabase } from "./helpers";
 
 let catId: string;
@@ -110,7 +111,7 @@ describe("create & publish", () => {
 
   it("custom location is geocoded and replaced cleanly", async () => {
     const { actor } = await seller();
-    const r = await saveDeal(actor, { data: form({ location: "custom", address: { line1: "1 Main St", city: "Austin", region: "TX", postalCode: "78704", countryCode: "US" } }), intent: "publish" });
+    const r = await saveDeal(actor, { data: form({ location: "custom", address: { line1: "1 Main St", cityId: null, city: "Austin", region: "TX", postalCode: "78704", countryCode: "US" } }), intent: "publish" });
     const d = await db().deal.findUniqueOrThrow({ where: { id: r.dealId }, include: { address: true } });
     expect(d.address?.city).toBe("Austin");
     await saveDeal(actor, { dealId: r.dealId, data: form({ title: d.title, location: "channel" }), intent: "publish" });
@@ -238,7 +239,7 @@ describe("moderation & notifications", () => {
     expect(row.rejectionReason).toContain("Your regular price looks inflated.");
     const n = await db().notification.findFirstOrThrow({ where: { userId: s.user.id, type: "DEAL_REJECTED" } });
     expect(n.href).toBe(`/business/deals/${d.dealId}/edit`);
-    const again = await saveDeal(s.actor, { dealId: d.dealId, data: form({ originalPrice: "320" }), intent: "publish" });
+    const again = await saveDeal(s.actor, { dealId: d.dealId, data: form({ originalPrice: "340" }), intent: "publish" }); // 12% off: above the 10% minimum
     expect(again.status).toBe("PENDING_REVIEW");
     expect((await db().deal.findUniqueOrThrow({ where: { id: d.dealId } })).rejectionReason).toBeNull();
   });
@@ -258,5 +259,44 @@ describe("moderation & notifications", () => {
     const future = await saveDeal(s.actor, { data: form({ startsAt: new Date(Date.now() + 86_400_000).toISOString() }), intent: "publish" });
     const ids = (await listDeals({}, { area: null })).items.map((i) => i.id);
     expect(ids).not.toContain(future.dealId);
+  });
+});
+
+describe("minimum discount, percent-off offers and deal addresses", () => {
+  const setMin = (value: number) => db().platformSetting.upsert({ where: { key: "deals.minDiscountPercent" }, create: { key: "deals.minDiscountPercent", value }, update: { value } });
+
+  it("rejects publishing below the platform minimum, keeps drafts, and follows the owner's setting", async () => {
+    const { actor } = await seller();
+    await expect(saveDeal(actor, { data: form({ originalPrice: "100", dealPrice: "95" }), intent: "publish" })).rejects.toMatchObject({ code: "VALIDATION", fieldErrors: { dealPrice: [expect.stringMatching(/at least 10% off to be published/)] } });
+    expect((await saveDeal(actor, { data: form({ originalPrice: "100", dealPrice: "95" }), intent: "draft" })).status).toBe("DRAFT");
+    expect((await saveDeal(actor, { data: form({ originalPrice: "100", dealPrice: "90" }), intent: "publish" })).status).toBe("PUBLISHED");
+    await setMin(30);
+    await expect(saveDeal(actor, { data: form(), intent: "publish" })).rejects.toMatchObject({ code: "VALIDATION" }); // 25% off
+    await setMin(0);
+    expect((await saveDeal(actor, { data: form({ originalPrice: "100", dealPrice: "99" }), intent: "publish" })).status).toBe("PUBLISHED");
+    await db().platformSetting.delete({ where: { key: "deals.minDiscountPercent" } });
+  });
+
+  it("stores percent-off offers as the advertised percentage", async () => {
+    const { actor } = await seller();
+    const r = await saveDeal(actor, { data: form({ offerKind: "PERCENT_OFF", percentOff: "25", originalPrice: "400", dealPrice: "299" }), intent: "publish" });
+    const d = await db().deal.findUniqueOrThrow({ where: { id: r.dealId } });
+    expect(Number(d.discountPercent)).toBe(25);
+    expect(d.originalPrice).toBeNull();
+    expect((await getEditableDeal(actor.id, r.dealId))?.form.percentOff).toBe("25");
+    await expect(saveDeal(actor, { data: form({ offerKind: "PERCENT_OFF", percentOff: "5" }), intent: "publish" })).rejects.toMatchObject({ fieldErrors: { percentOff: [expect.stringMatching(/at least 10% off/)] } });
+  });
+
+  it("deal addresses come from the city list and must be in the channel's country", async () => {
+    await loadCities(db(), fixtureRows(), false);
+    const { actor } = await seller();
+    const r = await saveDeal(actor, { data: form({ location: "custom", address: { line1: "", cityId: 4724129, city: "", region: "", postalCode: "", countryCode: "US" } }), intent: "publish" });
+    const d = await db().deal.findUniqueOrThrow({ where: { id: r.dealId }, include: { address: true } });
+    expect(d.address).toMatchObject({ city: "Round Rock", region: "TX", cityId: 4724129, countryCode: "US" });
+    expect(Number(d.address?.latitude)).toBeCloseTo(30.508, 2);
+    // Abu Dhabi for a US channel: wrong country, then a city that isn't in the stated country.
+    await expect(saveDeal(actor, { data: form({ location: "custom", address: { line1: "", cityId: 292968, city: "", region: "", postalCode: "", countryCode: "AE" } }), intent: "publish" })).rejects.toMatchObject({ fieldErrors: { "address.countryCode": [expect.any(String)] } });
+    await expect(saveDeal(actor, { data: form({ location: "custom", address: { line1: "", cityId: 292968, city: "", region: "", postalCode: "", countryCode: "US" } }), intent: "publish" })).rejects.toMatchObject({ fieldErrors: { "address.cityId": [expect.any(String)] } });
+    await db().city.deleteMany();
   });
 });

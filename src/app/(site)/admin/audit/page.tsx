@@ -6,7 +6,7 @@ import { qs } from "@/components/admin/list-filters";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { FormCombobox } from "@/components/ui/combobox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermissionPage } from "@/server/auth/page-guards";
 import { auditActionGroups, listAudit } from "@/server/modules/admin/directory";
@@ -52,14 +52,9 @@ async function Log({ searchParams }: { searchParams: PageProps<"/admin/audit">["
       <form action="/admin/audit" method="get" role="search" className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
           Area
-          <Select name="action" defaultValue={f.action ?? ""} className="w-40">
-            <option value="">All</option>
-            {groups.map((g) => (
-              <option key={g} value={`${g}.`}>
-                {g}
-              </option>
-            ))}
-          </Select>
+          <div className="w-48">
+            <FormCombobox name="action" label="Area" defaultValue={f.action ?? ""} options={[{ value: "", label: "All" }, ...groups.map((g) => ({ value: `${g}.`, label: g }))]} searchPlaceholder="Type an area" />
+          </div>
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
           Staff email

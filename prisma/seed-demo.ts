@@ -89,6 +89,8 @@ type D = {
   type: DealType;
   how: RedemptionMethod;
   kind?: OfferKind;
+  /** PERCENT_OFF: the advertised percentage. */
+  pct?: number;
   was?: number;
   now?: number;
   summary?: string;
@@ -105,7 +107,7 @@ const DEALS: Record<string, D[]> = {
   austin_bikeworks: [
     { title: "Full tune-up for $59 (reg. $95)", category: "cycling", type: "SERVICE", how: "IN_STORE", was: 95, now: 59, age: 3, expires: 14, terms: "By appointment. Parts extra." },
     { title: "Trek FX 2 hybrid bike – floor model", item: "Trek FX 2", category: "cycling", type: "PHYSICAL_PRODUCT", how: "CONTACT_SELLER", was: 849, now: 649, age: 20, expires: 10, availability: "LIMITED" },
-    { title: "20% off all helmets this week", category: "cycling", type: "PHYSICAL_PRODUCT", how: "IN_STORE", kind: "PERCENT_OFF", summary: "20% off helmets", age: 50, expires: 5 },
+    { title: "20% off all helmets this week", category: "cycling", type: "PHYSICAL_PRODUCT", how: "IN_STORE", kind: "PERCENT_OFF", pct: 20, summary: "20% off helmets", age: 50, expires: 5 },
     { title: "Free flat fix with any tube purchase", category: "cycling", type: "SERVICE", how: "IN_STORE", kind: "FREEBIE", summary: "Free flat fix", age: 110, expires: null },
   ],
   east_side_tacos: [
@@ -145,11 +147,11 @@ const DEALS: Record<string, D[]> = {
   ],
   midtown_optics: [
     { title: "Eye exam + frames $149", category: "wellness", type: "SERVICE", how: "CONTACT_SELLER", was: 320, now: 149, age: 18, expires: 25 },
-    { title: "40% off designer sunglasses", category: "jewelry-watches", type: "PHYSICAL_PRODUCT", how: "IN_STORE", kind: "PERCENT_OFF", summary: "40% off sunglasses", age: 100, expires: 14 },
+    { title: "40% off designer sunglasses", category: "jewelry-watches", type: "PHYSICAL_PRODUCT", how: "IN_STORE", kind: "PERCENT_OFF", pct: 40, summary: "40% off sunglasses", age: 100, expires: 14 },
   ],
   santa_monica_surf: [
     { title: "Beginner surf lesson $65 (board included)", category: "tours-experiences", type: "SERVICE", how: "CONTACT_SELLER", was: 110, now: 65, age: 5, expires: 30 },
-    { title: "Wetsuit clearance – 50% off", category: "sports-outdoors", type: "PHYSICAL_PRODUCT", how: "IN_STORE", kind: "PERCENT_OFF", summary: "50% off wetsuits", age: 80, expires: 8 },
+    { title: "Wetsuit clearance – 50% off", category: "sports-outdoors", type: "PHYSICAL_PRODUCT", how: "IN_STORE", kind: "PERCENT_OFF", pct: 50, summary: "50% off wetsuits", age: 80, expires: 8 },
   ],
   mission_coffee_lab: [
     { title: "12oz single-origin beans $12", category: "cafes-bakeries", type: "FOOD_DINING", how: "IN_STORE", was: 19, now: 12, age: 22, expires: 14 },
@@ -171,7 +173,7 @@ const DEALS: Record<string, D[]> = {
   pixelpeak_store: [
     { title: "Sony WH-1000XM5 headphones $279", item: "Sony WH-1000XM5", category: "tv-audio", type: "PHYSICAL_PRODUCT", how: "EXTERNAL_LINK", was: 399, now: 279, age: 2, expires: 5 },
     { title: "Bluetooth bookshelf speakers 35% off", category: "tv-audio", type: "PHYSICAL_PRODUCT", how: "EXTERNAL_LINK", was: 229, now: 149, age: 30, expires: 12 },
-    { title: "Extra 15% off with code PEAK15", category: "tv-audio", type: "PHYSICAL_PRODUCT", how: "EXTERNAL_LINK", kind: "PERCENT_OFF", summary: "15% off sitewide", coupon: "PEAK15", age: 44, expires: 3 },
+    { title: "Extra 15% off with code PEAK15", category: "tv-audio", type: "PHYSICAL_PRODUCT", how: "EXTERNAL_LINK", kind: "PERCENT_OFF", pct: 15, summary: "15% off sitewide", coupon: "PEAK15", age: 44, expires: 3 },
     { title: "Wireless earbuds $39", category: "tv-audio", type: "PHYSICAL_PRODUCT", how: "EXTERNAL_LINK", was: 79, now: 39, age: 120, expires: 18 },
   ],
   codecraft_courses: [
@@ -180,7 +182,7 @@ const DEALS: Record<string, D[]> = {
   ],
   threadline_apparel: [
     { title: "3-pack organic tees $45", category: "mens-clothing", type: "PHYSICAL_PRODUCT", how: "EXTERNAL_LINK", was: 75, now: 45, age: 16, expires: 14 },
-    { title: "Free shipping + 20% off with WELCOME20", category: "womens-clothing", type: "PHYSICAL_PRODUCT", how: "EXTERNAL_LINK", kind: "PERCENT_OFF", summary: "20% off first order", coupon: "WELCOME20", age: 70, expires: null },
+    { title: "Free shipping + 20% off with WELCOME20", category: "womens-clothing", type: "PHYSICAL_PRODUCT", how: "EXTERNAL_LINK", kind: "PERCENT_OFF", pct: 20, summary: "20% off first order", coupon: "WELCOME20", age: 70, expires: null },
   ],
   dealscout_sam: [
     { title: "Smart plug 4-pack $19.99", category: "smart-home", type: "PHYSICAL_PRODUCT", how: "AFFILIATE_LINK", was: 34.99, now: 19.99, age: 4, expires: 3 },
@@ -386,7 +388,7 @@ async function main() {
       for (const d of deals) {
         const publishedAt = new Date(now - d.age * 3_600_000);
         const kind: OfferKind = d.kind ?? "PRICE_DROP";
-        const discount = d.was && d.now ? Math.round(((d.was - d.now) / d.was) * 10000) / 100 : null;
+        const discount = kind === "PERCENT_OFF" ? (d.pct ?? null) : d.was && d.now ? Math.round(((d.was - d.now) / d.was) * 10000) / 100 : null;
         const isLink = d.how === "EXTERNAL_LINK" || d.how === "AFFILIATE_LINK";
         const url = isLink ? `https://example.com/${s.handle}/${slugify(d.title, 40)}` : null;
         const views = 30 + ((dealCount * 53) % 800);

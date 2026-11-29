@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Combobox } from "@/components/ui/combobox";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 
@@ -30,14 +31,16 @@ export function ChannelDirectoryFilters({ q, category, sort, verified, categorie
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} maxLength={60} placeholder="Search channels" aria-label="Search channels" className="h-9 w-full rounded-full border bg-card pr-3 pl-9 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
       </form>
-      <Select value={category ?? ""} onChange={(e) => go({ category: e.target.value || undefined })} aria-label="Category" className="h-9 w-auto rounded-full">
-        <option value="">All categories</option>
-        {categories.map((c) => (
-          <option key={c.slug} value={c.slug}>
-            {c.name}
-          </option>
-        ))}
-      </Select>
+      <div className="w-48">
+        <Combobox
+          label="Category"
+          options={[{ value: "", label: "All categories" }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]}
+          value={category ?? ""}
+          onChange={(slug) => go({ category: slug ?? undefined })}
+          searchPlaceholder="Type a category"
+          className="h-9 rounded-full"
+        />
+      </div>
       <label className="inline-flex h-9 items-center gap-2 rounded-full border bg-card px-3 text-sm">
         <input type="checkbox" checked={verified} onChange={(e) => go({ verified: e.target.checked ? "1" : undefined })} className="size-4 accent-[var(--primary)]" />
         Verified only

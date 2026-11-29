@@ -61,7 +61,7 @@ async function Editor({ params }: { params: PageProps<"/business/deals/[dealId]/
       {deal.status === "REMOVED" || deal.status === "ARCHIVED" ? (
         <p className="rounded-xl border p-5 text-sm text-muted-foreground">{deal.status === "ARCHIVED" ? "This deal is archived. Restore it to drafts from your deals list to edit it." : "This deal was removed by moderators and can't be edited."}</p>
       ) : (
-        <DealEditor dealId={deal.id} status={deal.status} rejectionReason={deal.rejectionReason} defaults={deal.form} previews={deal.previews} categories={toEditorCategories(tree)} channel={ctx} />
+        <DealEditor dealId={deal.id} status={deal.status} rejectionReason={deal.rejectionReason} defaults={deal.form} previews={deal.previews} initialCity={deal.city} categories={toEditorCategories(tree)} channel={ctx} />
       )}
     </>
   );

@@ -13,7 +13,8 @@ import { Callout } from "@/components/ui/callout";
 import { Checkbox } from "@/components/ui/checkbox";
 import { describedBy, Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
+import { categoryOptions } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { normalizeHandle } from "@/lib/slug";
 import { createChannelSchema, type CreateChannelInput } from "@/lib/validation/channel";
@@ -201,19 +202,25 @@ export function CreateChannelForm({ categories, defaultCountry }: { categories: 
           </div>
         </Field>
         <Field id="categoryId" label="Main category" error={errors.categoryId?.message} className="sm:col-span-2">
-          <Select id="categoryId" aria-invalid={!!errors.categoryId} {...form.register("categoryId")}>
-            <option value="">Choose a category</option>
-            {categories.map((c) => (
-              <optgroup key={c.id} label={c.name}>
-                <option value={c.id}>{c.name} (general)</option>
-                {c.children.map((ch) => (
-                  <option key={ch.id} value={ch.id}>
-                    {ch.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Select>
+          <Controller
+            control={form.control}
+            name="categoryId"
+            render={({ field }) => (
+              <Combobox
+                id="categoryId"
+                ref={field.ref}
+                label="Main category"
+                options={categoryOptions(categories)}
+                value={field.value}
+                onChange={(id) => field.onChange(id ?? "")}
+                onBlur={field.onBlur}
+                placeholder="Choose a category"
+                searchPlaceholder="Type a category"
+                invalid={!!errors.categoryId}
+                describedBy={describedBy("categoryId", errors.categoryId?.message)}
+              />
+            )}
+          />
         </Field>
         <PlaceFields form={form as unknown as UseFormReturn<PlaceFormValues>} initialCity={null} />
       </div>

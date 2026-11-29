@@ -155,6 +155,7 @@ export const PLATFORM_SETTING_DEFAULTS: Record<string, unknown> = {
   "defaults.timeZone": "America/New_York",
   "defaults.currency": "USD",
   "defaults.country": "US",
+  "deals.minDiscountPercent": 10,
   "moderation.autoHideReportThreshold": 3,
   "moderation.newChannelApprovalsRequired": 3,
   "appeals.windowDays": 30,

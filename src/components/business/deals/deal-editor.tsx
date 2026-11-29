@@ -4,27 +4,34 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Eye, Info, Loader2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Controller, useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import type { DealStatus } from "@/generated/prisma/enums";
 import { DealCard } from "@/components/deals/deal-card";
+import { CityCombobox, type CityChoice } from "@/components/location/city-combobox";
 import { Button } from "@/components/ui/button";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
+import { DateTimePicker, END_PRESETS } from "@/components/ui/date-time-picker";
 import { describedBy, Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/cn";
 import { STATUS_HELP, STATUS_LABEL } from "@/lib/deals/lifecycle";
+import { categoryOptions } from "@/lib/categories";
+import { countryName, regionLabel } from "@/lib/geo";
 import { formatMoney } from "@/lib/money";
-import { US_STATES } from "@/lib/validation/channel";
 import {
   computeDiscount,
   CURRENCIES,
   DEAL_TYPE_OPTIONS,
   draftDealSchema,
+  maxDealPriceFor,
+  MIN_DISCOUNT_OFFERS,
+  minDiscountMessage,
   OFFER_OPTIONS,
-  publishDealSchema,
+  publishDealSchemaFor,
   REDEMPTION_OPTIONS,
   type DealFormInput,
 } from "@/lib/validation/deal";
@@ -42,10 +49,23 @@ export type EditorChannel = {
   addressLabel: string | null;
   address: { city: string; region: string | null; countryCode: string } | null;
   countryCode: string;
+  currency: string;
+  /** Profile time zone; null = the browser's. */
+  timeZone: string | null;
   hasContact: boolean;
   reviewFirst: boolean;
   suspiciousDiscount: number;
+  /** Platform setting deals.minDiscountPercent (0 = off). */
+  minDiscountPercent: number;
 };
+
+const noop = () => () => {};
+
+let currencyNames: Intl.DisplayNames | null = null;
+const CURRENCY_OPTIONS: ComboboxOption[] = CURRENCIES.map((c) => {
+  currencyNames ??= new Intl.DisplayNames(["en"], { type: "currency" });
+  return { value: c, label: c, description: currencyNames.of(c) ?? undefined };
+});
 
 const SECTIONS = [
   { id: "basics", label: "Basics" },
@@ -55,20 +75,13 @@ const SECTIONS = [
   { id: "details", label: "Dates & terms" },
 ] as const;
 
-function toLocalInput(iso: string) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 export function DealEditor({
   dealId,
   status,
   rejectionReason,
   defaults,
   previews: initialPreviews,
+  initialCity = null,
   categories,
   channel,
 }: {
@@ -77,13 +90,24 @@ export function DealEditor({
   rejectionReason?: string | null;
   defaults: DealFormInput;
   previews: Record<string, string | null>;
+  initialCity?: CityChoice | null;
   categories: Cat[];
   channel: EditorChannel;
 }) {
   const router = useRouter();
   const intent = useRef<"draft" | "publish">("publish");
+  const publishSchema = useMemo(() => publishDealSchemaFor(channel.minDiscountPercent), [channel.minDiscountPercent]);
   // Validate with the schema for the button that was pressed.
-  const resolver: Resolver<DealFormInput> = (values, ctx, opts) => zodResolver(intent.current === "publish" ? publishDealSchema : draftDealSchema)(values, ctx, opts as never) as never;
+  const resolver: Resolver<DealFormInput> = (values, ctx, opts) => zodResolver(intent.current === "publish" ? publishSchema : draftDealSchema)(values, ctx, opts as never) as never;
+  // Deal dates are entered in the seller's time zone (profile, else this browser).
+  const timeZone = useSyncExternalStore(
+    noop,
+    () => channel.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    () => channel.timeZone ?? "UTC",
+  );
+  const [dealCity, setDealCity] = useState<CityChoice | null>(initialCity);
+  // "Today" for the end-date calendar, fixed when the editor opens.
+  const [openedAt] = useState(() => Date.now());
   const form = useForm<DealFormInput>({ resolver, defaultValues: defaults, mode: "onSubmit", reValidateMode: "onChange" });
   const { errors, isSubmitting, isDirty } = form.formState;
   const [previews, setPreviews] = useState(initialPreviews);
@@ -104,8 +128,20 @@ export function DealEditor({
 
   const original = Number(v.originalPrice?.replace(/[,$\s]/g, ""));
   const deal = Number(v.dealPrice?.replace(/[,$\s]/g, ""));
-  const discount = v.originalPrice && v.dealPrice && Number.isFinite(original) && Number.isFinite(deal) ? computeDiscount(original, deal) : null;
+  const percentOffer = v.offerKind === "PERCENT_OFF";
+  const pct = Number(v.percentOff?.trim().replace(/\s*%$/, ""));
+  const discount = percentOffer
+    ? v.percentOff?.trim() && Number.isInteger(pct) && pct >= 1 && pct <= 99
+      ? pct
+      : null
+    : v.originalPrice && v.dealPrice && Number.isFinite(original) && Number.isFinite(deal)
+      ? computeDiscount(original, deal)
+      : null;
+  // The platform minimum (deals.minDiscountPercent) for price drops and percent-off offers. Drafts may be below it.
+  const min = channel.minDiscountPercent;
+  const belowMin = min > 0 && MIN_DISCOUNT_OFFERS.includes(v.offerKind) && discount !== null && discount < min;
   const leafCats = useMemo(() => categories.flatMap((c) => [{ ...c, label: c.name, parent: null as string | null }, ...c.children.map((ch) => ({ ...ch, label: ch.name, parent: c.name }))]), [categories]);
+  const categoryChoices = useMemo(() => categoryOptions(categories), [categories]);
   const cat = leafCats.find((c) => c.id === v.categoryId);
 
   const previewCard: DealCardData = {
@@ -116,8 +152,8 @@ export function DealEditor({
     offerKind: v.offerKind,
     offerSummary: v.offerSummary || null,
     currency: v.currency,
-    originalPrice: v.originalPrice && Number.isFinite(original) ? String(original) : null,
-    dealPrice: v.dealPrice && Number.isFinite(deal) ? String(deal) : null,
+    originalPrice: !percentOffer && v.originalPrice && Number.isFinite(original) ? String(original) : null,
+    dealPrice: !percentOffer && v.dealPrice && Number.isFinite(deal) ? String(deal) : null,
     discountPercent: discount,
     redemptionMethod: v.redemptionMethod,
     dealType: v.dealType,
@@ -216,19 +252,25 @@ export function DealEditor({
           </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="categoryId" label="Category" error={err("categoryId")}>
-              <Select id="categoryId" {...reg("categoryId")}>
-                <option value="">Choose a category</option>
-                {categories.map((c) => (
-                  <optgroup key={c.id} label={c.name}>
-                    <option value={c.id}>{c.name} (general)</option>
-                    {c.children.map((ch) => (
-                      <option key={ch.id} value={ch.id}>
-                        {ch.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </Select>
+              <Controller
+                control={form.control}
+                name="categoryId"
+                render={({ field }) => (
+                  <Combobox
+                    id="categoryId"
+                    ref={field.ref}
+                    label="Category"
+                    options={categoryChoices}
+                    value={field.value}
+                    onChange={(id) => field.onChange(id ?? "")}
+                    onBlur={field.onBlur}
+                    placeholder="Choose a category"
+                    searchPlaceholder="Type a category"
+                    invalid={Boolean(err("categoryId"))}
+                    describedBy={describedBy("categoryId", err("categoryId"))}
+                  />
+                )}
+              />
             </Field>
             <Field id="itemName" label="Product or service name" hint="Optional. Brand and model help buyers search." error={err("itemName")}>
               <Input id="itemName" maxLength={140} placeholder="e.g. Trek FX 2 (2024)" {...reg("itemName")} />
@@ -244,24 +286,43 @@ export function DealEditor({
             <legend className="mb-1 text-sm font-medium">Kind of offer</legend>
             <Controller control={form.control} name="offerKind" render={({ field }) => <RadioCards name="offerKind" value={field.value} onChange={field.onChange} options={Object.entries(OFFER_OPTIONS).map(([value, o]) => ({ value, ...o }))} columns="sm:grid-cols-5" compact />} />
           </fieldset>
-          <div className="grid gap-4 sm:grid-cols-[110px_1fr_1fr]">
-            <Field id="currency" label="Currency">
-              <Select id="currency" {...reg("currency")}>
-                {CURRENCIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
+          {percentOffer ? (
+            <Field id="percentOff" label="Percent off" hint="A whole number, e.g. 20 for “20% off”." error={err("percentOff")} className="sm:max-w-56">
+              <div className="relative">
+                <Input id="percentOff" inputMode="numeric" maxLength={3} placeholder="20" className="pr-8" {...reg("percentOff")} />
+                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden>
+                  %
+                </span>
+              </div>
             </Field>
-            <Field id="originalPrice" label={v.offerKind === "PRICE_DROP" ? "Original price" : "Original price (optional)"} hint="Your usual price for the same thing." error={err("originalPrice")}>
-              <Input id="originalPrice" inputMode="decimal" placeholder="0.00" {...reg("originalPrice")} />
-            </Field>
-            <Field id="dealPrice" label={v.offerKind === "PRICE_DROP" ? "Deal price" : "Deal price (optional)"} error={err("dealPrice")}>
-              <Input id="dealPrice" inputMode="decimal" placeholder="0.00" {...reg("dealPrice")} />
-            </Field>
-          </div>
-          {discount !== null ? (
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,9rem)_1fr_1fr]">
+              <Field id="currency" label="Currency">
+                <Controller
+                  control={form.control}
+                  name="currency"
+                  render={({ field }) => (
+                    <Combobox id="currency" ref={field.ref} label="Currency" options={CURRENCY_OPTIONS} value={field.value} onChange={(c) => c && field.onChange(c)} onBlur={field.onBlur} searchPlaceholder="Code or name" />
+                  )}
+                />
+              </Field>
+              <Field id="originalPrice" label={v.offerKind === "PRICE_DROP" ? "Original price" : "Original price (optional)"} hint="Your usual price for the same thing." error={err("originalPrice")}>
+                <Input id="originalPrice" inputMode="decimal" placeholder="0.00" {...reg("originalPrice")} />
+              </Field>
+              <Field id="dealPrice" label={v.offerKind === "PRICE_DROP" ? "Deal price" : "Deal price (optional)"} error={err("dealPrice")}>
+                <Input id="dealPrice" inputMode="decimal" placeholder="0.00" {...reg("dealPrice")} />
+              </Field>
+            </div>
+          )}
+          {belowMin && discount !== null ? (
+            <p id="min-discount" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>
+                <strong className="font-semibold">{minDiscountMessage(discount, min)}.</strong>{" "}
+                {percentOffer ? `Offer at least ${min}% off, or save it as a draft for now.` : Number.isFinite(original) && original > 0 ? `Set the deal price to ${formatMoney(String(maxDealPriceFor(original, min)), v.currency)} or lower.` : null}
+              </span>
+            </p>
+          ) : discount !== null && !percentOffer ? (
             <p className={cn("flex items-start gap-2 rounded-lg p-3 text-sm", discount >= channel.suspiciousDiscount ? "bg-warning/10" : "bg-muted/60")} role="status">
               {discount >= channel.suspiciousDiscount ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> : <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />}
               <span>
@@ -269,9 +330,13 @@ export function DealEditor({
                 {discount >= channel.suspiciousDiscount ? " Discounts this large are checked by our team before or after going live. Use a regular price you've actually charged." : ""}
               </span>
             </p>
+          ) : discount !== null && discount >= channel.suspiciousDiscount ? (
+            <p className="flex items-start gap-2 rounded-lg bg-warning/10 p-3 text-sm" role="status">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> Discounts this large are checked by our team before or after going live.
+            </p>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="offerSummary" label={v.offerKind === "PRICE_DROP" || v.offerKind === "FREEBIE" ? "Offer headline (optional)" : "Offer headline"} hint={`${v.offerSummary?.length ?? 0}/80 · Shown on the card, e.g. “20% off all helmets”.`} error={err("offerSummary")}>
+            <Field id="offerSummary" label={v.offerKind === "PRICE_DROP" || v.offerKind === "FREEBIE" || v.offerKind === "PERCENT_OFF" ? "Offer headline (optional)" : "Offer headline"} hint={`${v.offerSummary?.length ?? 0}/80 · Shown on the card, e.g. “20% off all helmets”.`} error={err("offerSummary")}>
               <Input id="offerSummary" maxLength={80} {...reg("offerSummary")} />
             </Field>
             <Field id="couponCode" label="Coupon code (optional)" hint="Buyers can copy it with one tap." error={err("couponCode")}>
@@ -323,25 +388,49 @@ export function DealEditor({
               ) : null}
               {v.location === "custom" ? (
                 <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
-                  <Field id="address.line1" label="Street address" error={err("address.line1")} className="sm:col-span-2">
+                  <p className="text-sm sm:col-span-2">
+                    <span className="text-muted-foreground">Country:</span> <strong className="font-medium">{countryName(channel.countryCode)}</strong>
+                    <span className="block text-xs text-muted-foreground">Deals are listed in your channel&apos;s country.</span>
+                  </p>
+                  {err("address.countryCode") ? (
+                    <p className="text-sm font-medium text-destructive sm:col-span-2" role="alert">
+                      {err("address.countryCode")}
+                    </p>
+                  ) : null}
+                  <Field id="address.cityId" label="City" error={err("address.cityId") ?? err("address.city")}>
+                    <Controller
+                      control={form.control}
+                      name="address.cityId"
+                      render={({ field }) => (
+                        <CityCombobox
+                          id="address.cityId"
+                          ref={field.ref}
+                          countryCode={channel.countryCode}
+                          value={dealCity}
+                          invalid={Boolean(err("address.cityId"))}
+                          describedBy={describedBy("address.cityId", err("address.cityId"))}
+                          onChange={(c) => {
+                            setDealCity(c);
+                            field.onChange(c?.id ?? null);
+                            form.setValue("address.city", c?.name ?? "", { shouldDirty: true });
+                            form.setValue("address.region", c ? ((channel.countryCode === "US" ? c.regionCode : c.region) ?? "") : "", { shouldDirty: true });
+                            form.setValue("address.countryCode", channel.countryCode);
+                          }}
+                        />
+                      )}
+                    />
+                  </Field>
+                  <Field id="address.region" label={regionLabel(channel.countryCode)} hint="Filled in from the city.">
+                    <Input id="address.region" readOnly aria-readonly value={dealCity?.region ?? v.address?.region ?? ""} placeholder="—" aria-describedby="address.region-hint" className="bg-muted/40" />
+                  </Field>
+                  <Field id="address.line1" label="Street address (optional)" error={err("address.line1")} className="sm:col-span-2">
                     <Input id="address.line1" autoComplete="address-line1" {...reg("address.line1")} />
                   </Field>
-                  <Field id="address.city" label="City" error={err("address.city")}>
-                    <Input id="address.city" autoComplete="address-level2" {...reg("address.city")} />
-                  </Field>
-                  <Field id="address.region" label="State" error={err("address.region")}>
-                    <Select id="address.region" {...reg("address.region")}>
-                      <option value="">Choose a state</option>
-                      {US_STATES.map(([c, n]) => (
-                        <option key={c} value={c}>
-                          {n}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field id="address.postalCode" label="ZIP code" error={err("address.postalCode")}>
-                    <Input id="address.postalCode" autoComplete="postal-code" {...reg("address.postalCode")} />
-                  </Field>
+                  {channel.countryCode === "US" ? (
+                    <Field id="address.postalCode" label="ZIP code (optional)" error={err("address.postalCode")}>
+                      <Input id="address.postalCode" autoComplete="postal-code" inputMode="numeric" {...reg("address.postalCode")} />
+                    </Field>
+                  ) : null}
                 </div>
               ) : null}
             </fieldset>
@@ -357,13 +446,25 @@ export function DealEditor({
         </Card>
 
         <Card id="details" title="Dates, stock & terms">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Controller
               control={form.control}
               name="startsAt"
               render={({ field }) => (
                 <Field id="startsAt" label="Starts (optional)" hint="Leave empty to start now." error={err("startsAt")}>
-                  <Input id="startsAt" type="datetime-local" value={toLocalInput(field.value ?? "")} onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value).toISOString() : "")} aria-invalid={Boolean(err("startsAt")) || undefined} />
+                  <DateTimePicker
+                    id="startsAt"
+                    ref={field.ref}
+                    label="Starts"
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    timeZone={timeZone}
+                    defaultTime={{ hour: 9, minute: 0 }}
+                    notAfter={v.expiresAt ? new Date(v.expiresAt) : null}
+                    placeholder="Starts now"
+                    invalid={Boolean(err("startsAt"))}
+                    describedBy={describedBy("startsAt", err("startsAt"), true)}
+                  />
                 </Field>
               )}
             />
@@ -371,8 +472,21 @@ export function DealEditor({
               control={form.control}
               name="expiresAt"
               render={({ field }) => (
-                <Field id="expiresAt" label="Ends (optional)" hint="In your time zone. We hide the deal automatically after this." error={err("expiresAt")}>
-                  <Input id="expiresAt" type="datetime-local" value={toLocalInput(field.value ?? "")} onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value).toISOString() : "")} aria-invalid={Boolean(err("expiresAt")) || undefined} />
+                <Field id="expiresAt" label="Ends (optional)" hint="We hide the deal automatically after this." error={err("expiresAt")}>
+                  <DateTimePicker
+                    id="expiresAt"
+                    ref={field.ref}
+                    label="Ends"
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    timeZone={timeZone}
+                    defaultTime={{ hour: 23, minute: 59 }}
+                    notBefore={new Date(Math.max(openedAt, v.startsAt ? new Date(v.startsAt).getTime() || 0 : 0))}
+                    presets={END_PRESETS}
+                    placeholder="No end date"
+                    invalid={Boolean(err("expiresAt"))}
+                    describedBy={describedBy("expiresAt", err("expiresAt"), true)}
+                  />
                 </Field>
               )}
             />
@@ -391,7 +505,9 @@ export function DealEditor({
 
         <div id="publish" className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
           <p className="mr-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-            {draftLike && channel.reviewFirst ? (
+            {belowMin ? (
+              <span className="font-medium text-destructive">Deals need at least {min}% off to be published.</span>
+            ) : draftLike && channel.reviewFirst ? (
               <>
                 <ShieldCheck className="size-4 text-primary" aria-hidden /> New channels&apos; first deals are reviewed before going live, usually within a few hours.
               </>
@@ -409,7 +525,7 @@ export function DealEditor({
               {submitting === "draft" ? <Loader2 className="animate-spin" aria-hidden /> : null} Save draft
             </Button>
           ) : null}
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || belowMin} aria-describedby={belowMin ? "min-discount" : undefined}>
             {submitting === "publish" ? <Loader2 className="animate-spin" aria-hidden /> : null} {primaryLabel}
           </Button>
         </div>

@@ -84,3 +84,18 @@ export function formatPercent(value: string | number, locale = "en-US"): string 
   const n = typeof value === "number" ? value : Number(value);
   return new Intl.NumberFormat(locale, { maximumFractionDigits: n % 1 === 0 ? 0 : 1 }).format(n) + "%";
 }
+
+const COUNTRY_CURRENCY: Record<string, string> = {
+  US: "USD", AE: "AED", PK: "PKR", SA: "SAR", IN: "INR", GB: "GBP", QA: "QAR", KW: "KWD", BH: "BHD", OM: "OMR", JO: "JOD",
+  EG: "EGP", TR: "TRY", MA: "MAD", BD: "BDT", LK: "LKR", NP: "NPR", CA: "CAD", AU: "AUD", NZ: "NZD", MX: "MXN", BR: "BRL",
+  CH: "CHF", SE: "SEK", NO: "NOK", DK: "DKK", PL: "PLN", ZA: "ZAR", NG: "NGN", KE: "KES", SG: "SGD", MY: "MYR", ID: "IDR",
+  PH: "PHP", TH: "THB", HK: "HKD", CN: "CNY", JP: "JPY", KR: "KRW",
+};
+/** Eurozone members and countries that use the euro. */
+const EURO_COUNTRIES = new Set(["AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK", "AD", "MC", "SM", "VA", "ME", "XK"]);
+
+/** The currency a seller in this country most likely prices in (the deal editor's default). USD when unknown. */
+export function currencyForCountry(countryCode: string | null | undefined): string {
+  const cc = (countryCode ?? "").toUpperCase();
+  return EURO_COUNTRIES.has(cc) ? "EUR" : (COUNTRY_CURRENCY[cc] ?? "USD");
+}

@@ -27,6 +27,6 @@ async function Editor() {
   const { actor, channel } = await requireChannelOwnerPage("/business/deals/new");
   const [ctx, tree] = await Promise.all([editorContext(actor.id), getCategoryTree()]);
   if (!ctx) return null;
-  const defaults = { ...emptyDealForm({ hasChannelAddress: Boolean(ctx.addressLabel), countryCode: ctx.countryCode }), categoryId: channel.categoryId ?? "" };
+  const defaults = { ...emptyDealForm({ hasChannelAddress: Boolean(ctx.addressLabel), countryCode: ctx.countryCode, currency: ctx.currency }), categoryId: channel.categoryId ?? "" };
   return <DealEditor status={null} defaults={defaults} previews={{}} categories={toEditorCategories(tree)} channel={ctx} />;
 }

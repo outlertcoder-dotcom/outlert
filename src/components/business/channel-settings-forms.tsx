@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AtSign, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
+import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import type { z } from "zod";
 import { toast } from "sonner";
 import { LocationPinMap } from "@/components/business/location-pin-map";
@@ -11,6 +11,7 @@ import { type CityChoice } from "@/components/location/city-combobox";
 import { PlaceFields, type PlaceFormValues } from "@/components/location/place-fields";
 import { ImageUploader } from "@/components/media/image-uploader";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { describedBy, Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -26,6 +27,7 @@ import {
   type ChannelProfileInput,
   type SocialPlatform,
 } from "@/lib/validation/channel";
+import { categoryOptions } from "@/lib/categories";
 import type { LatLng } from "@/lib/geo";
 import { changeHandleAction, setChannelImageAction, updateChannelContactAction, updateChannelLocationAction, updateChannelProfileAction } from "@/server/modules/channels/actions";
 
@@ -105,18 +107,24 @@ export function ChannelProfileForm({ defaults, categories }: { defaults: Channel
         </Select>
       </Field>
       <Field id="categoryId" label="Main category" error={errors.categoryId?.message}>
-        <Select id="categoryId" aria-invalid={!!errors.categoryId} {...form.register("categoryId")}>
-          {categories.map((c) => (
-            <optgroup key={c.id} label={c.name}>
-              <option value={c.id}>{c.name} (general)</option>
-              {c.children.map((ch) => (
-                <option key={ch.id} value={ch.id}>
-                  {ch.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </Select>
+        <Controller
+          control={form.control}
+          name="categoryId"
+          render={({ field }) => (
+            <Combobox
+              id="categoryId"
+              ref={field.ref}
+              label="Main category"
+              options={categoryOptions(categories)}
+              value={field.value}
+              onChange={(id) => id && field.onChange(id)}
+              onBlur={field.onBlur}
+              searchPlaceholder="Type a category"
+              invalid={!!errors.categoryId}
+              describedBy={describedBy("categoryId", errors.categoryId?.message)}
+            />
+          )}
+        />
       </Field>
       <Field id="description" label="About your channel" hint={`${description.length}/1000 · What you sell, what makes you different, opening hours.`} error={errors.description?.message} className="sm:col-span-2">
         <Textarea id="description" rows={5} maxLength={1000} aria-invalid={!!errors.description} aria-describedby={describedBy("description", errors.description?.message)} {...form.register("description")} />
