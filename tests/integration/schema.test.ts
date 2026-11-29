@@ -141,7 +141,7 @@ describe("schema round-trip across all 31 models", () => {
     const tables = await db().$queryRaw<
       { n: bigint }[]
     >`SELECT count(*)::bigint AS n FROM pg_tables WHERE schemaname='public'`;
-    expect(Number(tables[0]?.n)).toBe(35); // 31 app tables + PostalCode + ChannelHandleAlias + PlatformDailyStat + SavedSearch
+    expect(Number(tables[0]?.n)).toBe(40); // one table per model in schema.prisma (39) + _prisma_migrations
   });
 
   it("stores timestamps as timestamptz and reads them back as the same instant", async () => {

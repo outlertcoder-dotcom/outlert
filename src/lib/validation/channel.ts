@@ -2,7 +2,7 @@ import { z } from "zod";
 import { toE164 } from "@/lib/phone";
 import { normalizeHandle } from "@/lib/slug";
 import { validateOutboundUrl } from "@/lib/url";
-import { countryCodeSchema, isValidPostalCode } from "./common";
+import { cityIdSchema, countryCodeSchema, isValidPostalCode } from "./common";
 
 export const handleSchema = z
   .string()
@@ -30,73 +30,24 @@ export const createChannelSchema = z
     handle: handleSchema,
     kind: z.enum(["INDIVIDUAL", "BUSINESS"]),
     categoryId: z.string().min(1, "Choose a category"),
-    city: z.string().trim().min(2, "Enter a city").max(80),
+    countryCode: countryCodeSchema,
+    /** Chosen from the city list; the server takes the name, region and centre from the City row. */
+    cityId: cityIdSchema,
+    /** Typed city name, only for countries we have no city list for. */
+    city: z.string().trim().max(80),
     region: z.string().trim().max(80),
     postalCode: z.string().trim().max(12),
-    countryCode: countryCodeSchema,
     acceptSellerTerms: z.literal(true, { error: "Please accept the seller guidelines" }),
   })
+  .refine((v) => v.cityId !== null || v.city.length >= 2, { path: ["cityId"], message: "Choose your city" })
   .refine((v) => v.postalCode === "" || isValidPostalCode(v.postalCode, v.countryCode), {
     path: ["postalCode"],
     message: "Enter a valid postal code for the selected country",
   });
 export type CreateChannelInput = z.input<typeof createChannelSchema>;
 
-/** US states for the region picker (other countries use free text). */
-export const US_STATES: [code: string, name: string][] = [
-  ["AL", "Alabama"],
-  ["AK", "Alaska"],
-  ["AZ", "Arizona"],
-  ["AR", "Arkansas"],
-  ["CA", "California"],
-  ["CO", "Colorado"],
-  ["CT", "Connecticut"],
-  ["DE", "Delaware"],
-  ["DC", "District of Columbia"],
-  ["FL", "Florida"],
-  ["GA", "Georgia"],
-  ["HI", "Hawaii"],
-  ["ID", "Idaho"],
-  ["IL", "Illinois"],
-  ["IN", "Indiana"],
-  ["IA", "Iowa"],
-  ["KS", "Kansas"],
-  ["KY", "Kentucky"],
-  ["LA", "Louisiana"],
-  ["ME", "Maine"],
-  ["MD", "Maryland"],
-  ["MA", "Massachusetts"],
-  ["MI", "Michigan"],
-  ["MN", "Minnesota"],
-  ["MS", "Mississippi"],
-  ["MO", "Missouri"],
-  ["MT", "Montana"],
-  ["NE", "Nebraska"],
-  ["NV", "Nevada"],
-  ["NH", "New Hampshire"],
-  ["NJ", "New Jersey"],
-  ["NM", "New Mexico"],
-  ["NY", "New York"],
-  ["NC", "North Carolina"],
-  ["ND", "North Dakota"],
-  ["OH", "Ohio"],
-  ["OK", "Oklahoma"],
-  ["OR", "Oregon"],
-  ["PA", "Pennsylvania"],
-  ["RI", "Rhode Island"],
-  ["SC", "South Carolina"],
-  ["SD", "South Dakota"],
-  ["TN", "Tennessee"],
-  ["TX", "Texas"],
-  ["UT", "Utah"],
-  ["VT", "Vermont"],
-  ["VA", "Virginia"],
-  ["WA", "Washington"],
-  ["WV", "West Virginia"],
-  ["WI", "Wisconsin"],
-  ["WY", "Wyoming"],
-  ["PR", "Puerto Rico"],
-];
+/** US states (re-exported; the list lives in src/lib/geo.ts). */
+export { US_STATES } from "@/lib/geo";
 
 /* ---------------- Phase 5: channel settings ---------------- */
 
@@ -190,12 +141,18 @@ export type ChannelContactInput = z.input<typeof channelContactSchema>;
 export const channelLocationSchema = z
   .object({
     line1: plainText(120),
-    city: z.string().trim().min(2, "Enter a city").max(80),
+    countryCode: countryCodeSchema,
+    cityId: cityIdSchema,
+    city: z.string().trim().max(80),
     region: z.string().trim().max(80),
     postalCode: z.string().trim().max(12),
-    countryCode: countryCodeSchema,
+    /** Map pin. Both or neither; the server checks it is near the chosen city. */
+    latitude: z.number().gte(-90).lte(90).nullable(),
+    longitude: z.number().gte(-180).lte(180).nullable(),
     showAddress: z.boolean(),
   })
+  .refine((v) => v.cityId !== null || v.city.length >= 2, { path: ["cityId"], message: "Choose your city" })
+  .refine((v) => (v.latitude === null) === (v.longitude === null), { path: ["latitude"], message: "Place the pin on the map again" })
   .refine((v) => v.postalCode === "" || isValidPostalCode(v.postalCode, v.countryCode), { path: ["postalCode"], message: "Enter a valid postal code for the selected country" })
   .refine((v) => !v.showAddress || v.line1.length >= 3, { path: ["line1"], message: "Add a street address to show it publicly" });
 export type ChannelLocationInput = z.input<typeof channelLocationSchema>;

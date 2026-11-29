@@ -8,7 +8,7 @@ import { canCreateChannel, type Actor } from "@/server/auth/permissions";
 import { writeAudit } from "@/server/audit";
 import { db } from "@/server/db/client";
 import { notify } from "@/server/modules/notifications/service";
-import { geocodeAddress } from "@/server/modules/geo/service";
+import { addressFromInput } from "@/server/modules/geo/address";
 import { getSetting } from "@/server/modules/settings/service";
 
 export type HandleCheck = { available: boolean; handle: string | null; reason?: "INVALID" | "TAKEN" };
@@ -30,8 +30,8 @@ export async function checkHandle(raw: string): Promise<HandleCheck> {
  */
 export async function createChannel(actor: Actor, input: z.output<typeof createChannelSchema>) {
   const maxPerUser = await getSetting<number>("channels.maxPerUser");
-  // Coordinates power "deals near you"; unknown places simply stay un-mapped.
-  const coords = await geocodeAddress({ postalCode: input.postalCode, city: input.city, region: input.region, countryCode: input.countryCode });
+  // Coordinates power "deals near you": the chosen city's centre (or postal code) until the seller pins the map.
+  const { data: addressData } = await addressFromInput(input);
 
   const channel = await db
     .$transaction(
@@ -56,16 +56,7 @@ export async function createChannel(actor: Actor, input: z.output<typeof createC
         if (!category)
           throw new AppError("VALIDATION", "Choose a category", { fieldErrors: { categoryId: ["Choose a category"] } });
 
-        const address = await tx.address.create({
-          data: {
-            city: input.city,
-            region: input.region || null,
-            postalCode: input.postalCode ? input.postalCode.toUpperCase() : null,
-            countryCode: input.countryCode,
-            latitude: coords?.lat ?? null,
-            longitude: coords?.lng ?? null,
-          },
-        });
+        const address = await tx.address.create({ data: addressData });
         const created = await tx.channel.create({
           data: {
             ownerId: actor.id,

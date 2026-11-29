@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { requirePermissionPage } from "@/server/auth/page-guards";
 import { verificationQueue } from "@/server/modules/trust/verification";
+import { formatPlace } from "@/lib/geo";
 
 export const metadata: Metadata = { title: "Verifications", robots: { index: false, follow: false } };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -64,7 +65,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin/verific
                   <dt className="text-muted-foreground">Registration no.</dt>
                   <dd>{r.registrationNumber ? <RevealRegistration requestId={r.id} masked={r.registrationNumber} /> : "Not given"}</dd>
                   <dt className="text-muted-foreground">Channel address</dt>
-                  <dd>{r.channel.address ? [r.channel.address.line1, r.channel.address.city, r.channel.address.region, r.channel.address.postalCode].filter(Boolean).join(", ") : "Online only"}</dd>
+                  <dd>{r.channel.address ? [r.channel.address.line1, formatPlace(r.channel.address), r.channel.address.postalCode].filter(Boolean).join(", ") : "Online only"}</dd>
                   <dt className="text-muted-foreground">Website</dt>
                   <dd className="truncate">{r.channel.websiteUrl ?? "—"}</dd>
                   <dt className="text-muted-foreground">Contact</dt>

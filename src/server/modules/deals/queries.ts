@@ -20,7 +20,7 @@ import type { DealCard, DealDetail } from "./types";
 export const ONLINE_METHODS: RedemptionMethod[] = ["EXTERNAL_LINK", "AFFILIATE_LINK"];
 export const LOCAL_METHODS: RedemptionMethod[] = ["CONTACT_SELLER", "IN_STORE"];
 
-const addressSelect = { city: true, region: true, latitude: true, longitude: true } as const;
+const addressSelect = { city: true, region: true, latitude: true, longitude: true, countryCode: true } as const;
 
 export const cardSelect = {
   id: true,
@@ -94,7 +94,7 @@ export function toCard(row: CardRow, origin?: LatLng | null): DealCard {
       verified: row.channel.verificationStatus === "VERIFIED",
       avatarUrl: row.channel.avatarKey ? publicUrl(row.channel.avatarKey) : null,
     },
-    location: !isOnline && addr ? { city: addr.city, region: addr.region } : null,
+    location: !isOnline && addr ? { city: addr.city, region: addr.region, countryCode: addr.countryCode } : null,
     coords: isOnline ? null : coords,
     distanceMiles: !isOnline && coords && origin ? distanceMiles(origin, coords) : undefined,
   };

@@ -8,7 +8,8 @@ import type { z } from "zod";
 import type { Actor } from "@/server/auth/permissions";
 import { writeAudit } from "@/server/audit";
 import { db } from "@/server/db/client";
-import { geocodeAddress } from "@/server/modules/geo/service";
+import { addressFromInput } from "@/server/modules/geo/address";
+import { matchCityByName, toCityOption, type CityOption } from "@/server/modules/geo/cities";
 import { claimAsset, releaseByVariantKey } from "@/server/modules/media/service";
 import { publicUrl } from "@/server/storage/r2";
 
@@ -42,15 +43,30 @@ const editableSelect = {
   activeDealCount: true,
   handleChangedAt: true,
   createdAt: true,
-  address: { select: { line1: true, city: true, region: true, postalCode: true, countryCode: true, latitude: true } },
+  address: {
+    select: {
+      line1: true,
+      city: true,
+      region: true,
+      postalCode: true,
+      countryCode: true,
+      latitude: true,
+      longitude: true,
+      cityId: true,
+      cityRef: { select: { id: true, name: true, countryCode: true, admin1Code: true, admin1Name: true, latitude: true, longitude: true, timezone: true } },
+    },
+  },
   category: { select: { name: true } },
 } satisfies Prisma.ChannelSelect;
 
 export async function getEditableChannel(ownerId: string) {
   const c = await db.channel.findFirst({ where: { ownerId, deletedAt: null }, orderBy: { createdAt: "asc" }, select: editableSelect });
   if (!c) return null;
+  const a = c.address;
   return {
     ...c,
+    city: a?.cityRef ? toCityOption(a.cityRef) : null,
+    pin: a?.latitude != null && a.longitude != null ? { lat: Number(a.latitude), lng: Number(a.longitude) } : null,
     avatarUrl: c.avatarKey ? publicUrl(c.avatarKey) : null,
     coverUrl: c.coverKey ? publicUrl(c.coverKey) : null,
     socialLinks: parseSocial(c.socialLinks),
@@ -59,6 +75,12 @@ export async function getEditableChannel(ownerId: string) {
   };
 }
 export type EditableChannel = NonNullable<Awaited<ReturnType<typeof getEditableChannel>>>;
+
+/** The city to pre-select in Channel settings. Older channels typed their city: use the match when there is exactly one. */
+export async function settingsCityChoice(c: EditableChannel): Promise<CityOption | null> {
+  if (c.city || !c.address) return c.city;
+  return matchCityByName(c.address.countryCode, c.address.city, c.address.region);
+}
 
 export function parseSocial(raw: unknown): SocialLinks {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
@@ -142,16 +164,9 @@ export async function updateChannelContact(actor: Actor, channelId: string, inpu
 
 export async function updateChannelLocation(actor: Actor, channelId: string, input: z.output<typeof channelLocationSchema>) {
   const c = await ownActiveChannel(actor, channelId);
-  const coords = await geocodeAddress({ postalCode: input.postalCode, city: input.city, region: input.region, countryCode: input.countryCode });
-  const data = {
-    line1: input.line1 || null,
-    city: input.city,
-    region: input.region || null,
-    postalCode: input.postalCode ? input.postalCode.toUpperCase() : null,
-    countryCode: input.countryCode,
-    latitude: coords?.lat ?? null,
-    longitude: coords?.lng ?? null,
-  };
+  const pin = input.latitude !== null && input.longitude !== null ? { lat: input.latitude, lng: input.longitude } : null;
+  const { data: address, source } = await addressFromInput({ ...input, pin });
+  const data = { line1: input.line1 || null, ...address };
   await db.$transaction(async (tx) => {
     const current = await tx.channel.findUniqueOrThrow({ where: { id: c.id }, select: { addressId: true, showAddress: true, address: { select: { line1: true, city: true, region: true, postalCode: true, countryCode: true } } } });
     if (current.addressId) await tx.address.update({ where: { id: current.addressId }, data });
@@ -166,7 +181,7 @@ export async function updateChannelLocation(actor: Actor, channelId: string, inp
     );
   });
   invalidate(c.handle);
-  return { geocoded: Boolean(coords) };
+  return { geocoded: data.latitude !== null, pinned: source === "pin" };
 }
 
 /** Attach an uploaded avatar/cover (or remove it with assetId = null). The old image is deleted. */

@@ -11,6 +11,20 @@ const mediaOrigin = (() => {
 })();
 
 /**
+ * Map tiles for the seller location pin (Leaflet). Default: OpenStreetMap standard tiles. A
+ * "{s}" subdomain template becomes a wildcard host (CSP can't express "a|b|c").
+ */
+const tileOrigin = (() => {
+  const url = process.env.NEXT_PUBLIC_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  try {
+    const u = new URL(url.replace(/\{s\}/, "__sub__").replace(/\{[a-z]+\}/g, "0"));
+    return `${u.protocol}//${u.host.replace("__sub__", "*")}`;
+  } catch {
+    return "";
+  }
+})();
+
+/**
  * Content-Security-Policy (Phase 10). Pages are partially prerendered, so a
  * per-request nonce would force every page to render dynamically; instead the
  * policy allows Next's inline bootstrap scripts but locks down everything an
@@ -22,7 +36,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://lh3.googleusercontent.com ${mediaOrigin}`.trim(),
+  `img-src 'self' data: blob: https://lh3.googleusercontent.com ${mediaOrigin} ${tileOrigin}`.replace(/\s+/g, " ").trim(),
   "font-src 'self'",
   `connect-src 'self' https://*.r2.cloudflarestorage.com https://challenges.cloudflare.com ${mediaOrigin}`.trim(),
   "frame-src https://challenges.cloudflare.com",

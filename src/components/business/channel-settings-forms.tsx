@@ -2,10 +2,13 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AtSign, Loader2 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useState } from "react";
+import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import type { z } from "zod";
 import { toast } from "sonner";
+import { LocationPinMap } from "@/components/business/location-pin-map";
+import { type CityChoice } from "@/components/location/city-combobox";
+import { PlaceFields, type PlaceFormValues } from "@/components/location/place-fields";
 import { ImageUploader } from "@/components/media/image-uploader";
 import { Button } from "@/components/ui/button";
 import { describedBy, Field } from "@/components/ui/field";
@@ -18,13 +21,12 @@ import {
   channelLocationSchema,
   channelProfileSchema,
   SOCIAL_PLATFORMS,
-  US_STATES,
   type ChannelContactInput,
   type ChannelLocationInput,
   type ChannelProfileInput,
   type SocialPlatform,
 } from "@/lib/validation/channel";
-import { COUNTRY_CODES } from "@/lib/validation/common";
+import type { LatLng } from "@/lib/geo";
 import { changeHandleAction, setChannelImageAction, updateChannelContactAction, updateChannelLocationAction, updateChannelProfileAction } from "@/server/modules/channels/actions";
 
 type Cat = { id: string; name: string; children: { id: string; name: string }[] };
@@ -172,17 +174,17 @@ export function ChannelContactForm({ defaults }: { defaults: ChannelContactInput
 
 /* ---------------- Location ---------------- */
 
-export function ChannelLocationForm({ defaults, kind }: { defaults: ChannelLocationInput; kind: "INDIVIDUAL" | "BUSINESS" }) {
+export function ChannelLocationForm({ defaults, kind, initialCity }: { defaults: ChannelLocationInput; kind: "INDIVIDUAL" | "BUSINESS"; initialCity: CityChoice | null }) {
   const form = useForm<ChannelLocationInput>({ resolver: zodResolver(channelLocationSchema), defaultValues: defaults });
   const { errors, isSubmitting, isDirty } = form.formState;
-  const country = useWatch({ control: form.control, name: "countryCode" });
   const show = useWatch({ control: form.control, name: "showAddress" });
-  const countries = useMemo(() => {
-    const names = new Intl.DisplayNames(["en"], { type: "region" });
-    const list = COUNTRY_CODES.map((c) => ({ code: c as string, name: names.of(c) ?? c })).sort((a, b) => a.name.localeCompare(b.name));
-    const us = list.find((c) => c.code === "US");
-    return us ? [us, ...list.filter((c) => c.code !== "US")] : list;
-  }, []);
+  const [lat, lng] = useWatch({ control: form.control, name: ["latitude", "longitude"] });
+  const [city, setCity] = useState<CityChoice | null>(initialCity);
+  const pin = lat != null && lng != null ? { lat, lng } : null;
+  const setPin = (p: LatLng | null) => {
+    form.setValue("latitude", p?.lat ?? null, { shouldDirty: true });
+    form.setValue("longitude", p?.lng ?? null, { shouldDirty: true });
+  };
   const onSubmit = form.handleSubmit(async (values) => {
     const r = await updateChannelLocationAction(values);
     if (!r.ok) {
@@ -190,42 +192,22 @@ export function ChannelLocationForm({ defaults, kind }: { defaults: ChannelLocat
       return toast.error(r.message);
     }
     form.reset(values);
-    toast.success(r.data.geocoded ? "Location saved" : "Location saved. We couldn't place it on the map — check the ZIP code so nearby buyers find you.");
+    toast.success(r.data.pinned ? "Location saved with your map pin" : r.data.geocoded ? "Location saved" : "Location saved. Choose your city from the list so nearby buyers find you.");
   });
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-5 sm:grid-cols-2">
-      <Field id="countryCode" label="Country" error={errors.countryCode?.message}>
-        <Select id="countryCode" {...form.register("countryCode")}>
-          {countries.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field id="postalCode" label={country === "US" ? "ZIP code" : "Postal code"} hint="Puts you in “near me” results." error={errors.postalCode?.message}>
-        <Input id="postalCode" autoComplete="postal-code" aria-invalid={!!errors.postalCode} aria-describedby={describedBy("postalCode", errors.postalCode?.message, true)} {...form.register("postalCode")} />
-      </Field>
-      <Field id="city" label="City" error={errors.city?.message}>
-        <Input id="city" autoComplete="address-level2" aria-invalid={!!errors.city} {...form.register("city")} />
-      </Field>
-      <Field id="region" label={country === "US" ? "State" : "State / province / region"} error={errors.region?.message}>
-        {country === "US" ? (
-          <Select id="region" {...form.register("region")}>
-            <option value="">Choose a state</option>
-            {US_STATES.map(([code, n]) => (
-              <option key={code} value={code}>
-                {n}
-              </option>
-            ))}
-          </Select>
-        ) : (
-          <Input id="region" autoComplete="address-level1" {...form.register("region")} />
-        )}
-      </Field>
+      <PlaceFields
+        form={form as unknown as UseFormReturn<PlaceFormValues>}
+        initialCity={initialCity}
+        onCityChange={(c) => {
+          setCity(c);
+          setPin(null); // a new city starts at its centre
+        }}
+      />
       <Field id="line1" label="Street address" hint={kind === "INDIVIDUAL" ? "Optional. Only needed if buyers visit you." : "Your shop's address."} error={errors.line1?.message} className="sm:col-span-2">
         <Input id="line1" autoComplete="address-line1" aria-invalid={!!errors.line1} {...form.register("line1")} />
       </Field>
+      <LocationPinMap city={city} pin={pin} onPinChange={setPin} error={errors.latitude?.message} />
       <div className="flex items-start justify-between gap-4 rounded-lg border p-4 sm:col-span-2">
         <div>
           <label htmlFor="showAddress" className="text-sm font-medium">

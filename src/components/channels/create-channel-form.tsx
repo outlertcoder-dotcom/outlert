@@ -4,9 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, CheckCircle2, Loader2, User, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
+import { PlaceFields, type PlaceFormValues } from "@/components/location/place-fields";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,8 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { normalizeHandle } from "@/lib/slug";
-import { createChannelSchema, US_STATES, type CreateChannelInput } from "@/lib/validation/channel";
-import { COUNTRY_CODES } from "@/lib/validation/common";
+import { createChannelSchema, type CreateChannelInput } from "@/lib/validation/channel";
 import { checkHandleAction, createChannelAction } from "@/server/modules/channels/actions";
 
 type Cat = { id: string; name: string; children: { id: string; name: string }[] };
@@ -45,22 +45,16 @@ export function CreateChannelForm({ categories, defaultCountry }: { categories: 
       handle: "",
       kind: "INDIVIDUAL",
       categoryId: "",
+      countryCode: defaultCountry,
+      cityId: null,
       city: "",
       region: "",
       postalCode: "",
-      countryCode: defaultCountry,
       acceptSellerTerms: false as unknown as true,
     },
   });
   const { errors, isSubmitting } = form.formState;
-  const [name, handle, country] = useWatch({ control: form.control, name: ["name", "handle", "countryCode"] });
-
-  const countries = useMemo(() => {
-    const names = new Intl.DisplayNames(["en"], { type: "region" });
-    return COUNTRY_CODES.map((c) => ({ code: c as string, name: names.of(c) ?? c })).sort((a, b) =>
-      a.code === "US" ? -1 : b.code === "US" ? 1 : a.name.localeCompare(b.name),
-    );
-  }, []);
+  const [name, handle] = useWatch({ control: form.control, name: ["name", "handle"] });
 
   // Suggest a handle from the name until the user edits the handle themselves.
   useEffect(() => {
@@ -221,49 +215,7 @@ export function CreateChannelForm({ categories, defaultCountry }: { categories: 
             ))}
           </Select>
         </Field>
-        <Field id="countryCode" label="Country" error={errors.countryCode?.message}>
-          <Select id="countryCode" {...form.register("countryCode")}>
-            {countries.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="city" label="City" error={errors.city?.message}>
-          <Input id="city" autoComplete="address-level2" aria-invalid={!!errors.city} {...form.register("city")} />
-        </Field>
-        <Field
-          id="region"
-          label={country === "US" ? "State" : "State / province / region"}
-          error={errors.region?.message}
-        >
-          {country === "US" ? (
-            <Select id="region" {...form.register("region")}>
-              <option value="">Choose a state</option>
-              {US_STATES.map(([code, n]) => (
-                <option key={code} value={code}>
-                  {n}
-                </option>
-              ))}
-            </Select>
-          ) : (
-            <Input id="region" autoComplete="address-level1" {...form.register("region")} />
-          )}
-        </Field>
-        <Field
-          id="postalCode"
-          label={country === "US" ? "ZIP code (optional)" : "Postal code (optional)"}
-          error={errors.postalCode?.message}
-        >
-          <Input
-            id="postalCode"
-            autoComplete="postal-code"
-            inputMode={country === "US" ? "numeric" : "text"}
-            aria-invalid={!!errors.postalCode}
-            {...form.register("postalCode")}
-          />
-        </Field>
+        <PlaceFields form={form as unknown as UseFormReturn<PlaceFormValues>} initialCity={null} />
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">
         We show your city to buyers. Your street address stays private unless you add a public shop address later.

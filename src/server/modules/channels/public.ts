@@ -247,6 +247,7 @@ export type ChannelCard = {
   category: string | null;
   city: string | null;
   region: string | null;
+  countryCode: string | null;
   isOnline: boolean;
   distanceMiles?: number;
   following?: boolean;
@@ -263,7 +264,7 @@ const cardChannelSelect = {
   followerCount: true,
   activeDealCount: true,
   category: { select: { name: true } },
-  address: { select: { city: true, region: true, latitude: true, longitude: true } },
+  address: { select: { city: true, region: true, countryCode: true, latitude: true, longitude: true } },
 } satisfies Prisma.ChannelSelect;
 
 function toChannelCard(c: Prisma.ChannelGetPayload<{ select: typeof cardChannelSelect }>, origin?: LatLng | null): ChannelCard {
@@ -281,6 +282,7 @@ function toChannelCard(c: Prisma.ChannelGetPayload<{ select: typeof cardChannelS
     category: c.category?.name ?? null,
     city: c.address?.city ?? null,
     region: c.address?.region ?? null,
+    countryCode: c.address?.countryCode ?? null,
     isOnline: !c.address,
     distanceMiles: origin && coords ? distanceMiles(origin, coords) : undefined,
   };

@@ -33,6 +33,9 @@ export const countryCodeSchema = z
 
 export const timeZoneSchema = z.string().refine(isValidTimeZone, "Choose a valid time zone");
 
+/** A City table id chosen from a picker (GeoNames id); null when nothing was chosen. */
+export const cityIdSchema = z.number().int().positive().max(2_147_483_647).nullable();
+
 const POSTAL_PATTERNS: Record<string, RegExp> = {
   US: /^\d{5}(-\d{4})?$/,
   CA: /^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/,

@@ -1,6 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
-import { distanceUnit } from "@/lib/geo";
+import { distanceUnit, formatPlace } from "@/lib/geo";
 import type { Filters } from "@/lib/deals/filters";
 import { getViewer } from "@/server/auth/guards";
 import { getViewerLocation, type ViewerLocation } from "@/server/modules/geo/viewer-location";
@@ -28,7 +28,7 @@ export async function getDiscoveryContext(): Promise<DiscoveryContext> {
     everywhere,
     unit: distanceUnit(location?.countryCode),
     now: Date.now(),
-    locationLabel: location ? [location.city, location.region ?? (location.countryCode !== "US" ? location.countryCode : null)].filter(Boolean).join(", ") : null,
+    locationLabel: location ? formatPlace(location) : null,
   };
 }
 

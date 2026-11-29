@@ -4,8 +4,8 @@
  *   - promotes OWNER_EMAIL to OWNER if that user exists (sign up first, verify, then seed)
  * Run: pnpm db:seed
  */
-import "dotenv/config";
 import { neonConfig } from "@neondatabase/serverless";
+import { config as loadEnv } from "dotenv";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaPg } from "@prisma/adapter-pg";
 import ws from "ws";
@@ -90,6 +90,8 @@ async function bootstrapOwner(prisma: PrismaClient) {
 }
 
 async function main() {
+  // Loaded here, not at import time: tests import the seed helpers and must not pick up .env.
+  loadEnv({ quiet: true });
   const prisma = createClient();
   try {
     console.info("Seeding categories…");

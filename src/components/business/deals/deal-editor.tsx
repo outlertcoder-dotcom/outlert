@@ -34,7 +34,18 @@ import { DealImagesField } from "./deal-images-field";
 import { DealStatusBadge } from "./status-badge";
 
 type Cat = { id: string; name: string; icon: string | null; children: { id: string; name: string; icon: string | null }[] };
-export type EditorChannel = { name: string; handle: string; verified: boolean; avatarUrl: string | null; addressLabel: string | null; hasContact: boolean; reviewFirst: boolean; suspiciousDiscount: number };
+export type EditorChannel = {
+  name: string;
+  handle: string;
+  verified: boolean;
+  avatarUrl: string | null;
+  addressLabel: string | null;
+  address: { city: string; region: string | null; countryCode: string } | null;
+  countryCode: string;
+  hasContact: boolean;
+  reviewFirst: boolean;
+  suspiciousDiscount: number;
+};
 
 const SECTIONS = [
   { id: "basics", label: "Basics" },
@@ -116,7 +127,7 @@ export function DealEditor({
     image: v.images?.[0] && previews[v.images[0].assetId] ? { url: previews[v.images[0].assetId]!, alt: v.images[0].alt || v.title } : null,
     category: { slug: "preview", name: cat?.label ?? "Category", icon: cat?.icon ?? null },
     channel: { handle: channel.handle, name: channel.name, verified: channel.verified, avatarUrl: channel.avatarUrl },
-    location: v.location === "custom" && v.address?.city ? { city: v.address.city, region: v.address.region || null } : v.location === "channel" && channel.addressLabel ? { city: channel.addressLabel.split(",")[0] ?? "", region: null } : null,
+    location: v.location === "custom" && v.address?.city ? { city: v.address.city, region: v.address.region || null, countryCode: channel.countryCode } : v.location === "channel" && channel.address ? channel.address : null,
     coords: null,
   };
 

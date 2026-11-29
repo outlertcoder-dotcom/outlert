@@ -99,7 +99,7 @@ describe("new-device security alerts", () => {
 describe("profile and interests", () => {
   it("normalizes optional fields", async () => {
     const u = await createUser();
-    await updateProfile(u.id, { name: "Grace", countryCode: "CA", postalCode: "k1a 0b1", timeZone: "" });
+    await updateProfile(u.id, { name: "Grace", countryCode: "CA", postalCode: "k1a 0b1", cityId: null, timeZone: "" });
     const after = await db().user.findUniqueOrThrow({ where: { id: u.id } });
     expect(after).toMatchObject({ name: "Grace", countryCode: "CA", postalCode: "K1A 0B1", timeZone: null });
   });
@@ -217,10 +217,11 @@ describe("channel upgrade", () => {
     handle,
     kind: "BUSINESS" as const,
     categoryId,
+    countryCode: "US",
+    cityId: null,
     city: "Austin",
     region: "TX",
     postalCode: "78701",
-    countryCode: "US",
     acceptSellerTerms: true as const,
   });
 

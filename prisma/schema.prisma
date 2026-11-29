@@ -234,6 +234,7 @@ model User {
   timeZone         String? // IANA, e.g. America/Chicago. Null = use browser / platform default.
   countryCode      String        @default("US") @db.Char(2)
   postalCode       String?
+  cityId           Int? // home city (City table): "near you" and the time-zone default
   latitude         Decimal?      @db.Decimal(9, 6)
   longitude        Decimal?      @db.Decimal(9, 6)
   twoFactorEnabled Boolean       @default(false) // Better Auth two-factor plugin
@@ -269,9 +270,11 @@ model User {
   verificationsReviewed  BusinessVerification[]   @relation("VerificationReviewer")
   reportsAssigned        Report[]                 @relation("ReportAssignee")
   appealsReviewed        Appeal[]                 @relation("AppealReviewer")
+  cityRef                City?                    @relation(fields: [cityId], references: [id], onDelete: SetNull)
 
   @@index([platformRole])
   @@index([status])
+  @@index([cityId])
 }
 
 model Session {
@@ -350,19 +353,22 @@ model Address {
   id          String    @id @default(cuid(2))
   line1       String?
   line2       String?
-  city        String
-  region      String? // US state code, province, etc.
+  city        String // display name; copied from the City row when cityId is set
+  region      String? // US state code; elsewhere the province / emirate name (from the City row)
   postalCode  String?
   countryCode String    @db.Char(2) // ISO 3166-1 alpha-2
-  latitude    Decimal?  @db.Decimal(9, 6)
+  cityId      Int? // chosen from the City table (src/server/modules/geo/cities.ts)
+  latitude    Decimal?  @db.Decimal(9, 6) // map pin, else city centroid, else postal code centroid
   longitude   Decimal?  @db.Decimal(9, 6)
   createdAt   DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  cityRef     City?     @relation(fields: [cityId], references: [id], onDelete: SetNull)
   channels    Channel[]
   deals       Deal[]
 
   @@index([countryCode, region, city])
   @@index([latitude, longitude])
+  @@index([cityId])
 }
 
 model MediaAsset {
@@ -943,6 +949,29 @@ model PlatformSetting {
 // ---------- Geography ----------
 /// Postal code centroids (GeoNames, CC BY 4.0). Powers "near me": ZIP/city -> coordinates.
 /// Loaded by `pnpm geo:import US` (scripts/import-postal-codes.ts).
+/// Cities from GeoNames (cities5000 export, CC BY 4.0), imported by `pnpm geo:import-cities`.
+/// Used by the city pickers, the buyer location search and reverse geocoding.
+model City {
+  id          Int       @id // GeoNames geonameid
+  countryCode String    @db.Char(2)
+  name        String    @db.VarChar(200)
+  asciiName   String    @db.VarChar(200) // accent-free, for search ("Dubai" for "Dubaï")
+  altNames    String? // comma-separated alternate names (other languages, old names); search only
+  admin1Code  String?   @db.VarChar(20) // US state code, province code…
+  admin1Name  String?   @db.VarChar(200) // state / province / emirate name
+  latitude    Decimal   @db.Decimal(9, 6)
+  longitude   Decimal   @db.Decimal(9, 6)
+  population  Int       @default(0)
+  timezone    String    @db.VarChar(40) // IANA, e.g. Asia/Dubai
+  addresses   Address[]
+  users       User[]
+
+  @@index([countryCode, population(sort: Desc)])
+  @@index([latitude, longitude])
+  @@index([asciiName(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
 model PostalCode {
   countryCode String  @db.Char(2)
   postalCode  String

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SOCIAL_PLATFORMS, type SocialPlatform } from "@/lib/validation/channel";
 import { requireChannelOwnerPage } from "@/server/auth/page-guards";
 import { getCategoryTree } from "@/server/modules/categories/queries";
+import { settingsCityChoice } from "@/server/modules/channels/manage";
 import { formatPhone } from "@/lib/phone";
 
 export const metadata: Metadata = { title: "Channel settings", robots: { index: false } };
@@ -35,6 +36,9 @@ async function Settings() {
   const tree = await getCategoryTree();
   const categories = tree.map((c) => ({ id: c.id, name: c.name, children: c.children.map((ch) => ({ id: ch.id, name: ch.name })) }));
   const social = Object.fromEntries((Object.keys(SOCIAL_PLATFORMS) as SocialPlatform[]).map((p) => [p, channel.socialLinks[p] ?? ""])) as Record<SocialPlatform, string>;
+  const city = await settingsCityChoice(channel);
+  // Stored coordinates equal to the city centre mean "no pin yet".
+  const pinned = channel.pin && !(city && Math.abs(channel.pin.lat - city.lat) < 1e-5 && Math.abs(channel.pin.lng - city.lng) < 1e-5) ? channel.pin : null;
   return (
     <div className="flex flex-col gap-6">
       <Section id="images" title="Images" description="Your cover and profile picture appear on your channel page and next to every deal.">
@@ -54,15 +58,19 @@ async function Settings() {
           }}
         />
       </Section>
-      <Section id="location" title="Location" description="Used to show your deals to people nearby.">
+      <Section id="location" title="Location" description="Used to show your deals to people nearby. Choose your city, then pin the map.">
         <ChannelLocationForm
           kind={channel.kind}
+          initialCity={city}
           defaults={{
             line1: channel.address?.line1 ?? "",
-            city: channel.address?.city ?? "",
-            region: channel.address?.region ?? "",
+            countryCode: channel.address?.countryCode ?? "US",
+            cityId: city?.id ?? null,
+            city: city?.name ?? channel.address?.city ?? "",
+            region: city?.region ?? channel.address?.region ?? "",
             postalCode: channel.address?.postalCode ?? "",
-            countryCode: (channel.address?.countryCode ?? "US") as "US",
+            latitude: pinned?.lat ?? null,
+            longitude: pinned?.lng ?? null,
             showAddress: channel.showAddress,
           }}
         />

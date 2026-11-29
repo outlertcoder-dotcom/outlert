@@ -10,6 +10,7 @@ import { requireUserPage } from "@/server/auth/page-guards";
 import { getDisplayPrefs } from "@/server/modules/account/service";
 import { getCategoryTree } from "@/server/modules/categories/queries";
 import { getOwnChannelSummary } from "@/server/modules/channels/service";
+import { formatPlace } from "@/lib/geo";
 
 export const metadata: Metadata = { title: "Sell on Outlert", robots: { index: false } };
 
@@ -39,9 +40,7 @@ async function UpgradeContent({ searchParams }: { searchParams: PageProps<"/busi
   ]);
 
   if (channel) {
-    const where = [channel.address?.city, channel.address?.region, channel.address?.countryCode]
-      .filter(Boolean)
-      .join(", ");
+    const where = channel.address ? formatPlace(channel.address) : "";
     return (
       <div className="flex flex-col gap-6">
         {params.created === "1" && (

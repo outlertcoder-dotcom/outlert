@@ -20,7 +20,7 @@ import { EmptyState } from "@/components/states/empty-state";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/cn";
-import { distanceMiles, formatDistance } from "@/lib/geo";
+import { countryName, distanceMiles, formatDistance, formatPlace, tidyPlaceName } from "@/lib/geo";
 import { SOCIAL_PLATFORMS, type SocialPlatform } from "@/lib/validation/channel";
 import { getViewer } from "@/server/auth/guards";
 import { channelDeals, featuredDeals, getPublicChannel, isChannelOwner, isFollowing, isLiked, isRedirect, type ChannelDealsTab, type PublicChannel } from "@/server/modules/channels/public";
@@ -47,7 +47,7 @@ async function load(handle: string) {
 export async function generateMetadata({ params }: PageProps<"/channels/[handle]">): Promise<Metadata> {
   const c = await getPublicChannel((await params).handle);
   if (!c || isRedirect(c)) return { title: "Channel not found", robots: { index: false } };
-  const where = c.location ? ` in ${[c.location.city, c.location.region].filter(Boolean).join(", ")}` : "";
+  const where = c.location ? ` in ${formatPlace(c.location)}` : "";
   const description = c.description?.replace(/\s+/g, " ").slice(0, 155) ?? `${c.activeDealCount} current deals from ${c.name}${where} on ${siteConfig.name}.`;
   return {
     title: `${c.name} (@${c.handle})`,
@@ -97,7 +97,7 @@ export default async function ChannelPage({ params, searchParams }: PageProps<"/
               {channel.location ? (
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="size-3.5" aria-hidden />
-                  {[channel.location.city, channel.location.region].filter(Boolean).join(", ")}
+                  {formatPlace(channel.location)}
                   <Suspense fallback={null}>
                     <Distance coords={channel.coords} />
                   </Suspense>
@@ -307,7 +307,9 @@ function About({ channel }: { channel: PublicChannel }) {
                       <br />
                     </>
                   ) : null}
-                  {[loc.city, loc.region, loc.postalCode].filter(Boolean).join(", ")}
+                  {[tidyPlaceName(loc.city), loc.region, loc.postalCode].filter(Boolean).join(", ")}
+                  <br />
+                  {countryName(loc.countryCode)}
                 </address>
               }
             />

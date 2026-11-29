@@ -17,6 +17,7 @@ import { collectSignals, storeSignals } from "@/server/modules/moderation/risk";
 import { getSetting } from "@/server/modules/settings/service";
 import { publicUrl } from "@/server/storage/r2";
 import { fanOutNewDeal } from "./fanout";
+import { formatPlace } from "@/lib/geo";
 
 /*
  * Seller-side deal management. Every function:
@@ -556,7 +557,8 @@ export async function editorContext(ownerId: string) {
     handle: c.handle,
     verified: c.verificationStatus === "VERIFIED",
     avatarUrl: c.avatarKey ? publicUrl(c.avatarKey) : null,
-    addressLabel: c.address ? [c.address.city, c.address.region].filter(Boolean).join(", ") : null,
+    addressLabel: c.address ? formatPlace(c.address) : null,
+    address: c.address ? { city: c.address.city, region: c.address.region, countryCode: c.address.countryCode } : null,
     hasContact: Boolean(c.phoneE164 || c.whatsappE164 || c.publicEmail),
     reviewFirst: c.trustLevel === "RESTRICTED" || (c.trustLevel === "NEW" && approvals < required),
     suspiciousDiscount: suspicious,

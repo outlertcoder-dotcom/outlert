@@ -170,3 +170,21 @@
 .chart-root .recharts-cartesian-axis-tick-value { fill: var(--muted-foreground); font-size: 12px; }
 .chart-root .recharts-active-dot circle { fill: var(--chart-current); stroke: var(--card); stroke-width: 2; }
 .chart-root .recharts-tooltip-cursor { stroke: var(--muted-foreground); stroke-opacity: 0.4; }
+
+/* Seller location map (Leaflet). Tiles are light-only, so dark mode inverts them; the pin is an SVG. */
+.leaflet-container {
+  font: inherit;
+  background: var(--muted);
+}
+.leaflet-container:focus-visible,
+.leaflet-marker-icon:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.outlert-map-pin {
+  background: none;
+  border: 0;
+}
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9);
+}

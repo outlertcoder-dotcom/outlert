@@ -56,7 +56,7 @@ export async function verificationQueue(status: "PENDING" | "VERIFIED" | "REJECT
     where: { status },
     orderBy: { submittedAt: status === "PENDING" ? "asc" : "desc" },
     take: 50,
-    select: { id: true, legalName: true, registrationNumber: true, documentKeys: true, status: true, submittedAt: true, decidedAt: true, reviewerNote: true, reviewer: { select: { name: true } }, channel: { select: { id: true, handle: true, name: true, websiteUrl: true, publicEmail: true, phoneE164: true, createdAt: true, followerCount: true, owner: { select: { id: true, name: true, email: true } }, address: { select: { line1: true, city: true, region: true, postalCode: true } } } } },
+    select: { id: true, legalName: true, registrationNumber: true, documentKeys: true, status: true, submittedAt: true, decidedAt: true, reviewerNote: true, reviewer: { select: { name: true } }, channel: { select: { id: true, handle: true, name: true, websiteUrl: true, publicEmail: true, phoneE164: true, createdAt: true, followerCount: true, owner: { select: { id: true, name: true, email: true } }, address: { select: { line1: true, city: true, region: true, postalCode: true, countryCode: true } } } } },
   });
   return rows.map((r) => ({ ...r, registrationNumber: r.registrationNumber ? maskTail(safeDecrypt(r.registrationNumber)) : null, documents: r.documentKeys.map((k, i) => ({ index: i, type: k.endsWith(".pdf") ? "PDF" : "Image" })), documentKeys: undefined }));
 }

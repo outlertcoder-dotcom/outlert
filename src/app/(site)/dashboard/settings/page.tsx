@@ -40,6 +40,7 @@ async function SettingsContent() {
             name: o.user.name,
             countryCode: o.user.countryCode,
             postalCode: o.user.postalCode ?? "",
+            cityId: o.user.cityId ?? null,
             timeZone: o.user.timeZone ?? "",
           }}
         />

@@ -5,14 +5,15 @@
  *   pnpm geo:import US CA GB      # several countries
  *   pnpm geo:import --file ./US.zip
  *   pnpm geo:import --fixture     # small offline development fixture
- *   pnpm geo:import --places SA   # countries without a GeoNames postal file: cities/towns only
+ *
+ * Cities for every country (and countries without postal data) come from pnpm geo:import-cities.
  *
  * Idempotent: rows are upserted on (countryCode, postalCode). Uses DATABASE_URL_UNPOOLED when set.
  * Attribution: GeoNames data is CC BY 4.0, credited on /about-data (and in docs/DATABASE_SCHEMA.md).
  */
-import "dotenv/config";
 import { readFile } from "node:fs/promises";
 import { neonConfig } from "@neondatabase/serverless";
+import { config as loadEnv } from "dotenv";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { unzipSync, strFromU8 } from "fflate";
@@ -76,57 +77,6 @@ async function load(prisma: PrismaClient, rows: Row[]) {
   process.stdout.write("\n");
 }
 
-/**
- * Countries GeoNames publishes no postal codes for (e.g. Saudi Arabia): import populated
- * places from the general dump instead. Each row gets a synthetic key `~<geonameid>` (never
- * shown: `toPlace` maps it to null, and postal-code search only matches digits/letters).
- * geoname TSV: id, name, ascii, alt, lat, lng, class, code, cc, cc2, admin1, admin2, admin3, admin4, population, …
- */
-export function parseGeoNamesPlaces(tsv: string, admin1Names: Map<string, string>): Row[] {
-  const rows: Row[] = [];
-  for (const line of tsv.split("\n")) {
-    const c = line.split("\t");
-    if (c.length < 15 || c[6] !== "P") continue;
-    // ASCII name ("Riyad al Khabra", not "Riyāḍ al Khabrā’") so people can type it.
-    const [id, utf8Name, asciiName, , lat, lng, , code, countryCode, , admin1] = c;
-    const name = asciiName || utf8Name;
-    const population = Number(c[14]) || 0;
-    const important = code === "PPLC" || code!.startsWith("PPLA");
-    if (!id || !name || !lat || !lng || !countryCode || (population < 1000 && !important)) continue;
-    rows.push({
-      countryCode,
-      postalCode: `~${id}`,
-      placeName: name,
-      adminCode1: null, // GeoNames admin1 codes are numeric here ("02"); show the region name instead
-      adminName1: admin1Names.get(`${countryCode}.${admin1}`) ?? null,
-      latitude: lat,
-      longitude: lng,
-    });
-  }
-  return rows;
-}
-
-async function fetchBytes(url: string): Promise<Uint8Array> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Download failed for ${url}: HTTP ${res.status}`);
-  return new Uint8Array(await res.arrayBuffer());
-}
-
-async function importPlaces(prisma: PrismaClient, cc: string) {
-  console.info(`Importing places for ${cc}…`);
-  const admin1 = new Map<string, string>();
-  for (const line of strFromU8(await fetchBytes("https://download.geonames.org/export/dump/admin1CodesASCII.txt")).split("\n")) {
-    const [key, name] = line.split("\t");
-    if (key && name) admin1.set(key, name);
-  }
-  const files = unzipSync(await fetchBytes(`https://download.geonames.org/export/dump/${cc}.zip`));
-  const tsv = files[`${cc}.txt`];
-  if (!tsv) throw new Error(`No data file for ${cc}`);
-  const rows = parseGeoNamesPlaces(strFromU8(tsv), admin1);
-  await load(prisma, rows);
-  console.info(`  ${rows.length} places`);
-}
-
 export async function loadFixture(prisma: PrismaClient) {
   await load(
     prisma,
@@ -143,19 +93,14 @@ export async function loadFixture(prisma: PrismaClient) {
 }
 
 async function main() {
+  // Loaded here, not at import time: tests import the parsers and must not pick up .env.
+  loadEnv({ quiet: true });
   const args = process.argv.slice(2);
   const prisma = client();
   try {
     if (args.includes("--fixture")) {
       console.info("Loading development fixture…");
       await loadFixture(prisma);
-      return;
-    }
-    const placesIdx = args.indexOf("--places");
-    if (placesIdx >= 0) {
-      for (const cc of args.slice(placesIdx + 1).filter((a) => /^[A-Za-z]{2}$/.test(a))) {
-        await importPlaces(prisma, cc.toUpperCase());
-      }
       return;
     }
     const fileIdx = args.indexOf("--file");
@@ -171,7 +116,7 @@ async function main() {
             },
           }));
     if (sources.length === 0)
-      throw new Error("Usage: pnpm geo:import US [CA ...] | --places SA [...] | --file path.zip | --fixture");
+      throw new Error("Usage: pnpm geo:import US [CA ...] | --file path.zip | --fixture");
     for (const s of sources) {
       console.info(`Importing ${s.label}…`);
       const files = unzipSync(await s.bytes());

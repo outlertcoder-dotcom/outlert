@@ -80,7 +80,7 @@ describe("validation", () => {
       profileSchema.safeParse({ name: "Ada", countryCode: "US", postalCode: "", timeZone: "Mars/Base" }).success,
     ).toBe(false);
     expect(
-      profileSchema.safeParse({ name: "Ada", countryCode: "us", postalCode: "", timeZone: "America/Chicago" }).success,
+      profileSchema.safeParse({ name: "Ada", countryCode: "us", postalCode: "", cityId: null, timeZone: "America/Chicago" }).success,
     ).toBe(true);
   });
   it("channel form normalizes and validates handles", () => {
@@ -89,13 +89,17 @@ describe("validation", () => {
       handle: "@My_Shop",
       kind: "INDIVIDUAL",
       categoryId: "c1",
-      city: "Austin",
-      region: "TX",
-      postalCode: "",
       countryCode: "US",
+      cityId: 4671654,
+      city: "",
+      region: "",
+      postalCode: "",
       acceptSellerTerms: true,
     };
     expect(createChannelSchema.parse(base).handle).toBe("my_shop");
+    // A city from the list, or (countries without one) a typed name.
+    expect(createChannelSchema.safeParse({ ...base, cityId: null }).success).toBe(false);
+    expect(createChannelSchema.safeParse({ ...base, cityId: null, city: "Austin" }).success).toBe(true);
     expect(createChannelSchema.safeParse({ ...base, handle: "support" }).success).toBe(false);
     expect(createChannelSchema.safeParse({ ...base, acceptSellerTerms: false }).success).toBe(false);
   });

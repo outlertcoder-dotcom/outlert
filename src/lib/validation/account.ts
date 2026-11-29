@@ -1,11 +1,13 @@
 import { z } from "zod";
-import { countryCodeSchema, isValidPostalCode, personNameSchema, timeZoneSchema } from "./common";
+import { cityIdSchema, countryCodeSchema, isValidPostalCode, personNameSchema, timeZoneSchema } from "./common";
 
 export const profileSchema = z
   .object({
     name: personNameSchema,
     countryCode: countryCodeSchema,
     postalCode: z.string().trim().max(12),
+    /** Home city (optional): powers "near you" and suggests the time zone. */
+    cityId: cityIdSchema,
     /** "" means "use my device's time zone". */
     timeZone: z.union([z.literal(""), timeZoneSchema]),
   })

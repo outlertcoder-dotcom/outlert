@@ -7,6 +7,7 @@ import { requireUser } from "@/server/auth/guards";
 import { enforceRateLimit } from "@/server/ratelimit";
 import { getViewerLocation } from "@/server/modules/geo/viewer-location";
 import { deleteSavedSearch, saveSearch, setAlerts } from "./saved-searches";
+import { formatPlace } from "@/lib/geo";
 
 const id = z.string().min(1).max(40);
 function done<T>(v: T) {
@@ -23,7 +24,7 @@ export async function saveSearchAction(input: unknown) {
     const { actor } = await requireUser();
     await enforceRateLimit("search.save", actor.id);
     const { location } = await getViewerLocation();
-    const label = location ? [location.city, location.region].filter(Boolean).join(", ") : null;
+    const label = location ? formatPlace(location) : null;
     return done(await saveSearch(actor.id, params, location ? { lat: location.lat, lng: location.lng, label } : null));
   });
 }

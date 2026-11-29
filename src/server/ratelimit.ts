@@ -67,6 +67,7 @@ export const LIMITS = {
   "channel.create": { window: 3600, max: 5 },
   "handle.check": { window: 60, max: 40 },
   "geo.lookup": { window: 60, max: 60 },
+  "geo.cities": { window: 60, max: 120 },
   "deal.save": { window: 60, max: 60 },
   "deal.contact": { window: 3600, max: 60 },
   "search.query": { window: 60, max: 60 },

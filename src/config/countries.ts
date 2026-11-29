@@ -1,17 +1,34 @@
+import { countryName } from "@/lib/geo";
+import { COUNTRY_CODES } from "@/lib/validation/common";
+
 /**
- * Countries offered in the location picker. Each needs place data in the `PostalCode` table:
- *   pnpm geo:import US             (GeoNames postal codes: ZIP search + cities)
- *   pnpm geo:import --places PK SA (GeoNames populated places: cities only)
- * The first entry is the default when the viewer's country is unknown or unsupported.
+ * Countries in the pickers. Cities for every country come from the City table
+ * (`pnpm geo:import-cities ALL`); ZIP / postal-code search additionally needs postal data
+ * (`pnpm geo:import US`), listed here.
  */
-export const PICKER_COUNTRIES = [
-  { code: "US", name: "United States", postalSearch: true },
-  { code: "PK", name: "Pakistan", postalSearch: false },
-  { code: "SA", name: "Saudi Arabia", postalSearch: false },
-] as const;
+export const POSTAL_SEARCH_COUNTRIES: ReadonlySet<string> = new Set(["US"]);
 
-export type PickerCountry = (typeof PICKER_COUNTRIES)[number];
+/** Extra words people type for a country ("UAE", "Britain"). */
+const COUNTRY_KEYWORDS: Record<string, string> = {
+  AE: "UAE Emirates Dubai",
+  GB: "UK Britain England Scotland Wales",
+  US: "USA America",
+  SA: "KSA Saudi",
+  KR: "Korea South",
+  KP: "Korea North",
+  NL: "Holland",
+  CZ: "Czech",
+  CI: "Ivory Coast",
+};
 
-export function pickerCountry(code: string | null | undefined): PickerCountry {
-  return PICKER_COUNTRIES.find((c) => c.code === code?.toUpperCase()) ?? PICKER_COUNTRIES[0];
+export type CountryOption = { value: string; label: string; keywords: string };
+
+let cached: CountryOption[] | null = null;
+
+/** Every country, alphabetical by English name, with search keywords. */
+export function countryOptions(): CountryOption[] {
+  cached ??= (COUNTRY_CODES as string[])
+    .map((code) => ({ value: code, label: countryName(code), keywords: `${code} ${COUNTRY_KEYWORDS[code] ?? ""}`.trim() }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  return cached;
 }

@@ -3,9 +3,11 @@
 import { Globe, LoaderCircle, LocateFixed, MapPin, RotateCcw, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { CountryCombobox } from "@/components/location/country-combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { PICKER_COUNTRIES, pickerCountry } from "@/config/countries";
+import { POSTAL_SEARCH_COUNTRIES } from "@/config/countries";
 import { cn } from "@/lib/cn";
+import { countryName } from "@/lib/geo";
 import { resetLocationAction, setEverywhereAction, setLocationAction, setLocationFromCoordsAction } from "@/server/modules/geo/actions";
 
 export type PickerState = {
@@ -20,7 +22,7 @@ type PlaceResult = { city: string; region: string | null; countryCode: string; p
 
 const SOURCE_HINT = {
   chosen: "You picked this location.",
-  profile: "From your profile postal code.",
+  profile: "From your profile.",
   ip: "Approximate, based on your connection.",
 } as const;
 
@@ -32,8 +34,8 @@ const SOURCE_HINT = {
 export function LocationPicker({ state, compact = false }: { state: PickerState; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [country, setCountry] = useState(() => pickerCountry(state.countryCode).code);
-  const countryInfo = pickerCountry(country);
+  const [country, setCountry] = useState(() => (state.countryCode ?? "US").toUpperCase());
+  const postal = POSTAL_SEARCH_COUNTRIES.has(country);
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [active, setActive] = useState(0);
@@ -95,7 +97,7 @@ export function LocationPicker({ state, compact = false }: { state: PickerState;
           const r = await setLocationFromCoordsAction({ lat: pos.coords.latitude, lng: pos.coords.longitude });
           setLocating(false);
           if (!r.ok) return void toast.error(r.message);
-          done(`Showing deals near ${[r.data.city, r.data.region].filter(Boolean).join(", ")}`);
+          done(`Showing deals near ${r.data.label}`);
         }),
       (err) => {
         setLocating(false);
@@ -140,20 +142,9 @@ export function LocationPicker({ state, compact = false }: { state: PickerState;
           <p className="mt-0.5 text-xs text-muted-foreground">
             {state.everywhere ? "You're browsing deals from everywhere." : state.label && state.source ? `${state.label} · ${SOURCE_HINT[state.source]}` : "We couldn't tell where you are."}
           </p>
-          <label className="mt-3 block">
-            <span className="sr-only">Country</span>
-            <select
-              value={country}
-              onChange={(e) => setCountry(pickerCountry(e.target.value).code)}
-              className="h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {PICKER_COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="mt-3">
+            <CountryCombobox id="location-country" value={country} onChange={(cc) => (setCountry(cc), setQ(""))} />
+          </div>
           <div className="relative mt-2">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input
@@ -173,8 +164,8 @@ export function LocationPicker({ state, compact = false }: { state: PickerState;
                   choose(results[active]);
                 }
               }}
-              placeholder={countryInfo.postalSearch ? "City or ZIP code" : "City"}
-              aria-label={`Search ${countryInfo.postalSearch ? "city or ZIP code" : "city"} in ${countryInfo.name}`}
+              placeholder={postal ? "City or ZIP code" : "City"}
+              aria-label={`Search ${postal ? "city or ZIP code" : "city"} in ${countryName(country)}`}
               role="combobox"
               aria-expanded={results.length > 0}
               aria-controls={listId}

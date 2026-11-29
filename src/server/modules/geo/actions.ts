@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { AppError } from "@/lib/errors";
+import { formatPlace } from "@/lib/geo";
 import { runAction } from "@/server/actions";
 import { clientIp } from "@/server/http";
 import { enforceRateLimit } from "@/server/ratelimit";
@@ -53,7 +54,7 @@ export async function setLocationFromCoordsAction(input: unknown) {
     const r = (n: number) => Math.round(n * 100) / 100;
     await writeCookie({ v: 1, city: place.city, region: place.region, cc: place.countryCode, lat: r(lat), lng: r(lng) });
     refresh();
-    return { city: place.city, region: place.region };
+    return { city: place.city, region: place.region, label: formatPlace(place) };
   });
 }
 

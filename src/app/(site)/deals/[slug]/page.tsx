@@ -30,7 +30,7 @@ import { SaveButton } from "@/components/deals/save-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
-import { formatDistance, distanceMiles } from "@/lib/geo";
+import { countryName, distanceMiles, formatDistance, formatPlace, tidyPlaceName } from "@/lib/geo";
 import { dealPathSegment, parseDealPathSegment } from "@/lib/slug";
 import { getViewer } from "@/server/auth/guards";
 import { getDealForPage } from "@/server/modules/deals/cached";
@@ -56,7 +56,7 @@ export async function generateMetadata({ params }: PageProps<"/deals/[slug]">): 
   if (!deal) return { title: "Deal not found", robots: { index: false } };
   const o = offerParts(deal);
   const lead = [o.price, o.was ? `(was ${o.was})` : null, o.label].filter(Boolean).join(" ");
-  const where = deal.location ? ` in ${deal.location.city}` : "";
+  const where = deal.location ? ` in ${formatPlace(deal.location)}` : "";
   const description = `${lead ? `${lead} · ` : ""}${deal.channel.name}${where}. ${deal.description.replace(/\s+/g, " ").slice(0, 120)}`;
   const url = `/deals/${dealPathSegment(deal.slug, deal.shortId)}`;
   return {
@@ -152,7 +152,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
             {deal.location ? (
               <span className="inline-flex items-center gap-1">
                 <MapPin className="size-3.5" aria-hidden />{" "}
-                {[deal.location.city, deal.location.region].filter(Boolean).join(", ")}
+                {formatPlace(deal.location)}
                 <Suspense fallback={null}>
                   <DistanceFromViewer coords={deal.coords} />
                 </Suspense>
@@ -186,7 +186,9 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
                     <br />
                   </>
                 ) : null}
-                {[deal.address.city, deal.address.region, deal.address.postalCode].filter(Boolean).join(", ")}
+                {[tidyPlaceName(deal.address.city), deal.address.region, deal.address.postalCode].filter(Boolean).join(", ")}
+                <br />
+                {countryName(deal.address.countryCode)}
               </address>
             </div>
           ) : null}

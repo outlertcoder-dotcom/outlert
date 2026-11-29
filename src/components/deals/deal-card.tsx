@@ -1,6 +1,6 @@
 import { BadgeCheck, MapPin, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { formatDistance } from "@/lib/geo";
+import { formatDistance, formatPlace } from "@/lib/geo";
 import type { DealCard as Deal } from "@/server/modules/deals/types";
 import { DealImage } from "./deal-image";
 import { Expiry } from "./expiry";
@@ -84,7 +84,7 @@ export function DealCard({
                 <MapPin className="size-3.5 shrink-0" aria-hidden />
                 <span className="truncate">
                   {deal.distanceMiles !== undefined ? `${formatDistance(deal.distanceMiles, unit)} · ` : ""}
-                  {place.city}
+                  {formatPlace(place)}
                 </span>
               </span>
             ) : (

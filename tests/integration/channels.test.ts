@@ -140,7 +140,7 @@ describe("channel settings", () => {
   it("updates contact + location with audit, and geocodes the ZIP", async () => {
     const { actor, channel } = await ownerWithChannel();
     await updateChannelContact(actor, channel.id, channelContactSchema.parse({ websiteUrl: "shop.example.com", publicEmail: "", phone: "+15125550100", whatsapp: "", social: { instagram: "", facebook: "", x: "", tiktok: "", youtube: "", linkedin: "" } }));
-    const r = await updateChannelLocation(actor, channel.id, { line1: "500 Main St", city: "Austin", region: "TX", postalCode: "78704", countryCode: "US", showAddress: true });
+    const r = await updateChannelLocation(actor, channel.id, { line1: "500 Main St", cityId: null, city: "Austin", region: "TX", postalCode: "78704", countryCode: "US", latitude: null, longitude: null, showAddress: true });
     expect(r.geocoded).toBe(true);
     const c = await getEditableChannel(actor.id);
     expect(c).toMatchObject({ websiteUrl: "https://shop.example.com/", phoneE164: "+15125550100", showAddress: true, address: { line1: "500 Main St", postalCode: "78704" } });
@@ -152,7 +152,7 @@ describe("channel settings", () => {
   it("only the owner can change a channel, and not while suspended", async () => {
     const a = await ownerWithChannel();
     const b = await ownerWithChannel();
-    await expect(updateChannelLocation(b.actor, a.channel.id, { line1: "", city: "X", region: "", postalCode: "", countryCode: "US", showAddress: false })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(updateChannelLocation(b.actor, a.channel.id, { line1: "", cityId: null, city: "X", region: "", postalCode: "", countryCode: "US", latitude: null, longitude: null, showAddress: false })).rejects.toMatchObject({ code: "NOT_FOUND" });
     await db().channel.update({ where: { id: a.channel.id }, data: { status: "SUSPENDED" } });
     await expect(changeHandle(a.actor, a.channel.id, "brand_new_name")).rejects.toMatchObject({ code: "ACCOUNT_SUSPENDED" });
   });

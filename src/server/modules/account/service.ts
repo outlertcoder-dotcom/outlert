@@ -6,6 +6,8 @@ import type { ProfileInput } from "@/lib/validation/account";
 import { writeAudit } from "@/server/audit";
 import { db } from "@/server/db/client";
 import { mail } from "@/server/mail";
+import { usesPostalCode } from "@/lib/geo";
+import { requireCityIn } from "@/server/modules/geo/cities";
 import { lookupPostalCode } from "@/server/modules/geo/service";
 
 export type AccountOverview = Awaited<ReturnType<typeof getAccountOverview>>;
@@ -24,6 +26,8 @@ export async function getAccountOverview(userId: string) {
         platformRole: true,
         countryCode: true,
         postalCode: true,
+        cityId: true,
+        cityRef: { select: { id: true, name: true, countryCode: true, admin1Code: true, admin1Name: true, latitude: true, longitude: true, timezone: true } },
         timeZone: true,
         locale: true,
         twoFactorEnabled: true,
@@ -65,15 +69,18 @@ export async function getAccountOverview(userId: string) {
 export async function updateProfile(userId: string, input: ProfileInput) {
   const before = await db.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { name: true, countryCode: true, postalCode: true, timeZone: true },
+    select: { name: true, countryCode: true, postalCode: true, cityId: true, timeZone: true },
   });
+  const city = input.cityId !== null ? await requireCityIn(input.countryCode, input.cityId) : null;
   const after = {
     name: input.name,
     countryCode: input.countryCode,
-    postalCode: input.postalCode === "" ? null : input.postalCode.toUpperCase(),
+    postalCode: input.postalCode === "" || !usesPostalCode(input.countryCode) ? null : input.postalCode.toUpperCase(),
+    cityId: city?.id ?? null,
     timeZone: input.timeZone === "" ? null : input.timeZone,
   };
-  const place = after.postalCode ? await lookupPostalCode(after.countryCode, after.postalCode) : null;
+  // Home location for "near you": the city's centre, else the postal code's.
+  const place = city ? { lat: Number(city.latitude), lng: Number(city.longitude) } : after.postalCode ? await lookupPostalCode(after.countryCode, after.postalCode) : null;
   await db.user.update({ where: { id: userId }, data: { ...after, latitude: place?.lat ?? null, longitude: place?.lng ?? null } });
   return { before, after };
 }

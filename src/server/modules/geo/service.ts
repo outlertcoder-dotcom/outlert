@@ -1,27 +1,42 @@
 import "server-only";
-import { boundingBox, distanceMiles, type LatLng } from "@/lib/geo";
+import { boundingBox, distanceMiles, formatPlace, regionForAddress, type LatLng } from "@/lib/geo";
+import { POSTAL_SEARCH_COUNTRIES } from "@/config/countries";
 import { db } from "@/server/db/client";
+import { matchCityByName, nearestCity, searchCities, type CityOption } from "./cities";
 
 export type Place = {
   city: string;
+  /** Stored region: US state code, else the province / emirate name. */
   region: string | null;
   regionName: string | null;
   countryCode: string;
   postalCode: string | null;
+  cityId: number | null;
   lat: number;
   lng: number;
 };
 
-export const placeLabel = (p: Pick<Place, "city" | "region" | "countryCode">) =>
-  [p.city, p.region ?? (p.countryCode !== "US" ? p.countryCode : null)].filter(Boolean).join(", ");
+/** "Austin, TX" / "Abu Dhabi, UAE" (see formatPlace). */
+export const placeLabel = (p: Pick<Place, "city" | "region" | "countryCode">) => formatPlace(p);
+
+const fromCity = (c: CityOption): Place => ({
+  city: c.name,
+  region: regionForAddress({ countryCode: c.countryCode, admin1Code: c.regionCode, admin1Name: c.region }),
+  regionName: c.region,
+  countryCode: c.countryCode,
+  postalCode: null,
+  cityId: c.id,
+  lat: c.lat,
+  lng: c.lng,
+});
 
 const toPlace = (r: { placeName: string; adminCode1: string | null; adminName1: string | null; countryCode: string; postalCode: string; latitude: unknown; longitude: unknown }): Place => ({
   city: r.placeName,
   region: r.adminCode1,
   regionName: r.adminName1,
   countryCode: r.countryCode,
-  // Rows imported from GeoNames places (no postal code) use a synthetic "~<id>" key: never expose it.
-  postalCode: r.postalCode.startsWith("~") ? null : r.postalCode,
+  postalCode: r.postalCode,
+  cityId: null,
   lat: Number(r.latitude),
   lng: Number(r.longitude),
 });
@@ -32,8 +47,10 @@ export async function lookupPostalCode(countryCode: string, postalCode: string):
   return row ? toPlace(row) : null;
 }
 
-/** Centre of a city (average of its postal code centroids). */
+/** Centre of a city named in an old free-text address: the City row, else the average of its postal codes. */
 export async function lookupCity(countryCode: string, city: string, region?: string | null): Promise<Place | null> {
+  const match = await matchCityByName(countryCode, city, region);
+  if (match) return fromCity(match);
   const rows = await db.postalCode.findMany({
     where: {
       countryCode: countryCode.toUpperCase(),
@@ -45,18 +62,28 @@ export async function lookupCity(countryCode: string, city: string, region?: str
   if (rows.length === 0) return null;
   const lat = rows.reduce((s, r) => s + Number(r.latitude), 0) / rows.length;
   const lng = rows.reduce((s, r) => s + Number(r.longitude), 0) / rows.length;
-  const first = rows[0]!;
-  return { ...toPlace(first), postalCode: null, lat, lng };
+  return { ...toPlace(rows[0]!), postalCode: null, lat, lng };
 }
 
-/** Picker autocomplete: a ZIP/postal code, or city names starting with the query. */
+/**
+ * Buyer location search (header chip): cities of the chosen country from the City table, or a
+ * ZIP / postal code where we have postal data (US). Accent-insensitive; biggest cities first.
+ */
 export async function searchPlaces(query: string, countryCode = "US", limit = 8): Promise<Place[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  if (/^\d{3,5}$/.test(q) || /^[A-Za-z]\d[A-Za-z]/.test(q)) {
-    const rows = await db.postalCode.findMany({ where: { countryCode, postalCode: { startsWith: q.toUpperCase() } }, take: limit, orderBy: { postalCode: "asc" } });
+  const cc = countryCode.toUpperCase();
+  if (POSTAL_SEARCH_COUNTRIES.has(cc) && (/^\d{3,5}$/.test(q) || /^[A-Za-z]\d[A-Za-z]/.test(q))) {
+    const rows = await db.postalCode.findMany({ where: { countryCode: cc, postalCode: { startsWith: q.toUpperCase() } }, take: limit, orderBy: { postalCode: "asc" } });
     return rows.map(toPlace);
   }
+  const cities = await searchCities(cc, q, limit);
+  if (cities.length > 0 || !POSTAL_SEARCH_COUNTRIES.has(cc)) return cities.map((c) => fromCity(c));
+  return searchPostalPlaces(cc, q, limit);
+}
+
+/** Fallback before the city list is imported: place names from postal-code data, one per city + region. */
+async function searchPostalPlaces(countryCode: string, q: string, limit: number): Promise<Place[]> {
   const [cityPart, regionPart] = q.split(",").map((s) => s.trim());
   const rows = await db.postalCode.findMany({
     where: {
@@ -67,12 +94,8 @@ export async function searchPlaces(query: string, countryCode = "US", limit = 8)
     orderBy: [{ placeName: "asc" }, { postalCode: "asc" }],
     take: 300,
   });
-  // One entry per city+region, positioned at the average of its postal codes.
   const groups = new Map<string, typeof rows>();
-  for (const r of rows) {
-    const k = `${r.placeName}|${r.adminCode1}`;
-    groups.set(k, [...(groups.get(k) ?? []), r]);
-  }
+  for (const r of rows) groups.set(`${r.placeName}|${r.adminCode1}`, [...(groups.get(`${r.placeName}|${r.adminCode1}`) ?? []), r]);
   return [...groups.values()]
     .sort((a, b) => b.length - a.length) // bigger cities (more ZIPs) first
     .slice(0, limit)
@@ -84,8 +107,10 @@ export async function searchPlaces(query: string, countryCode = "US", limit = 8)
     }));
 }
 
-/** Reverse geocode: nearest known postal code centroid to a point (within ~35 miles). */
+/** Reverse geocode for "Use my current location" and IP locations: nearest city, else nearest postal code. */
 export async function nearestPlace(point: LatLng): Promise<Place | null> {
+  const city = await nearestCity(point);
+  if (city) return fromCity(city);
   const box = boundingBox(point, 35);
   const rows = await db.postalCode.findMany({
     where: { latitude: { gte: box.minLat, lte: box.maxLat }, longitude: { gte: box.minLng, lte: box.maxLng } },
@@ -103,7 +128,7 @@ export async function nearestPlace(point: LatLng): Promise<Place | null> {
   return best ? toPlace(best) : null;
 }
 
-/** Coordinates for a stored address: postal code first, then city. */
+/** Coordinates for a free-text address (no city chosen from the list): postal code first, then city name. */
 export async function geocodeAddress(a: { postalCode?: string | null; city?: string | null; region?: string | null; countryCode: string }): Promise<LatLng | null> {
   if (a.postalCode) {
     const p = await lookupPostalCode(a.countryCode, a.postalCode);
@@ -114,4 +139,21 @@ export async function geocodeAddress(a: { postalCode?: string | null; city?: str
     if (c) return { lat: c.lat, lng: c.lng };
   }
   return null;
+}
+
+/** How far a map pin may be from the chosen city's centre (metro areas, suburbs). */
+export const MAX_PIN_DISTANCE_MI = 62; // ≈ 100 km
+
+/**
+ * Where an address sits, in order of precision: the seller's map pin → the chosen city's
+ * centre → the postal code's centre → nothing (never a guess beyond that).
+ */
+export async function resolveCoordinates(a: { pin?: LatLng | null; city?: LatLng | null; postalCode?: string | null; countryCode: string }): Promise<{ coords: LatLng | null; source: "pin" | "city" | "postal" | null }> {
+  if (a.pin) return { coords: a.pin, source: "pin" };
+  if (a.city) return { coords: a.city, source: "city" };
+  if (a.postalCode) {
+    const p = await lookupPostalCode(a.countryCode, a.postalCode);
+    if (p) return { coords: { lat: p.lat, lng: p.lng }, source: "postal" };
+  }
+  return { coords: null, source: null };
 }

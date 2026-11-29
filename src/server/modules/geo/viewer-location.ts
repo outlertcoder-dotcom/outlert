@@ -2,7 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { z } from "zod";
-import { isValidLatLng } from "@/lib/geo";
+import { isValidLatLng, regionForAddress } from "@/lib/geo";
 import { getViewer } from "@/server/auth/guards";
 import { db } from "@/server/db/client";
 import { lookupPostalCode, nearestPlace } from "./service";
@@ -10,7 +10,7 @@ import { lookupPostalCode, nearestPlace } from "./service";
 /**
  * Where should "near you" be? First match wins:
  *   1. "chosen"   – the visitor picked a place (cookie), or explicitly chose "Everywhere"
- *   2. "profile"  – signed-in user's saved postal code
+ *   2. "profile"  – signed-in user's home city (or saved postal code)
  *   3. "ip"       – approximate city from the hosting edge (Vercel geolocation headers)
  *   4. null       – unknown: show deals from everywhere and offer the picker
  * Reads cookies/headers, so call it inside <Suspense>.
@@ -76,7 +76,11 @@ export const getViewerLocation = cache(async (): Promise<LocationState> => {
 
   const viewer = await getViewer();
   if (viewer) {
-    const u = await db.user.findUnique({ where: { id: viewer.id }, select: { postalCode: true, countryCode: true } });
+    const u = await db.user.findUnique({ where: { id: viewer.id }, select: { postalCode: true, countryCode: true, cityRef: { select: { name: true, countryCode: true, admin1Code: true, admin1Name: true, latitude: true, longitude: true } } } });
+    if (u?.cityRef) {
+      const c = u.cityRef;
+      return { everywhere: false, location: { city: c.name, region: regionForAddress(c), countryCode: c.countryCode, lat: Number(c.latitude), lng: Number(c.longitude), source: "profile" } };
+    }
     if (u?.postalCode) {
       const p = await lookupPostalCode(u.countryCode, u.postalCode);
       if (p) return { everywhere: false, location: { city: p.city, region: p.region, countryCode: p.countryCode, lat: p.lat, lng: p.lng, source: "profile" } };

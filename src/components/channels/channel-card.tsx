@@ -1,7 +1,7 @@
 import { BadgeCheck, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatDistance } from "@/lib/geo";
+import { formatDistance, formatPlace } from "@/lib/geo";
 import type { ChannelCard as Channel } from "@/server/modules/channels/public";
 import { ChannelAvatar } from "./channel-avatar";
 import { FollowButton } from "./follow-button";
@@ -62,7 +62,7 @@ export function ChannelCard({
             <span className="flex min-w-0 items-center gap-1">
               <MapPin className="size-3.5 shrink-0" aria-hidden />
               <span className="truncate">
-                {`${channel.distanceMiles !== undefined ? `${formatDistance(channel.distanceMiles, unit)} · ` : ""}${[channel.city, channel.region].filter(Boolean).join(", ")}`}
+                {`${channel.distanceMiles !== undefined ? `${formatDistance(channel.distanceMiles, unit)} · ` : ""}${formatPlace(channel)}`}
               </span>
             </span>
           )}

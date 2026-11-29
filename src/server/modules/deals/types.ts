@@ -20,7 +20,7 @@ export type DealCard = {
   image: { url: string; alt: string } | null;
   category: { slug: string; name: string; icon: string | null };
   channel: { handle: string; name: string; verified: boolean; avatarUrl: string | null };
-  location: { city: string; region: string | null } | null;
+  location: { city: string; region: string | null; countryCode: string } | null;
   coords: { lat: number; lng: number } | null;
   distanceMiles?: number;
   saved?: boolean;

@@ -1,4 +1,5 @@
 import { offerParts } from "@/components/deals/offer";
+import { formatPlace } from "@/lib/geo";
 import { parseDealPathSegment } from "@/lib/slug";
 import { connection } from "next/server";
 import { db } from "@/server/db/client";
@@ -33,7 +34,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const where = deal.isOnline
     ? ""
     : deal.location
-      ? `${deal.location.city}${deal.location.region ? `, ${deal.location.region}` : ""}`
+      ? formatPlace(deal.location)
       : "";
   return shareCard({
     eyebrow: `${deal.channel.name}${deal.channel.verified ? " · Verified" : ""}`,
