@@ -101,7 +101,7 @@ export function DateTimePicker({
         {label}
       </span>
       <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      <span id={`${id}-value`} className={cn("min-w-0 flex-1 truncate", !display && "text-muted-foreground")}>
+      <span id={`${id}-value`} className={cn("w-0 min-w-0 flex-1 truncate", !display && "text-muted-foreground")}>
         {display ?? placeholder}
       </span>
     </button>
@@ -116,7 +116,7 @@ export function DateTimePicker({
       }}
       trigger={trigger}
       title={label}
-      onOpen={() => firstFocus.current?.querySelector<HTMLElement>("button[aria-selected='true'], .rdp-today button, .rdp-day_button:not([disabled])")?.focus()}
+      onOpen={() => firstFocus.current?.querySelector<HTMLElement>("button[aria-selected='true'], .rdp-today button, .rdp-day_button:not([disabled])")?.focus({ preventScroll: true })}
       className="sm:w-auto"
     >
       <div className="flex max-h-[85dvh] flex-col gap-3 overflow-y-auto p-3">
@@ -163,7 +163,8 @@ export function DateTimePicker({
               type="time"
               step={900}
               disabled={!wall}
-              value={wall ? `${pad(wall.hour)}:${pad(wall.minute)}` : ""}
+              // Before a day is picked, show the time it will get rather than an empty "--:--".
+              value={`${pad(wall?.hour ?? defaultTime.hour)}:${pad(wall?.minute ?? defaultTime.minute)}`}
               onChange={(e) => {
                 const [h, m] = e.target.value.split(":").map(Number);
                 if (wall && Number.isFinite(h) && Number.isFinite(m)) emit({ ...wall, hour: h!, minute: m! });

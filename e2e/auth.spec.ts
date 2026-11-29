@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, signIn, signUpAndVerify, totp, uniqueEmail, waitForEmailLink } from "./helpers";
+import { PASSWORD, pickOption, signIn, signUpAndVerify, totp, uniqueEmail, waitForEmailLink } from "./helpers";
 
 /*
  * Phase 3: authentication and account management, end to end, through the UI.
@@ -9,7 +9,7 @@ import { PASSWORD, signIn, signUpAndVerify, totp, uniqueEmail, waitForEmailLink 
 test.describe("auth flows", () => {
   test.skip(({ isMobile }) => isMobile, "flows covered on desktop; mobile layout checked separately");
 
-  test("sign up â†’ verify email â†’ welcome notification â†’ sign out â†’ sign in", async ({ page }) => {
+  test("sign up → verify email → welcome notification → sign out → sign in", async ({ page }) => {
     const email = uniqueEmail("signup");
     await signUpAndVerify(page, { name: "Ada Lovelace", email });
 
@@ -94,7 +94,7 @@ test.describe("auth flows", () => {
     await expect(page).toHaveURL(/localhost:3000\/dashboard$/);
   });
 
-  test("forgot password â†’ email link â†’ new password â†’ old one stops working", async ({ page }) => {
+  test("forgot password → email link → new password → old one stops working", async ({ page }) => {
     const email = uniqueEmail("reset");
     await signUpAndVerify(page, { email });
     await page.context().clearCookies();
@@ -152,7 +152,7 @@ test.describe("account settings", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Enter a valid postal code for the selected country")).toBeVisible();
     await page.getByLabel("ZIP code").fill("78701");
-    await page.getByLabel("Time zone").selectOption("America/Chicago");
+    await pickOption(page, "Time zone", "Chicago", /^\(GMT-0[56]:00\) Chicago/);
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Profile saved")).toBeVisible();
 
@@ -168,7 +168,7 @@ test.describe("account settings", () => {
     await page.reload();
     await expect(page.getByLabel("Name")).toHaveValue("Grace Hopper");
     await expect(page.getByLabel("ZIP code")).toHaveValue("78701");
-    await expect(page.getByLabel("Time zone")).toHaveValue("America/Chicago");
+    await expect(page.getByRole("button", { name: /^Time zone/ })).toContainText("Chicago");
     await expect(page.getByRole("button", { name: "Gaming", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("switch", { name: "Deals matching your interests: email" })).toBeChecked();
     // Security alerts can't be turned off in-app.
@@ -345,12 +345,11 @@ test.describe("upgrade to a channel", () => {
     await page.getByLabel("Channel name").fill("E2E Phone Repair");
     await expect(page.getByLabel("Handle")).toHaveValue("e2e_phone_repair");
     await page.getByLabel("Handle").fill("Admin");
-    await expect(page.getByText(/3â€“30 characters|is taken/).first()).toBeVisible();
+    await expect(page.getByText(/3–30 characters|is taken/).first()).toBeVisible();
     await page.getByLabel("Handle").fill(handle);
     await expect(page.getByText(`@${handle} is available`)).toBeVisible();
-    await page.getByLabel("Main category").selectOption({ label: "Phones & Tablets" });
-    await page.getByLabel("City").fill("Austin");
-    await page.getByLabel("State").selectOption("TX");
+    await pickOption(page, "Main category", "Phones", /^Phones & Tablets/);
+    await pickOption(page, "City", "austin", /^Austin\b/);
     await page.getByLabel("ZIP code (optional)").fill("78701");
     await page.getByRole("checkbox", { name: /honor my deals/ }).check();
     await page.getByRole("button", { name: "Create my channel" }).click();
@@ -359,7 +358,7 @@ test.describe("upgrade to a channel", () => {
     await expect(page.getByRole("heading", { name: `Welcome, @${handle}` })).toBeVisible();
     await page.goto("/business/upgrade");
     await expect(page.getByText("Business", { exact: true })).toBeVisible();
-    await expect(page.getByText("Austin, TX, US")).toBeVisible();
+    await expect(page.getByText("Austin, TX")).toBeVisible();
 
     // Another user sees the handle as taken.
     const other = await browser.newContext();

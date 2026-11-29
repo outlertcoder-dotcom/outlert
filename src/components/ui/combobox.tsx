@@ -151,9 +151,18 @@ export function Combobox({
       ? (source.find((o) => o.value === "") ?? null)
       : (source.find((o) => o.value === value) ?? (picked?.value === value ? picked : null) ?? (selectedOption?.value === value ? selectedOption : null));
 
+  // Keep the highlighted option visible by scrolling the list only (scrollIntoView would also
+  // pan the page on phones while the sheet slides in).
   useEffect(() => {
-    if (open) document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: "nearest" });
-  }, [active, open, id]);
+    if (!open) return;
+    const list = document.getElementById(listId);
+    const el = document.getElementById(`${id}-opt-${active}`);
+    if (!list || !el) return;
+    const l = list.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.top < l.top) list.scrollTop -= l.top - r.top;
+    else if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom;
+  }, [active, open, id, listId]);
 
   function setOpenState(next: boolean, seed = "") {
     setOpen(next);
@@ -211,7 +220,7 @@ export function Combobox({
       <span hidden id={`${id}-name`}>
         {label}
       </span>
-      <span id={`${id}-value`} className={cn("min-w-0 truncate", !selected && "text-muted-foreground")}>
+      <span id={`${id}-value`} className={cn("w-0 min-w-0 flex-1 truncate", !selected && "text-muted-foreground")}>
         {selected?.label ?? placeholder}
       </span>
       <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -219,7 +228,7 @@ export function Combobox({
   );
 
   return (
-    <PickerPanel open={open} onOpenChange={(o) => setOpenState(o)} trigger={trigger} title={label} onOpen={() => input.current?.focus()}>
+    <PickerPanel open={open} onOpenChange={(o) => setOpenState(o)} trigger={trigger} title={label} onOpen={() => input.current?.focus({ preventScroll: true })}>
       <div className="flex max-h-[min(26rem,75dvh)] min-h-0 flex-col">
         <div className="relative border-b p-2">
           <Search className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />

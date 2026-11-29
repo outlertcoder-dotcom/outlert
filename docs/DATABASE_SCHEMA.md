@@ -7,7 +7,7 @@ Source of truth: `prisma/schema.prisma` (Prisma ORM 7, PostgreSQL 16+/Neon). 31 
 | Group                              | Models                                                                                      |
 | ---------------------------------- | ------------------------------------------------------------------------------------------- |
 | Identity (Better Auth core + ours) | User, Session, Account, Verification, AdminGrant                                            |
-| Shared                             | Address, MediaAsset, Category (2-level tree via `parentId`), PlatformSetting                |
+| Shared                             | Address, MediaAsset, Category (2-level tree via `parentId`), PlatformSetting, City, PostalCode |
 | Channels                           | Channel, Follow, BusinessVerification                                                       |
 | Deals                              | Deal, DealImage, DealRiskSignal                                                             |
 | Engagement                         | SavedDeal, DealCollection, DealCollectionItem, DealViewHistory, SearchHistory, UserInterest |
@@ -99,9 +99,40 @@ Postal-code centroids used for "near you": `(countryCode, postalCode)` primary k
   the privacy page's data sources section before launch).
 - Load: `pnpm geo:import US [CA GB …]` (idempotent upsert), or `--file <path.txt>`; dev/CI use
   `--fixture` (28 US ZIPs). Not user data: excluded from exports and deletion.
-- Addresses and user profiles store their own geocoded `latitude/longitude`, filled from this table
-  on save. Distances use haversine on a bounding-box prefilter (no PostGIS needed at this scale;
+- Addresses and user profiles store their own geocoded `latitude/longitude`, filled on save (see the
+  precedence below). Distances use haversine on a bounding-box prefilter (no PostGIS needed at this scale;
   move to PostGIS/`earthdistance` if local deals exceed ~1M).
+- ZIP search in the buyer location picker uses this table only for countries listed in
+  `POSTAL_SEARCH_COUNTRIES` (`src/config/countries.ts`, currently US). Cities come from `City`.
+
+## Reference data: `City` (testing_V1 round)
+
+Every city picker (channel setup/settings, deal addresses, profile) and the buyer location search use
+`City`, loaded from GeoNames `cities5000` (populated places of 5,000+ people, ~55k rows, all countries).
+
+| Column                    | Notes                                                                       |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `id` (Int PK)             | GeoNames id (stable across re-imports)                                      |
+| `countryCode` Char(2)     | ISO 3166-1                                                                  |
+| `name` / `asciiName`      | display name / accent-free name for search ("Dubai" finds "Dubaï")         |
+| `altNames`                | comma-separated alternate names, search only (truncated to 4 kB)            |
+| `admin1Code`/`admin1Name` | state / province / emirate (US: USPS code, e.g. `TX`)                       |
+| `latitude/longitude`      | centroid, NUMERIC(9,6)                                                      |
+| `population`, `timezone`  | ranking; IANA zone (suggests the profile time zone)                         |
+
+Indexes: `(countryCode, population DESC)`, `(latitude, longitude)` (reverse geocoding), trigram GIN on
+`asciiName` and `name` (prefix + fuzzy search, `pg_trgm`). Migration `20261129000300_cities`.
+
+- Load: `pnpm geo:import-cities AE PK US …` or `ALL` (idempotent bulk upsert; `--source 15000` for the smaller
+  export; `--file/--admin1` for offline copies). Dev/CI: `--fixture` (top ~50 cities of AE PK US GB IN SA +
+  demo cities). The import also deletes the legacy `~<id>` rows the old `geo:import --places` mode stored in `PostalCode`.
+- `Address.cityId` and `User.cityId` (nullable FK, `ON DELETE SET NULL`) reference the chosen city. The text
+  columns stay for display/back-compat: on save the canonical `City.name` and region are copied in (so "karachi"
+  is stored as "Karachi"). US addresses store the state code in `region`; elsewhere the admin1 name. Old
+  free-text addresses aren't backfilled; Channel settings pre-selects the matching city when exactly one matches.
+- **Coordinates precedence** (`resolveCoordinates` in `src/server/modules/geo/service.ts`): seller's map pin →
+  chosen city's centroid → postal-code centroid → none. A pin must be within ~100 km of the chosen city.
+- Attribution "Geodata © GeoNames (CC BY 4.0)" is in the Privacy page footer.
 
 ## Pooled vs direct connections (Neon)
 

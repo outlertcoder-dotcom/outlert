@@ -13,6 +13,7 @@ cp .env.example .env.local    # set DATABASE_URL=postgresql://outlert:outlert@lo
                               # SHADOW_DATABASE_URL=…/outlert_shadow, BETTER_AUTH_SECRET, BETTER_AUTH_URL
 pnpm db:deploy && pnpm db:check-drift && scripts/verify-migrations.sh && pnpm db:seed
 pnpm geo:import --fixture   # offline dev fixture; use `pnpm geo:import US` for full data
+pnpm geo:import-cities --fixture  # offline city fixture; `pnpm geo:import-cities ALL` for every country
 pnpm db:seed:demo           # optional sample channels/deals (never in production)
 pnpm dev
 pnpm verify && pnpm test:integration && pnpm build && pnpm test:e2e
@@ -38,20 +39,27 @@ If `db:check-drift` reports changes, see ADR 0002.
    ```json
    [
      {
-       "AllowedOrigins": ["https://www.outlert.com"],
+       "AllowedOrigins": ["https://www.outlert.com", "https://outlert.vercel.app", "http://localhost:3000"],
        "AllowedMethods": ["PUT"],
        "AllowedHeaders": ["content-type", "content-length"],
        "MaxAgeSeconds": 3600
      }
    ]
    ```
-   (add your preview domain if you test uploads on previews). Without R2 credentials, non-production
-   deployments fall back to the local-disk driver (`STORAGE_LOCAL_DIR`, served from `/media`), which
-   is fine for local dev but **not persistent on Vercel**.
+   (add your preview domain if you test uploads on previews). Without R2 credentials, local development
+   uses the local-disk driver (`STORAGE_LOCAL_DIR`, served from `/media`). On Vercel (any environment) and in
+   production the local driver is refused: `/api/uploads/sign` answers **503 "Image uploads are temporarily
+   unavailable."** and `/api/health` shows `storage: "not_configured"`.
 3. Public bucket: connect custom domain `media.outlert.com` (enables Cloudflare cache) →
-   `NEXT_PUBLIC_MEDIA_BASE_URL`.
+   `NEXT_PUBLIC_MEDIA_BASE_URL`. For a preview you can instead enable the bucket's **Public Development URL**
+   (`https://pub-….r2.dev`, rate-limited, not for production). The value is baked in at build time and
+   allowed by `images.remotePatterns` and the CSP: **redeploy after setting or changing it**.
 4. Create an API token with **Object Read & Write** limited to these three buckets →
    `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+5. Troubleshooting "Upload failed": the uploader now names the failing step. "Upload blocked by storage
+   settings (CORS)" → the incoming bucket's CORS rule is missing your site's origin. "Image uploads are
+   temporarily unavailable" → R2 variables missing on that deployment. Server-side failures are logged as
+   `app.error` with `step: "sign" | "complete"` (and posted to `ERROR_WEBHOOK_URL` if set).
 
 ## 3. Resend
 

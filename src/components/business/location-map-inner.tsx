@@ -37,16 +37,18 @@ function Follow({ pin }: { pin: LatLng }) {
   return null;
 }
 
-export default function LocationMapInner({ pin, centerKey, onPinChange, label }: { pin: LatLng; centerKey: string; onPinChange: (p: LatLng) => void; label: string }) {
-  const marker = useRef<L.Marker>(null);
+/**
+ * Keyboard alternative to dragging: arrow keys nudge the focused pin (Shift = 10×) without
+ * panning the map. Rendered inside the map after the Marker, so the pin's element exists
+ * (react-leaflet mounts map children one render after the map itself).
+ */
+function PinKeyboard({ marker, pin, onPinChange, label }: { marker: React.RefObject<L.Marker | null>; pin: LatLng; onPinChange: (p: LatLng) => void; label: string }) {
   const pinRef = useRef(pin);
   const change = useRef(onPinChange);
   useEffect(() => {
     pinRef.current = pin;
     change.current = onPinChange;
   });
-
-  // Keyboard alternative to dragging: arrow keys nudge the pin (Shift = 10×), without panning the map.
   useEffect(() => {
     const el = marker.current?.getElement();
     if (!el) return;
@@ -60,15 +62,22 @@ export default function LocationMapInner({ pin, centerKey, onPinChange, label }:
       const p = pinRef.current;
       const step = STEP * (e.shiftKey ? 10 : 1);
       const lngStep = step / Math.max(Math.cos((p.lat * Math.PI) / 180), 0.2);
-      const next = {
-        lat: Math.max(-85, Math.min(85, p.lat + (k === "ArrowUp" ? step : k === "ArrowDown" ? -step : 0))),
-        lng: p.lng + (k === "ArrowRight" ? lngStep : k === "ArrowLeft" ? -lngStep : 0),
-      };
-      change.current({ lat: Number(next.lat.toFixed(6)), lng: Number(next.lng.toFixed(6)) });
+      const lat = Math.max(-85, Math.min(85, p.lat + (k === "ArrowUp" ? step : k === "ArrowDown" ? -step : 0)));
+      const lng = p.lng + (k === "ArrowRight" ? lngStep : k === "ArrowLeft" ? -lngStep : 0);
+      change.current({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) });
     };
     el.addEventListener("keydown", onKey);
     return () => el.removeEventListener("keydown", onKey);
-  }, [label]);
+  }, [marker, label]);
+  return null;
+}
+
+export default function LocationMapInner({ pin, centerKey, onPinChange, label }: { pin: LatLng; centerKey: string; onPinChange: (p: LatLng) => void; label: string }) {
+  const marker = useRef<L.Marker>(null);
+  const change = useRef(onPinChange);
+  useEffect(() => {
+    change.current = onPinChange;
+  });
 
   const handlers = useMemo(
     () => ({
@@ -85,6 +94,7 @@ export default function LocationMapInner({ pin, centerKey, onPinChange, label }:
       <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
       <Follow key={centerKey} pin={pin} />
       <Marker ref={marker} position={[pin.lat, pin.lng]} draggable keyboard icon={pinIcon} eventHandlers={handlers} title={label} />
+      <PinKeyboard marker={marker} pin={pin} onPinChange={onPinChange} label={label} />
     </MapContainer>
   );
 }

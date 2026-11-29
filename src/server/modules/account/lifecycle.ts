@@ -27,8 +27,8 @@ export async function onUserVerified(userId: string): Promise<void> {
       userId,
       type: "SYSTEM_ANNOUNCEMENT",
       title: `Welcome to ${siteConfig.name}`,
-      body: "Follow shops and sellers to see their deals first. You can tune notifications in Settings.",
-      href: "/dashboard",
+      body: "Follow shops and sellers to see their deals first.",
+      href: "/channels",
       dedupeKey: "welcome",
     });
     await maybeBootstrapOwner(userId);

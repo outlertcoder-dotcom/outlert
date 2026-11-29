@@ -2,6 +2,36 @@
 
 ## [Unreleased]
 
+### Client fixes — testing_V1 round
+
+- **Uploads (issues 6, 10)**: without R2 on Vercel/production, `/api/uploads/sign` answers 503 "Image uploads are
+  temporarily unavailable." (the local-disk fallback can't work there). The uploader shows the real reason (size,
+  type, CORS block, offline, server fault); sign/complete failures are reported with their step. Large or HEIC
+  phone photos are resized and re-encoded in the browser first.
+- **Cities (issues 4, 7, 12)**: new `City` table from GeoNames (every country), `pnpm geo:import-cities`, `GET
+  /api/geo/cities`. Channel setup/settings and deal addresses pick Country → City (region filled in); postal codes
+  only where countries use them. `Address.cityId`, `User.cityId`. Replaces `geo:import --places`.
+- **Pin your location (issue 7)**: Channel settings → Location has a map (Leaflet + OpenStreetMap tiles by default,
+  `NEXT_PUBLIC_MAP_TILE_URL`): drag the pin, arrow keys, "Use my current location", "Reset to city centre".
+  Coordinates: pin → city centre → postal code. The setup checklist links straight to it.
+- **Place labels**: "Abu Dhabi, UAE", "Karachi, Pakistan", "Austin, TX" everywhere (no more "Abu Dhabi, AZ").
+- **Searchable dropdowns (issue 3)**: one accessible `Combobox` for long lists (country, city, category, time
+  zone, currency, audit area filter); short lists stay native selects.
+- **Time zone (issue 2)**: "(GMT+04:00) Dubai", grouped by offset, searchable by city, country or abbreviation,
+  suggested from the country or home city, "Detected from your browser". Profile gets an optional home city.
+- **Date pickers (issue 11)**: Starts/Ends open from anywhere in the field: calendar + 15-minute time in the seller's
+  time zone, Clear, quick picks for Ends, impossible days disabled.
+- **Minimum discount (issue 9)**: `deals.minDiscountPercent` (default 10%, owner setting in /admin/settings).
+  Price-drop and percent-off deals below it can be saved as drafts but not published; the editor shows the
+  buyer-facing percentage and the deal price needed. Percent-off deals now take the percentage itself.
+- **Channel description (issue 8)**: two lines in the header with "…more" to the About tab; line breaks kept,
+  links and emails clickable (nofollow ugc); live preview in Channel settings.
+- **Seller rules link (issue 5)**: opens one tab and never toggles the checkbox (links moved out of labels, plain
+  anchors); Terms has a `#seller-rules` section.
+- **Welcome notification (issue 1)**: links to /channels. Report updates link to the reported item (or nowhere
+  when it was removed) instead of the inbox.
+- Currency defaults to the channel country's (AED, PKR, SAR, INR, GBP, EUR, else USD); more currencies.
+
 ### Added
 
 - **Deal reviews**: signed-in, verified members rate a deal 1–5 stars with optional text (one review each, editable,

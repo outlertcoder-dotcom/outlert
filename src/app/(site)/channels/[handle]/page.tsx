@@ -26,6 +26,8 @@ import { getViewer } from "@/server/auth/guards";
 import { channelDeals, featuredDeals, getPublicChannel, isChannelOwner, isFollowing, isLiked, isRedirect, type ChannelDealsTab, type PublicChannel } from "@/server/modules/channels/public";
 import { recordChannelView } from "@/server/modules/analytics/events";
 import { getDiscoveryContext } from "@/server/modules/deals/context";
+import { ChannelDescription } from "@/components/channels/channel-description";
+import { LinkifiedText } from "@/components/ui/linkified-text";
 
 const TABS = [
   { id: "deals", label: "Deals" },
@@ -123,7 +125,11 @@ export default async function ChannelPage({ params, searchParams }: PageProps<"/
             </Suspense>
           </div>
         </div>
-        {channel.description ? <p className="line-clamp-2 border-t px-4 py-3 text-sm text-muted-foreground sm:px-6">{channel.description}</p> : null}
+        {channel.description ? (
+          <div className="border-t px-4 py-3 sm:px-6">
+            <ChannelDescription text={channel.description} name={channel.name} moreHref={`/channels/${channel.handle}?tab=about`} />
+          </div>
+        ) : null}
       </header>
 
       <Suspense fallback={<TabsNav handle={channel.handle} active="deals" />}>
@@ -271,7 +277,13 @@ function About({ channel }: { channel: PublicChannel }) {
         <h2 id="about-h" className="text-lg font-semibold">
           About
         </h2>
-        {channel.description ? <p className="text-[15px] leading-relaxed whitespace-pre-line">{channel.description}</p> : <p className="text-muted-foreground">This channel hasn&apos;t added a description yet.</p>}
+        {channel.description ? (
+          <p className="text-[15px] leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">
+            <LinkifiedText text={channel.description} />
+          </p>
+        ) : (
+          <p className="text-muted-foreground">This channel hasn&apos;t added a description yet.</p>
+        )}
         {socials.length > 0 ? (
           <ul className="mt-2 flex flex-wrap gap-2" aria-label="Social profiles">
             {socials.map(([p, url]) => (

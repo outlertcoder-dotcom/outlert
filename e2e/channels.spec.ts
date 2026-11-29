@@ -178,7 +178,8 @@ test.describe("Phase 5 channels — members and owners", () => {
       mimeType: "image/png",
       buffer: Buffer.from("<script>alert(1)</script>".repeat(100)),
     });
-    await expect(page.getByText(/couldn't read|isn't a JPG|too small/i)).toBeVisible({ timeout: 30_000 });
+    // Rejected in the browser (it can't be decoded), or by the server's magic-byte check.
+    await expect(page.getByText(/couldn't read that image|isn't a JPG/i).first()).toBeVisible({ timeout: 30_000 });
 
     await page
       .getByLabel("About your channel")

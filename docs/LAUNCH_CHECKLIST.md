@@ -27,7 +27,10 @@ Tick every line before pointing the domain at production. Owner: sohailahmedsw@g
 ## Data
 
 - [ ] `pnpm db:deploy && pnpm db:check-drift && pnpm db:seed` against production.
-- [ ] `pnpm geo:import US` (postal-code centroids for "near you").
+- [ ] `pnpm geo:import-cities ALL` (cities for every picker and "near you") and `pnpm geo:import US` (US ZIP search).
+- [ ] R2 incoming bucket CORS allows the production origin (and `https://outlert.vercel.app` while it is used);
+      `NEXT_PUBLIC_MEDIA_BASE_URL` set before the build; `/api/health` → `storage: "ok"`.
+- [ ] Map tiles: set `NEXT_PUBLIC_MAP_TILE_URL` to a provider with a key (MapTiler/Stadia) before heavy traffic.
 - [ ] Owner signs up with Google or email, verifies, re-runs `pnpm db:seed` → OWNER role granted.
 - [ ] In `/admin/team`, add moderators with the **Moderator** preset; everyone turns on two-step verification.
 - [ ] Review `/admin/settings` defaults (3 reviewed deals for new channels, 60% / 80% discount thresholds).

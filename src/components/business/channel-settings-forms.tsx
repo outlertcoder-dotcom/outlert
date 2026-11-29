@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-fo
 import type { z } from "zod";
 import { toast } from "sonner";
 import { LocationPinMap } from "@/components/business/location-pin-map";
+import { ChannelDescription } from "@/components/channels/channel-description";
 import { type CityChoice } from "@/components/location/city-combobox";
 import { PlaceFields, type PlaceFormValues } from "@/components/location/place-fields";
 import { ImageUploader } from "@/components/media/image-uploader";
@@ -126,9 +127,15 @@ export function ChannelProfileForm({ defaults, categories }: { defaults: Channel
           )}
         />
       </Field>
-      <Field id="description" label="About your channel" hint={`${description.length}/1000 · What you sell, what makes you different, opening hours.`} error={errors.description?.message} className="sm:col-span-2">
-        <Textarea id="description" rows={5} maxLength={1000} aria-invalid={!!errors.description} aria-describedby={describedBy("description", errors.description?.message)} {...form.register("description")} />
+      <Field id="description" label="About your channel" hint={`${description.length}/1000 characters · What you sell, what makes you different, opening hours. Line breaks and links are kept.`} error={errors.description?.message} className="sm:col-span-2">
+        <Textarea id="description" rows={5} maxLength={1000} aria-invalid={!!errors.description} aria-describedby={describedBy("description", errors.description?.message, true)} {...form.register("description")} />
       </Field>
+      <div className="overflow-hidden rounded-lg border bg-card sm:col-span-2">
+        <p className="border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground">Preview: the first two lines show at the top of your channel</p>
+        <div className="px-4 py-3">
+          <ChannelDescription text={description.trim() || "Describe what you sell, what makes you different and when you're open."} name={defaults.name} />
+        </div>
+      </div>
       <SaveBar dirty={isDirty} submitting={isSubmitting} />
     </form>
   );

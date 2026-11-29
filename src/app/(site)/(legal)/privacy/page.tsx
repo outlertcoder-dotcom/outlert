@@ -66,13 +66,13 @@ export default function PrivacyPage() {
       <h2>Your location</h2>
       <p>
         We use an approximate location to show deals near you first: a city you pick (stored in a cookie on your device), the
-        postal code in your profile, or a city-level estimate from your internet connection. If you tap &ldquo;Use my current
-        location&rdquo;, your browser&apos;s position is rounded to about 1 km and turned into the nearest city; we don&apos;t keep
-        a history of where you&apos;ve been. You can switch to &ldquo;Everywhere&rdquo; at any time. Postal code data &copy;{" "}
-        <a href="https://www.geonames.org/" rel="noopener noreferrer" target="_blank">
-          GeoNames
-        </a>
-        , CC BY 4.0.
+        home city or postal code in your profile, or a city-level estimate from your internet connection. If you tap &ldquo;Use my
+        current location&rdquo;, your browser&apos;s position is rounded to about 1 km and turned into the nearest city; we
+        don&apos;t keep a history of where you&apos;ve been. You can switch to &ldquo;Everywhere&rdquo; at any time.
+      </p>
+      <p>
+        Sellers can pin their shop on a map. Unless a seller chooses to show their street address, buyers only see an
+        approximate location (about 1 km).
       </p>
 
       <h2>Analytics</h2>
@@ -112,6 +112,21 @@ export default function PrivacyPage() {
         Email <a href={`mailto:${siteConfig.supportEmail}`}>{siteConfig.supportEmail}</a> with any privacy question or
         request.
       </p>
+      <footer className="mt-10 border-t pt-4 text-xs text-muted-foreground">
+        Geodata &copy;{" "}
+        <a href="https://www.geonames.org/" rel="noopener noreferrer" target="_blank">
+          GeoNames<span className="sr-only"> (opens in a new tab)</span>
+        </a>{" "}
+        (
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer license" target="_blank">
+          CC BY 4.0<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        ). Map tiles &copy;{" "}
+        <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">
+          OpenStreetMap contributors<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        .
+      </footer>
     </>
   );
 }

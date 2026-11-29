@@ -24,7 +24,8 @@ export function Field({
   labelAction?: ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    // min-w-0: a long value (e.g. a picker label) truncates instead of widening a grid form on phones.
+    <div className={cn("flex min-w-0 flex-col gap-2", className)}>
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={id}>{label}</Label>
         {labelAction}

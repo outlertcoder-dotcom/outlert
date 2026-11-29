@@ -14,6 +14,31 @@
 | 8     | Admin & owner system                | ✅ Built 2026-11-22    |
 | 9     | Advanced features                   | ✅ Built 2026-11-22    |
 | 10    | Production readiness                | ✅ Built 2026-11-22    |
+| —     | Client fix round testing_V1 (12)    | ✅ Built 2026-11-29    |
+
+## Client fix round testing_V1 — delivered 2026-11-29
+
+Four groups, each committed separately after lint, typecheck and tests:
+
+- **A. Uploads**: clear 503 without storage on Vercel/production, real failure reasons in the uploader, server-side
+  reporting per step, browser-side resize for large/HEIC photos.
+- **B. Location foundation**: `City` table (GeoNames, every country) + importer + `/api/geo/cities`; city
+  references on addresses and profiles; one country-aware place label; channel setup/settings city pickers;
+  map pin with keyboard and device location; coordinates precedence pin → city → postal code.
+- **C. Forms**: accessible `Combobox` for long lists; profile time-zone picker and home city; deal-address city
+  picker in the channel's country; `DateTimePicker`; minimum discount setting; percent-off percentage; currency by
+  country.
+- **D. UI fixes**: channel description clamp + About; new-tab links outside labels + `#seller-rules`; welcome and
+  report-update notification links.
+
+Tests: unit (geo labels, cities import, uploads messages, pricing/time, linkify), integration (city search,
+coordinates precedence, Karachi seller near a Karachi buyer, minimum discount, percent-off, deal address country),
+E2E `client-fixes.spec.ts` (new-tab links, map pinning, minimum discount, date presets, description clamp) and the
+quality sweep now also covers sign-up, privacy, profile, channel settings and the deal editor.
+
+Known limitations: OpenStreetMap's public tiles are for light use (set `NEXT_PUBLIC_MAP_TILE_URL` to a keyed
+provider before launch); typed (non-list) cities remain only for countries without GeoNames cities; existing
+addresses aren't backfilled with `cityId` (pre-selected when edited).
 
 ## Phase 10 — delivered
 

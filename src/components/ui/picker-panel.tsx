@@ -52,11 +52,17 @@ export function PickerPanel({
     e.preventDefault();
     onOpen();
   };
+  // Give focus back to the trigger only if nothing else took it meanwhile: when someone opens the
+  // next picker right after choosing in this one, this panel's exit must not steal that focus.
+  const restore = (e: Event) => {
+    const active = document.activeElement;
+    if (active && active !== document.body) e.preventDefault();
+  };
   if (phone) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetTrigger asChild>{trigger}</SheetTrigger>
-        <SheetContent side="bottom" className={cn("gap-0 p-0 pb-[env(safe-area-inset-bottom)]", className)} aria-describedby={undefined} onOpenAutoFocus={focus}>
+        <SheetContent side="bottom" className={cn("gap-0 p-0 pb-[env(safe-area-inset-bottom)]", className)} aria-describedby={undefined} onOpenAutoFocus={focus} onCloseAutoFocus={restore}>
           <SheetTitle className="px-4 pt-4 pr-12 pb-2">{title}</SheetTitle>
           {children}
         </SheetContent>
@@ -66,7 +72,7 @@ export function PickerPanel({
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align={align} aria-label={title} className={cn("w-[max(var(--radix-popover-trigger-width),18rem)] max-w-[calc(100vw-1.5rem)] p-0", className)} onOpenAutoFocus={focus}>
+      <PopoverContent align={align} aria-label={title} className={cn("w-[max(var(--radix-popover-trigger-width),18rem)] max-w-[calc(100vw-1.5rem)] p-0", className)} onOpenAutoFocus={focus} onCloseAutoFocus={restore}>
         {children}
       </PopoverContent>
     </Popover>

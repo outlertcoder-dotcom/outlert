@@ -19,8 +19,10 @@ async function check(page: Page, path: string) {
       .filter((v) => v.impact === "serious" || v.impact === "critical")
       .map((v) => `${path} ${v.id} ${v.nodes[0]?.target}`),
   ).toEqual([]);
-  // No sideways scrolling on any device.
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  // No sideways scrolling on any device. Compare with the device width: on phones the browser widens
+  // the layout viewport (innerWidth) to fit overflowing content, which would hide the problem.
+  const deviceWidth = page.viewportSize()!.width;
+  const overflow = await page.evaluate((w) => Math.max(document.documentElement.scrollWidth, window.innerWidth) - w, deviceWidth);
   expect(overflow, `${path} horizontal overflow`).toBeLessThanOrEqual(1);
   expect(errors, `${path} page errors`).toEqual([]);
 }
@@ -35,6 +37,8 @@ test("public pages are accessible, fit the screen and run without errors", async
     "/search?q=bike",
     "/channels/east_side_tacos",
     "/channels/east_side_tacos?tab=about",
+    "/signup",
+    "/privacy",
   ])
     await check(page, path);
   await page.goto("/channels/east_side_tacos");
@@ -58,6 +62,9 @@ test("signed-in pages are accessible and fit the screen", async ({ page }) => {
     "/business/dashboard",
     "/business/analytics",
     "/business/verification",
+    "/dashboard/settings",
+    "/business/channel-settings",
+    "/business/deals/new",
   ])
     await check(page, path);
 });

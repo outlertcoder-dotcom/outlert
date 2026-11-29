@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { createChannelViaUi, signIn, signUpAndVerify, uniqueEmail } from "./helpers";
+import { createChannelViaUi, pickOption, signIn, signUpAndVerify, uniqueEmail } from "./helpers";
 
 /** Phase 6: deal management + review queue. Requires demo data (pnpm db:seed:demo). */
 const SHOTS = process.env.E2E_SHOTS_DIR;
@@ -20,11 +20,6 @@ async function signInModerator(page: Page) {
     await signIn(page, MODERATOR.email, MODERATOR.password);
     await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 8000 });
   }).toPass({ timeout: 40_000 });
-}
-function inTwoWeeks() {
-  const d = new Date(Date.now() + 14 * 86_400_000);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T18:00`;
 }
 
 test.describe("Phase 6 deals", () => {
@@ -55,7 +50,7 @@ test.describe("Phase 6 deals", () => {
     const title = `Pixel 8 screen repair special ${Date.now() % 10000}`;
     await page.getByLabel("Title", { exact: true }).fill(title);
     await page.getByText("Service", { exact: true }).click();
-    await page.getByLabel("Category").selectOption({ label: "Phones & Tablets" });
+    await pickOption(page, "Category", "Phones", /^Phones & Tablets/);
     await page
       .getByLabel("Description")
       .fill(
@@ -75,7 +70,9 @@ test.describe("Phase 6 deals", () => {
     await expect(page.getByRole("list", { name: "Deal photos" }).getByRole("img")).toHaveCount(2, { timeout: 30_000 });
     await page.getByLabel("Description for photo 1").fill("Pixel 8 with a new screen");
     await page.getByRole("button", { name: "Move photo 2 earlier" }).click();
-    await page.getByLabel("Ends (optional)").fill(inTwoWeeks());
+    await page.getByRole("button", { name: /^Ends\b/ }).click();
+    await page.getByRole("button", { name: "In 1 week" }).click();
+    await expect(page.getByRole("button", { name: /^Ends\b/ })).not.toContainText("No end date");
 
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByText("Draft saved")).toBeVisible();
@@ -173,7 +170,7 @@ test.describe("Phase 6 deals", () => {
     await page.goto("/business/deals/new");
     await page.waitForLoadState("networkidle");
     await page.getByLabel("Title", { exact: true }).fill("Price check deal");
-    await page.getByLabel("Category").selectOption({ label: "Phones & Tablets" });
+    await pickOption(page, "Category", "Phones", /^Phones & Tablets/);
     await page.getByLabel("Original price").fill("100");
     await page.getByLabel("Deal price").fill("150");
     await page.getByRole("button", { name: "Save draft" }).click();

@@ -143,17 +143,24 @@ export async function dismissReports(actor: Actor, reportIds: string[], note?: s
       invalidateDeal(d.shortId, d.channel.handle);
     }
   }
-  await tellReporters(reports.map((r) => r.reporterId), false);
+  // Nothing was removed, so the notification can point at what was reported.
+  const target = first.dealId
+    ? await db.deal.findUnique({ where: { id: first.dealId }, select: { slug: true, shortId: true } }).then((d) => (d ? `/deals/${dealPathSegment(d.slug, d.shortId)}` : null))
+    : first.channelId
+      ? await db.channel.findUnique({ where: { id: first.channelId }, select: { handle: true } }).then((c) => (c ? `/channels/${c.handle}` : null))
+      : null;
+  await tellReporters(reports.map((r) => r.reporterId), false, target);
 }
 
-export async function tellReporters(reporterIds: (string | null)[], actioned: boolean) {
+/** Closes the loop with reporters. `href`: the reported item when it stays up; none when it was taken down. */
+export async function tellReporters(reporterIds: (string | null)[], actioned: boolean, href: string | null = null) {
   const ids = [...new Set(reporterIds.filter((x): x is string => Boolean(x)))];
   if (!ids.length) return;
   await notifyMany(ids, {
     type: "REPORT_UPDATE",
     title: actioned ? "Thanks — we took action on your report" : "We reviewed your report",
     body: actioned ? "What you reported broke our rules and has been dealt with." : "We didn't find a rule violation this time. Thanks for helping keep Outlert safe.",
-    href: "/dashboard/notifications",
+    href: actioned || !href ? undefined : href,
   }).catch((e) => console.error("[reports] notify", e));
 }
 

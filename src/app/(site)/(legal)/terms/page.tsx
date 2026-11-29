@@ -36,7 +36,9 @@ export default function TermsPage() {
         </li>
       </ul>
 
-      <h2>3. Channels and deals</h2>
+      <h2 id="seller-rules" className="scroll-mt-24">
+        3. Channels and deals (seller rules)
+      </h2>
       <p>Anyone can create a free channel to share deals. If you post deals, you agree that:</p>
       <ul>
         <li>
@@ -45,6 +47,10 @@ export default function TermsPage() {
         <li>
           An &ldquo;original price&rdquo; is a price you genuinely charged or that is genuinely and commonly charged. We
           label it as seller-provided.
+        </li>
+        <li>
+          Price drops and percent-off deals offer at least the minimum discount shown in the deal editor. Deals below it
+          can be saved as drafts but not published.
         </li>
         <li>Affiliate links are disclosed. We label them, and you won&apos;t hide them.</li>
         <li>

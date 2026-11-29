@@ -226,7 +226,7 @@ export function ImageUploader({
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-2">
-          <input ref={input} id={id} type="file" accept={TYPES.join(",")} className="sr-only" onChange={(e) => void handle(e.target.files?.[0])} aria-describedby={`${id}-hint`} />
+          <input ref={input} id={id} type="file" accept={TYPES.join(",")} className="sr-only" onChange={(e) => void handle(e.target.files?.[0])} aria-label={`Choose a ${label.toLowerCase()} image`} aria-describedby={`${id}-hint`} tabIndex={-1} />
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
             <Upload aria-hidden /> {preview ? `Change ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}
           </Button>

@@ -125,17 +125,17 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
                 />
               )}
             />
-            <label htmlFor="acceptTerms" className="text-sm leading-snug text-muted-foreground">
-              I agree to the{" "}
-              <Link href="/terms" target="_blank" className="font-medium text-primary hover:underline">
-                Terms
-              </Link>{" "}
-              and{" "}
-              <Link href="/privacy" target="_blank" className="font-medium text-primary hover:underline">
-                Privacy Policy
-              </Link>
-              .
-            </label>
+            {/* Links sit outside the label so clicking one never toggles the checkbox or opens two tabs. */}
+            <div className="text-sm leading-snug text-muted-foreground">
+              <label htmlFor="acceptTerms">I agree to the Terms and Privacy Policy.</label>{" "}
+              <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
+                Terms<span className="sr-only"> (opens in a new tab)</span>
+              </a>{" "}
+              ·{" "}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
+                Privacy<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </div>
           </div>
           {errors.acceptTerms && (
             <p id="acceptTerms-error" role="alert" className="text-xs font-medium text-destructive">

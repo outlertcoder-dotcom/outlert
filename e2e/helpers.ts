@@ -77,6 +77,17 @@ export async function signIn(page: Page, email: string, password = PASSWORD, nex
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
+/**
+ * Picks an option from one of our comboboxes (country, city, category, currency, time zone):
+ * opens it by its field label, types `search` and clicks the first option matching `option`.
+ */
+export async function pickOption(page: Page, label: string, search: string, option: string | RegExp) {
+  const esc = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await page.getByRole("button", { name: new RegExp(`^${esc}\\b`) }).first().click();
+  await page.getByRole("combobox", { name: new RegExp(`^Search ${esc}`, "i") }).fill(search);
+  await page.getByRole("option", { name: option }).first().click();
+}
+
 /** Signs up a verified user and creates a channel through the real UI. Lands on /business/setup. */
 export async function createChannelViaUi(page: Page, opts: { handle: string; name: string; email: string; zip?: string }) {
   await signUpAndVerify(page, { email: opts.email, name: "Channel Owner" });
@@ -86,9 +97,9 @@ export async function createChannelViaUi(page: Page, opts: { handle: string; nam
   await page.getByLabel("Channel name").fill(opts.name);
   await page.getByLabel("Handle").fill(opts.handle);
   await expect(page.getByText(`@${opts.handle} is available`)).toBeVisible();
-  await page.getByLabel("Main category").selectOption({ label: "Phones & Tablets" });
-  await page.getByLabel("City").fill("Austin");
-  await page.getByLabel("State").selectOption("TX");
+  await pickOption(page, "Main category", "Phones", /^Phones & Tablets/);
+  await pickOption(page, "City", "Austin", /^Austin\b/); // country defaults to the profile's (US)
+  await expect(page.getByLabel("State", { exact: true })).toHaveValue("Texas");
   await page.getByLabel("ZIP code (optional)").fill(opts.zip ?? "78701");
   await page.getByRole("checkbox", { name: /honor my deals/ }).check();
   await page.getByRole("button", { name: "Create my channel" }).click();

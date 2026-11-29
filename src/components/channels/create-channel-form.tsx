@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, CheckCircle2, Loader2, User, XCircle } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form";
@@ -243,13 +242,13 @@ export function CreateChannelForm({ categories, defaultCountry }: { categories: 
               />
             )}
           />
-          <label htmlFor="acceptSellerTerms" className="text-sm leading-snug text-muted-foreground">
-            I&apos;ll post accurate prices and honor my deals, as described in the{" "}
-            <Link href="/terms" target="_blank" className="font-medium text-primary hover:underline">
-              seller rules
-            </Link>
-            .
-          </label>
+          {/* The link sits outside the label: clicking it must never toggle the checkbox or open two tabs. */}
+          <div className="text-sm leading-snug text-muted-foreground">
+            <label htmlFor="acceptSellerTerms">I&apos;ll post accurate prices and honor my deals.</label>{" "}
+            <a href="/terms#seller-rules" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
+              Read the seller rules<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
         </div>
         {errors.acceptSellerTerms && (
           <p role="alert" className="text-xs font-medium text-destructive">

@@ -46,6 +46,8 @@ docker compose up -d         # local Postgres 17 (dev, test, shadow DBs)
 cp .env.example .env.local   # then fill values (see docs/ENVIRONMENT_VARIABLES.md)
 pnpm db:deploy               # apply migrations
 pnpm db:seed                 # categories + platform settings (+ owner bootstrap)
+pnpm geo:import --fixture    # US ZIP fixture (prod: pnpm geo:import US)
+pnpm geo:import-cities --fixture  # city fixture (prod: pnpm geo:import-cities ALL)
 pnpm dev                     # http://localhost:3000
 
 pnpm verify                  # lint + typecheck + unit tests
@@ -86,7 +88,7 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
 
 ## 6. Database
 
-- Schema: `prisma/schema.prisma` (34 models). Migrations: `prisma/migrations/`.
+- Schema: `prisma/schema.prisma` (39 models). Migrations: `prisma/migrations/`.
   - `20261118000000_init` — tables, enums, indexes, FKs (generated from the schema; see note below).
   - `20261118000100_constraints_and_search` — hand-written CHECKs, generated tsvector column,
     triggers (last-owner protection, append-only audit, report dedupe, category depth).
@@ -122,17 +124,17 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
 ## 6c. Discovery & location rules (Phase 4)
 
 - **Location precedence** (`src/server/modules/geo/viewer-location.ts`): cookie `outlert_loc`
-  (picked city or "everywhere") → profile postal code → Vercel IP headers → none. Never guess
-  silently beyond that; with no location the home page asks.
+  (picked city or "everywhere") → profile home city, else profile postal code → Vercel IP headers → none.
+  Never guess silently beyond that; with no location the home page asks.
 - **"Near" scope** = all online deals (`EXTERNAL_LINK`, `AFFILIATE_LINK`) **+** local deals
   (`CONTACT_SELLER`, `IN_STORE`) inside the radius (default 50 mi; home "Near you" rail widens
   25 → 50 → 100 mi). Deal address first, else channel address; un-geocoded addresses match by city.
 - **Privacy**: a channel address is public only when `showAddress` is true. Otherwise line1/postal
   code are stripped and coordinates are rounded to 2 decimals before leaving the server (prevents
   distance triangulation). Contact details load via `revealContactAction`, never in HTML.
-- **Postal codes / cities**: `PostalCode` table from GeoNames (CC BY 4.0). Prod: `pnpm geo:import US` and
-  `pnpm geo:import --places PK SA` (countries without usable postal data: cities only, synthetic `~<id>` keys
-  that are never shown). Picker countries live in `src/config/countries.ts`. Dev/CI: `pnpm geo:import --fixture`.
+- **Cities / postal codes**: `City` (GeoNames cities5000, every country) powers all city pickers and the buyer
+  location search; `PostalCode` (GeoNames ZIPs) only adds ZIP search for `POSTAL_SEARCH_COUNTRIES` (US). Prod:
+  `pnpm geo:import-cities ALL` and `pnpm geo:import US`. Dev/CI: the `--fixture` variants. See section 6k.
 - **Demo data**: `pnpm db:seed:demo` (refuses to run in production; `--remove` deletes it). E2E
   depends on it.
 - **Analytics**: views are recorded server-side in `after()` (read `headers()` BEFORE `after()`),
@@ -260,6 +262,33 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
   Moderator removal sets `hiddenAt` (audited `review.remove`); "Keep" clears flags (`review.keep`). Reviews render
   per viewer inside `<Suspense>` on the deal page (not part of the cached deal).
 
+## 6k. Location, pickers & pricing (client round testing_V1)
+
+- **Places**: one label helper, `formatPlace()` in `src/lib/geo.ts`: US → "Austin, TX" (state code), elsewhere →
+  "Abu Dhabi, UAE" / "Karachi, Pakistan" (country, never a region code). Use it for every place shown to people.
+  Country names: `countryName(cc, { short })`; `usesPostalCode(cc)` hides postal fields (AE…); `regionLabel(cc)`.
+- **Addresses** are built by `addressFromInput()` (`src/server/modules/geo/address.ts`): a chosen `cityId` gives
+  the canonical name/region/centre; typed cities only where a country has no city list. Coordinates: map pin →
+  city centre → postal code → none (`resolveCoordinates`); pins must be ≤ ~100 km from the city. Deal addresses
+  must be in the channel's country (server-checked).
+- **Pickers**: lists over ~10 items use `Combobox` (`src/components/ui/combobox.tsx`; `FormCombobox` for GET forms;
+  `CountryCombobox`, `CityCombobox` in `src/components/location/`). Short fixed lists stay native `<Select>`.
+  Dates use `DateTimePicker` (`src/components/ui/date-time-picker.tsx`, ISO values edited in the seller's zone via
+  `zonedTimeToUtc`). Both use `PickerPanel` (popover on desktop, bottom sheet on phones). In e2e use `pickOption()`.
+- **Time zones**: `timeZoneOptions()` / `soleZoneForCountry()` in `src/lib/timezones.ts` (labels "(GMT+04:00) Dubai").
+- **Map pin**: `LocationPinMap` (Leaflet, client-only). Tiles from `NEXT_PUBLIC_MAP_TILE_URL` (host added to CSP
+  `img-src` in `next.config.ts`).
+- **Minimum discount**: setting `deals.minDiscountPercent` (default 10, 0–90, owner-editable). Applies to PRICE_DROP
+  and PERCENT_OFF when publishing (`publishDealSchemaFor(min)` in `saveDeal`), never to drafts, BOGO, FREEBIE, OTHER.
+  PERCENT_OFF stores the advertised percentage in `discountPercent` (prices cleared). Currency defaults by country
+  (`currencyForCountry`).
+- **Uploads**: on Vercel or in production without R2, `/api/uploads/sign` returns 503 ("Image uploads are
+  temporarily unavailable."). The browser resizes large/HEIC photos (`prepareImage`) and shows the failing step's
+  reason (`src/lib/media/upload-errors.ts`).
+- **Links**: never put a link inside a checkbox `<label>`; new-tab links are plain `<a target="_blank" rel="noopener
+  noreferrer">`. User text with links renders through `LinkifiedText` (no HTML).
+- Scripts that load `.env` must do it inside `main()` (tests import their helpers).
+
 ## 7. Phase status
 
 | Phase          | Status                                                                                               |
@@ -290,7 +319,7 @@ pnpm db:check-drift && pnpm db:seed`.
    (`APP_ENV=production` on Production makes missing integrations a hard error).
 5. Push to GitHub → CI green → Vercel deploys; `vercel.json` runs `prisma migrate deploy` before build.
 6. Sign up with `OWNER_EMAIL`, verify, run `pnpm db:seed` against prod to grant OWNER.
-   Run `pnpm geo:import US` and `pnpm geo:import --places PK SA` against prod once (places for "near you").
+   Run `pnpm geo:import-cities ALL` and `pnpm geo:import US` against prod once (cities + US ZIPs for "near you").
 7. Check `GET /api/health` → `{"status":"ok"}` with `rateLimitStore: "redis"`.
 8. Work through `docs/LAUNCH_CHECKLIST.md` line by line (DNS, OAuth redirect URI, Resend DNS, private R2 bucket,
    `DATA_ENCRYPTION_KEY`, uptime monitor, first backup + restore drill, smoke test).

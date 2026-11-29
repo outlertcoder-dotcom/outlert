@@ -1,6 +1,5 @@
 import { BarChart3, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -51,9 +50,9 @@ async function Editor({ params }: { params: PageProps<"/business/deals/[dealId]/
         actions={
           live ? (
             <Button asChild variant="outline">
-              <Link href={`/deals/${dealPathSegment(deal.slug, deal.shortId)}`} target="_blank">
-                <ExternalLink aria-hidden /> View deal
-              </Link>
+              <a href={`/deals/${dealPathSegment(deal.slug, deal.shortId)}`} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden /> View deal<span className="sr-only"> (opens in a new tab)</span>
+              </a>
             </Button>
           ) : undefined
         }
