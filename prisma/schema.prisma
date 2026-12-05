@@ -178,6 +178,7 @@ enum NotificationType {
   SYSTEM_ANNOUNCEMENT
   REPORT_UPDATE
   NEW_REVIEW
+  MODERATION_QUEUE
 }
 
 enum AnalyticsEventType {

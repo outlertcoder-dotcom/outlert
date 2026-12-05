@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import type { DealStatus } from "@/generated/prisma/enums";
 import { AppError } from "@/lib/errors";
 import { canSeller, MATERIAL_FIELDS, type SellerAction } from "@/lib/deals/lifecycle";
+import type { ReviewProgress } from "@/lib/deals/review-note";
 import { decidePublish, riskScore, type PublishDecision } from "@/lib/deals/risk";
 import { createShortId, slugify } from "@/lib/slug";
 import { dealDiscount, draftDealSchema, publishDealSchemaFor, type DealFormInput, type DealInput } from "@/lib/validation/deal";
@@ -15,6 +16,7 @@ import { currencyForCountry } from "@/lib/money";
 import { addressFromInput } from "@/server/modules/geo/address";
 import { toCityOption } from "@/server/modules/geo/cities";
 import { releaseAsset } from "@/server/modules/media/service";
+import { alertDealSubmitted } from "@/server/modules/moderation/alerts";
 import { collectSignals, storeSignals } from "@/server/modules/moderation/risk";
 import { getSetting } from "@/server/modules/settings/service";
 import { publicUrl } from "@/server/storage/r2";
@@ -189,6 +191,17 @@ export const SELLER_TABS = {
   archived: ["ARCHIVED"],
 } as const satisfies Record<string, readonly DealStatus[] | null>;
 export type SellerTab = keyof typeof SELLER_TABS;
+
+/** How far the owner's channel is through the "first N deals are reviewed" rule (see decidePublish). */
+export async function reviewProgress(ownerId: string): Promise<ReviewProgress | null> {
+  const c = await db.channel.findFirst({ where: { ownerId, deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, trustLevel: true } });
+  if (!c) return null;
+  const [approvals, required] = await Promise.all([
+    db.moderationAction.count({ where: { type: "APPROVE_DEAL", deal: { channelId: c.id } } }),
+    getSetting<number>("moderation.newChannelApprovalsRequired"),
+  ]);
+  return { trustLevel: c.trustLevel, approvals, required };
+}
 
 export async function listOwnDeals(ownerId: string, opts: { tab: SellerTab; q?: string; page?: number; pageSize?: number }) {
   const page = opts.page ?? 1;
@@ -438,6 +451,7 @@ export async function saveDeal(actor: Actor, input: { dealId?: string; data: unk
   for (const id of result.removed) await releaseAsset(id).catch(() => undefined);
   invalidateDeal(result.deal.shortId, channel.handle);
   if (goesLive && !existing?.firstPublishedAt) scheduleFanOut(result.deal.id);
+  if (nextStatus === "PENDING_REVIEW" && status !== "PENDING_REVIEW") scheduleReviewAlert(result.deal.id);
   return { dealId: result.deal.id, shortId: result.deal.shortId, slug: result.deal.slug, status: result.deal.status, decision };
 }
 
@@ -447,6 +461,15 @@ function scheduleFanOut(dealId: string) {
   } catch {
     // Outside a request (tests/scripts): run inline.
     void fanOutNewDeal(dealId).catch((e) => console.error("[deals] fan-out", e));
+  }
+}
+
+/** Tell moderators a deal entered the queue, after the response is sent. */
+function scheduleReviewAlert(dealId: string) {
+  try {
+    after(() => alertDealSubmitted(dealId));
+  } catch {
+    // Outside a request (tests/scripts): skip — the daily reminder still covers the queue.
   }
 }
 
@@ -517,6 +540,7 @@ export async function changeDealStatus(actor: Actor, dealId: string, action: Exc
     await syncActiveDealCount(channel.id, tx);
   });
   invalidateDeal(deal.shortId, channel.handle);
+  if (next === "PENDING_REVIEW" && deal.status !== "PENDING_REVIEW") scheduleReviewAlert(deal.id);
   return { status: next, deleted: action === "delete", decision };
 }
 

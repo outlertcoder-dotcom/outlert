@@ -108,8 +108,9 @@ Create a regional database in `us-east-1` → `UPSTASH_REDIS_REST_URL`, `UPSTASH
 4. Run `pnpm geo:import US` with production `DATABASE_URL_UNPOOLED` once (≈41k US ZIP centroids,
    downloads from GeoNames). Re-run yearly; add country codes when expanding.
 5. In Vercel → Settings → Cron Jobs, confirm the jobs in `vercel.json` are listed (`trending`,
-   `prune-notifications`, `prune-uploads`, `expire-deals`, `deal-reminders`, `rollup-stats`, `prune-events`, `expire-suspensions`, `search-alerts`, `infer-interests`,
-   `prune-verification-docs`; 13 jobs — needs the Vercel Pro plan)
+   `prune-notifications`, `prune-uploads`, `expire-deals`, `deal-reminders`, `rollup-stats`, `prune-events`, `expire-suspensions`, `search-alerts`, `review-reminders`, `infer-interests`,
+   `prune-verification-docs`. On Hobby every job runs once a day (as `vercel.json` is today); on Pro, restore the
+   schedules in `docs/OPERATIONS.md` §2 — expire-deals every 10 min, trending every 15 min, the hourly jobs hourly)
    and `CRON_SECRET` is set (crons only run on Production). If you migrate existing event data, run
    `pnpm analytics:backfill --days 90` once afterwards.
 6. Never run `pnpm db:seed:demo` against production (it refuses when `APP_ENV=production`). It creates

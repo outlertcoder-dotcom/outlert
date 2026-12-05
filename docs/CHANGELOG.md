@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Robustness round (2026-12-05)
+
+- **Moderator alerts**: owners and admins with `DEALS_MODERATE` get a `MODERATION_QUEUE` notification (in-app +
+  email, at most one a day) when a deal enters review, and a daily reminder (`/api/cron/review-reminders`, 06:00 UTC)
+  while any deal has waited over 12 hours. The setting shows only for moderators in Settings → Notifications.
+- **Sellers see why a deal is pending**: the Deals page explains the review rule — "Your first 3 deals are checked by
+  our team · 1 of 3 approved so far", restricted channels, or "Some deals get a quick check".
+- **Take a photo**: on phones and tablets the deal photos field has a "Take a photo" button that opens the camera.
+- **Lookup caching**: `/api/geo/cities` and `/api/geo/places` cache empty results for 5 minutes instead of a day
+  (an empty answer from before a city import stayed cached until a manual CDN purge).
+- `pnpm geo:backfill-cities [--apply]` links older addresses to their GeoNames city (canonical names, e.g.
+  "karachi" → "Karachi").
+- Removed the temporary `e2e/.overflow-check.spec.ts`; `e2e/.prod-check.spec.ts` is kept as the live-site smoke check.
+
 ### Client fixes — testing_V1 round
 
 - **Uploads (issues 6, 10)**: without R2 on Vercel/production, `/api/uploads/sign` answers 503 "Image uploads are

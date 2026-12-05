@@ -174,6 +174,10 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
 - **Jobs**: `/api/cron/expire-deals` (10 min), `/api/cron/deal-reminders` (hourly), `prune-uploads`.
 - **Fan-out** to followers happens once, on first publish (`deals/fanout.ts`, batched, idempotent).
 - **Review queue**: `/admin/moderation` (permission `DEALS_MODERATE`; 404 for everyone else).
+  Moderators are alerted by `moderation/alerts.ts` (`MODERATION_QUEUE`, audience `staff`): `alertDealSubmitted` runs
+  in `after()` whenever a deal newly enters PENDING_REVIEW (deduped per day), `review-reminders` cron daily for deals
+  waiting > 12 h. Sellers see why deals wait via `reviewNote()` (`src/lib/deals/review-note.ts`, mirrors
+  `decidePublish` — change both together; a unit test checks they agree).
 - **Demo logins** (local/preview only, created by `pnpm db:seed:demo`): `moderator@demo.outlert.test`
   and `austin.bikeworks@demo.outlert.test`, password `Outlert-demo-mod-2026`.
 - **Review preview**: `node scripts/preview/build-preview.mjs --out <new folder> --phase N` crawls the
@@ -288,6 +292,9 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
 - **Links**: never put a link inside a checkbox `<label>`; new-tab links are plain `<a target="_blank" rel="noopener
   noreferrer">`. User text with links renders through `LinkifiedText` (no HTML).
 - Scripts that load `.env` must do it inside `main()` (tests import their helpers).
+- Public lookup APIs set `Cache-Control` with `lookupCacheControl(count)` (`src/lib/cache-control.ts`): a day for
+  results, 5 minutes for empty ones. After importing geo data, empty answers clear themselves within minutes.
+- Old addresses: `pnpm geo:backfill-cities` (dry run) / `--apply` links them to a City by exact unique name match.
 
 ## 7. Phase status
 

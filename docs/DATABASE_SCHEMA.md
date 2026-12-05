@@ -167,3 +167,10 @@ Indexes: `(countryCode, population DESC)`, `(latitude, longitude)` (reverse geoc
   Migration `20261123000000_saved_searches`.
 - `BusinessVerification.registrationNumber` holds AES-256-GCM ciphertext (`v1:iv:tag:ct`); `documentKeys` are
   private-bucket keys, emptied 90 days after a decision. `MediaAsset.storageKey` for verification docs is the private key.
+
+## Robustness round (2026-12-05)
+
+- `NotificationType` gains `MODERATION_QUEUE` (staff alerts: deals entering review, daily reminder for deals waiting
+  over 12 hours). Migration `20261205000000_moderation_queue_notification`.
+- `pnpm geo:backfill-cities [--apply]` links old `Address` rows (no `cityId`) to a City when the name matches exactly
+  one city in the country; dry run by default; never overwrites existing coordinates.

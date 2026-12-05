@@ -15,6 +15,15 @@
 | 9     | Advanced features                   | ✅ Built 2026-11-22    |
 | 10    | Production readiness                | ✅ Built 2026-11-22    |
 | —     | Client fix round testing_V1 (12)    | ✅ Built 2026-11-29    |
+| —     | Robustness round (TODO.md)          | ✅ Built 2026-12-05    |
+
+## Robustness round — 2026-12-05
+
+From the live-site review (`TODO.md`). Moderator alerts (`MODERATION_QUEUE`, daily `review-reminders` cron), seller
+explanation of pending reviews, "Take a photo" on phones, short CDN cache for empty geo lookups,
+`geo:backfill-cities` script. Lint, typecheck and unit tests pass locally; the new integration test
+(`tests/integration/moderation-alerts.test.ts`) and the migration check run in CI (no local Postgres on the dev
+machine this round).
 
 ## Client fix round testing_V1 — delivered 2026-11-29
 

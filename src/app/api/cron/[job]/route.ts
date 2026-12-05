@@ -11,6 +11,7 @@ import { expireDeals, savedDealReminders } from "@/server/modules/deals/jobs";
 import { getSetting } from "@/server/modules/settings/service";
 import { pruneUploads } from "@/server/modules/media/service";
 import { pruneOld } from "@/server/modules/notifications/service";
+import { remindStaleReviews } from "@/server/modules/moderation/alerts";
 
 /**
  * Scheduled jobs (vercel.json "crons"). Vercel sends `Authorization: Bearer $CRON_SECRET`.
@@ -27,6 +28,7 @@ const JOBS: Record<string, () => Promise<unknown>> = {
   "search-alerts": () => runSearchAlerts(),
   "infer-interests": () => refreshInferredInterests(),
   "prune-verification-docs": () => pruneVerificationDocs(),
+  "review-reminders": () => remindStaleReviews(),
   "prune-events": async () => pruneRawEvents(await getSetting<number>("analytics.rawRetentionDays")),
 };
 

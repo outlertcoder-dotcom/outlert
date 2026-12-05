@@ -12,7 +12,7 @@ export const NOTIFICATION_DEFAULTS: Record<
     label: string;
     description: string;
     lockedInApp?: boolean;
-    audience: "member" | "business" | "all";
+    audience: "member" | "business" | "staff" | "all";
   }
 > = {
   NEW_DEAL_FROM_FOLLOWED: {
@@ -120,6 +120,14 @@ export const NOTIFICATION_DEFAULTS: Record<
     label: "Updates on your reports",
     description: "When we've reviewed something you reported.",
     audience: "member",
+  },
+  MODERATION_QUEUE: {
+    inApp: true,
+    email: true,
+    push: false,
+    label: "Deals waiting for review",
+    description: "When deals enter the review queue, and a daily reminder while any wait over 12 hours.",
+    audience: "staff",
   },
 };
 
