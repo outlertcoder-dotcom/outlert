@@ -237,7 +237,7 @@ export function DealEditor({
         </nav>
 
         <Card id="basics" title="Basics">
-          <Field id="title" label="Title" hint={`${v.title?.length ?? 0}/140 · Say what it is and the deal, e.g. “Full bike tune-up for $59”.`} error={err("title")}>
+          <Field id="title" label="Title" hint={`${v.title?.length ?? 0}/140 · Say what it is, e.g. “Full bike tune-up with free chain clean”. The price and discount are shown next to it automatically.`} error={err("title")}>
             <Input id="title" maxLength={140} placeholder="What's the deal?" {...reg("title")} />
           </Field>
           <fieldset className="flex flex-col gap-2">

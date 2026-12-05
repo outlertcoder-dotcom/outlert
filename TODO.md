@@ -64,6 +64,15 @@ These need the client's accounts or a paid plan. Do them as soon as the client p
 - [ ] **Phone-first sign-in** — phone number + SMS code as an alternative to email (many users in PK rarely use
       email). Needs an SMS provider account (Twilio / local gateway) — client.
 
+### Look and feel (branch `ui/look-and-feel`, 2026-12-05)
+
+- [x] Broken images → fallbacks; sticky "Get deal" bar on phones; seller box below the action; shorter phone header;
+      one-row filters; one-line "no local deals" note; one card size everywhere; green discount badges; shorter
+      channel cover; "Like" instead of "0"; title hint.
+- [ ] **Arabic / Urdu (RTL)** — needs an i18n library, translated strings (client to supply or approve
+      translations) and a language switcher; separate project.
+- [ ] Client decision: show "Online" / "ships from" on cards again? (They asked to remove it in testing_V1.)
+
 ## 5. Scaling (when traffic grows)
 
 - [ ] **Background queue** (Upstash QStash) for follower fan-out, emails and search alerts — retries and large

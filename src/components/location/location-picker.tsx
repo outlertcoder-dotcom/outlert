@@ -122,6 +122,8 @@ export function LocationPicker({ state, compact = false }: { state: PickerState;
     });
 
   const chipLabel = state.everywhere ? "Everywhere" : (state.label ?? "Set location");
+  // Phones: the city alone ("Hyderabad"); the full place stays in the accessible name and the panel.
+  const shownLabel = compact && state.label && !state.everywhere ? state.label.split(",")[0]! : chipLabel;
   const busy = pending || locating;
 
   return (
@@ -129,12 +131,12 @@ export function LocationPicker({ state, compact = false }: { state: PickerState;
       <PopoverTrigger
         className={cn(
           "inline-flex h-9 max-w-[14rem] items-center gap-1.5 rounded-full border bg-background px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          compact && "h-8 px-2.5 text-xs",
+          compact && "h-9 max-w-[9.5rem] px-2.5 text-xs",
         )}
         aria-label={`Location: ${chipLabel}. Change location`}
       >
         {state.everywhere ? <Globe className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : <MapPin className="size-4 shrink-0 text-primary" aria-hidden />}
-        <span className="truncate">{chipLabel}</span>
+        <span className="truncate">{shownLabel}</span>
       </PopoverTrigger>
       <PopoverContent className="w-[min(22rem,calc(100vw-1.5rem))] p-0" aria-label="Choose location">
         <div className="border-b p-3">

@@ -37,7 +37,7 @@ export function HeaderSearch({ className }: { className?: string }) {
         aria-label="Search deals"
         autoComplete="off"
         enterKeyHint="search"
-        className="h-10 w-full rounded-full border bg-muted/50 pr-10 pl-10 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
+        className="h-9 w-full rounded-full border bg-muted/50 md:h-10 pr-10 pl-10 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
       />
       {q ? (
         <button type="button" onClick={() => { setQ(""); input.current?.focus(); }} className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-accent" aria-label="Clear search">

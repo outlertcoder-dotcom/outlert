@@ -23,7 +23,7 @@ import { getCategoryTree } from "@/server/modules/categories/queries";
 export function SiteHeader() {
   return (
     <AutoHideHeader className="sticky top-0 z-40 border-b bg-card/90 backdrop-blur transition-transform duration-200 ease-out supports-[backdrop-filter]:bg-card/75 data-hidden:-translate-y-full motion-reduce:transition-none">
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-2 px-3 sm:px-4">
+      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:px-4 md:h-16">
         <Suspense fallback={<span className="size-10 lg:hidden" />}>
           <HeaderMenu />
         </Suspense>
@@ -51,7 +51,7 @@ export function SiteHeader() {
         </div>
       </div>
       {/* Phones: location + search on a second row so neither gets squeezed. */}
-      <div className="flex items-center gap-2 border-t bg-card/90 px-3 py-2 md:hidden">
+      <div className="flex items-center gap-2 px-3 pb-2 md:hidden">
         <Suspense fallback={<LocationChipSkeleton />}>
           <HeaderLocation compact />
         </Suspense>

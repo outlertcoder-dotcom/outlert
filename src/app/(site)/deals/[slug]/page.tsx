@@ -9,7 +9,8 @@ import {
   Store,
 } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { FallbackImage } from "@/components/ui/fallback-image";
+import { StickyDealBar, type StickyAction } from "@/components/deals/sticky-deal-bar";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -79,13 +80,11 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
   if (segment !== canonical) permanentRedirect(`/deals/${canonical}`);
 
   const o = offerParts(deal);
+  const sticky = stickyAction(deal);
   return (
     <div className="flex flex-col gap-8">
       <JsonLd deal={deal} />
-      <div className="flex flex-col gap-4">
-        <Breadcrumbs deal={deal} />
-        <ChannelCard deal={deal} />
-      </div>
+      <Breadcrumbs deal={deal} />
 
       {deal.expired ? (
         <div role="status" className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
@@ -161,6 +160,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
           </div>
 
           <CtaPanel deal={deal} />
+          <ChannelCard deal={deal} />
         </div>
       </div>
 
@@ -219,8 +219,29 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
       <Suspense fallback={null}>
         <ViewRecorder dealId={deal.id} channelId={deal.channelId} />
       </Suspense>
+      {sticky ? (
+        <>
+          <StickyDealBar price={o.price ?? null} was={o.was ?? null} label={o.label ?? null} action={sticky} />
+          <div aria-hidden className="h-16 lg:hidden" />
+        </>
+      ) : null}
     </div>
   );
+}
+
+/** The main action for the phone/tablet sticky bar (null when there is nothing to do). */
+function stickyAction(deal: Deal): StickyAction | null {
+  if (deal.expired || deal.availability === "SOLD_OUT") return null;
+  if (deal.isOnline && deal.hasOutboundLink) {
+    return { kind: "link", href: `/go/${deal.shortId}?s=deal_bar`, rel: deal.redemptionMethod === "AFFILIATE_LINK" ? "sponsored nofollow noopener" : "nofollow noopener", label: "Get deal", icon: "external" };
+  }
+  if (deal.redemptionMethod === "IN_STORE" && deal.address) {
+    return { kind: "link", href: `/go/${deal.shortId}?to=directions&s=deal_bar`, rel: "nofollow noopener", label: "Directions", icon: "directions" };
+  }
+  if (deal.hasContact && (deal.redemptionMethod === "CONTACT_SELLER" || deal.redemptionMethod === "IN_STORE")) {
+    return { kind: "panel", label: "Contact seller" };
+  }
+  return null;
 }
 
 function Breadcrumbs({ deal }: { deal: Deal }) {
@@ -283,7 +304,7 @@ function CtaPanel({ deal }: { deal: Deal }) {
   const url = `/deals/${dealPathSegment(deal.slug, deal.shortId)}`;
   const disabled = deal.expired || deal.availability === "SOLD_OUT";
   return (
-    <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs">
+    <div id="get-deal" className="flex scroll-mt-24 flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs">
       {deal.couponCode && !disabled ? (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">Use this code at checkout</span>
@@ -337,17 +358,17 @@ function CtaPanel({ deal }: { deal: Deal }) {
         <p className="text-sm text-muted-foreground">Contact the seller through their channel to get this deal.</p>
       )}
 
-      <div className="flex gap-2">
-        <Suspense fallback={<SaveButton dealId={deal.id} variant="full" className="flex-1 justify-center" />}>
+      <div className="grid grid-cols-3 gap-2 [&_button]:w-full [&_button]:px-2 [&>*>a]:w-full [&>*>a]:px-2">
+        <Suspense fallback={<SaveButton dealId={deal.id} variant="full" className="w-full justify-center" />}>
           <SavedState dealId={deal.id} />
         </Suspense>
-        <div className="flex-1 [&>button]:w-full">
+        <div>
           <ShareButton dealId={deal.id} title={deal.title} url={url} />
         </div>
+        <Suspense fallback={<span className="h-10 rounded-lg border" />}>
+          <CollectionSlot dealId={deal.id} path={url.startsWith("http") ? new URL(url).pathname : url} />
+        </Suspense>
       </div>
-      <Suspense fallback={null}>
-        <CollectionSlot dealId={deal.id} path={url.startsWith("http") ? new URL(url).pathname : url} />
-      </Suspense>
       <div className="-mb-2 flex justify-center">
         <Suspense fallback={null}>
           <ReportSlot dealId={deal.id} path={url.startsWith("http") ? new URL(url).pathname : url} />
@@ -360,7 +381,7 @@ function CtaPanel({ deal }: { deal: Deal }) {
 async function CollectionSlot({ dealId, path }: { dealId: string; path: string }) {
   const viewer = await getViewer();
   return (
-    <AddToCollection dealId={dealId} signedIn={Boolean(viewer)} returnTo={path} className="w-full justify-center" />
+    <AddToCollection dealId={dealId} signedIn={Boolean(viewer)} returnTo={path} label="Collect" className="w-full justify-center" />
   );
 }
 
@@ -372,7 +393,7 @@ async function ReportSlot({ dealId, path }: { dealId: string; path: string }) {
 async function SavedState({ dealId }: { dealId: string }) {
   const viewer = await getViewer();
   const saved = viewer ? await isSaved(viewer.id, dealId) : false;
-  return <SaveButton dealId={dealId} initialSaved={saved} variant="full" className="flex-1 justify-center" />;
+  return <SaveButton dealId={dealId} initialSaved={saved} variant="full" className="w-full justify-center" />;
 }
 
 async function SellerTrust({ channelId, name }: { channelId: string; name: string }) {
@@ -412,7 +433,7 @@ function ChannelCard({ deal }: { deal: Deal }) {
         aria-hidden
       >
         {deal.channel.avatarUrl ? (
-          <Image src={deal.channel.avatarUrl} alt="" width={44} height={44} className="size-full object-cover" />
+          <FallbackImage src={deal.channel.avatarUrl} alt="" width={88} height={88} className="size-full object-cover" fallback={initials} />
         ) : (
           initials
         )}

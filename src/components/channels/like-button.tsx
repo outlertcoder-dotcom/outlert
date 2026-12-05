@@ -37,7 +37,8 @@ export function LikeButton({
   const label = (
     <>
       <ThumbsUp className={cn(optimistic.liked && "fill-current")} aria-hidden />
-      <span className="tabular-nums">{optimistic.count.toLocaleString("en-US")}</span>
+      {/* "Like" instead of a lonely "0" until the first like. */}
+      <span className="tabular-nums">{optimistic.count > 0 ? optimistic.count.toLocaleString("en-US") : "Like"}</span>
     </>
   );
   const name = `Like ${channelName} (${optimistic.count.toLocaleString("en-US")} like${optimistic.count === 1 ? "" : "s"})`;

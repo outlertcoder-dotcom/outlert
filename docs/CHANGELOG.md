@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Look and feel (2026-12-05)
+
+- **No broken images**: `FallbackImage` swaps a failed picture for initials (avatars), the gradient (covers) or the
+  no-photo tile (deals).
+- **Deal page**: price and the main action come first; the seller box moved below the action panel. Phones and
+  tablets get a sticky bar (price + Get deal / Directions / Contact seller) while the action panel is off-screen.
+  Save, Share and Collect share one row.
+- **Phones**: shorter header (location chip shows the city only, smaller search), Deals filters on one scrolling
+  row (sort moved into the Filters sheet), no home banner (deals start at the top).
+- **Home**: "No local deals near X" is a one-line note instead of a large card.
+- **Cards**: one size everywhere (2 / 3 / 4 / 5 per row by screen, rails and grids alike); time left sits on the
+  photo; location only for local deals.
+- **Colour**: discounts are green (`--deal`); red stays for errors and deals ending within 48 hours.
+- Channel cover is shorter on wide screens; the like button says "Like" instead of "0"; the deal editor's title hint
+  says not to repeat the price.
+
 ### Robustness round (2026-12-05)
 
 - **Moderator alerts**: owners and admins with `DEALS_MODERATE` get a `MODERATION_QUEUE` notification (in-app +

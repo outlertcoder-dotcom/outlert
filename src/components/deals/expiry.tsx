@@ -32,7 +32,7 @@ export function Expiry({ expiresAt, serverNow, className, long = false, compact 
     text = `Ends in ${days} day${days === 1 ? "" : "s"}`;
   }
   return (
-    <span className={cn("inline-flex items-center gap-1", urgent && "font-medium text-deal", className)} title={formatDateTime(expiresAt)} suppressHydrationWarning>
+    <span className={cn("inline-flex items-center gap-1", urgent && "font-medium text-destructive", className)} title={formatDateTime(expiresAt)} suppressHydrationWarning>
       <Clock className="size-3.5 shrink-0" aria-hidden />
       <span suppressHydrationWarning>{text}</span>
       {long && ms > 0 ? <span className="text-muted-foreground" suppressHydrationWarning>· {formatDateTime(expiresAt)}</span> : null}

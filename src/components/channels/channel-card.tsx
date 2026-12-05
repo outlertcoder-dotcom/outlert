@@ -1,5 +1,5 @@
 import { BadgeCheck, MapPin } from "lucide-react";
-import Image from "next/image";
+import { FallbackImage } from "@/components/ui/fallback-image";
 import Link from "next/link";
 import { formatDistance, formatPlace } from "@/lib/geo";
 import type { ChannelCard as Channel } from "@/server/modules/channels/public";
@@ -20,7 +20,7 @@ export function ChannelCard({
     <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition focus-within:ring-2 focus-within:ring-ring hover:-translate-y-0.5 hover:shadow-md">
       <div className="relative h-16 bg-gradient-to-r from-[var(--gradient-from)] to-[var(--gradient-to)]">
         {channel.coverUrl ? (
-          <Image src={channel.coverUrl} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className="object-cover" />
+          <FallbackImage src={channel.coverUrl} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className="object-cover" fallback={null} />
         ) : null}
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4 pt-0">

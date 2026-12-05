@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { FallbackImage } from "@/components/ui/fallback-image";
 import { cn } from "@/lib/cn";
 
 const SIZES = { sm: "size-9 text-xs", md: "size-12 text-sm", lg: "size-20 text-xl", xl: "size-24 text-2xl sm:size-32 sm:text-3xl" } as const;
@@ -15,7 +15,7 @@ export function ChannelAvatar({ name, url, size = "md", className, ring = false 
     .toUpperCase();
   return (
     <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft font-semibold text-primary-soft-foreground", SIZES[size], ring && "ring-4 ring-background", className)} aria-hidden>
-      {url ? <Image src={url} alt="" width={PX[size] * 2} height={PX[size] * 2} className="size-full object-cover" /> : initials}
+      {url ? <FallbackImage src={url} alt="" width={PX[size] * 2} height={PX[size] * 2} className="size-full object-cover" fallback={initials} /> : initials}
     </span>
   );
 }

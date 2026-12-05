@@ -289,6 +289,11 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
 - **Uploads**: on Vercel or in production without R2, `/api/uploads/sign` returns 503 ("Image uploads are
   temporarily unavailable."). The browser resizes large/HEIC photos (`prepareImage`) and shows the failing step's
   reason (`src/lib/media/upload-errors.ts`).
+- **Images from storage** go through `FallbackImage` (`src/components/ui/fallback-image.tsx`) with a fallback
+  (initials, gradient or the no-photo tile), never a bare `next/image`, so a missing file never shows a broken icon.
+- **Deal cards**: one grid spec in `deal-grid.tsx` (`GRID` / `RAIL_ITEM`) for every list and rail. `--deal` is the
+  discount colour (green); urgency uses `destructive`.
+- **Deal page**: the main action panel has `id="get-deal"`; `StickyDealBar` (below `lg`) shows while it's off-screen.
 - **Links**: never put a link inside a checkbox `<label>`; new-tab links are plain `<a target="_blank" rel="noopener
   noreferrer">`. User text with links renders through `LinkifiedText` (no HTML).
 - Scripts that load `.env` must do it inside `main()` (tests import their helpers).
