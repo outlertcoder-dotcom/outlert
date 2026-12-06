@@ -79,7 +79,7 @@ test.describe("Phase 4 discovery", () => {
     void isMobile;
   });
 
-  test("listing: near vs everywhere, online/local toggles and filters live in the URL", async ({ page, context }) => {
+  test("listing: near vs everywhere, online/local toggles and filters live in the URL", async ({ page, context, isMobile }) => {
     await setLocation(context, AUSTIN);
     await page.goto("/deals");
     await expect(page.getByText(/online \+ local near Austin/)).toBeVisible();
@@ -101,7 +101,15 @@ test.describe("Phase 4 discovery", () => {
     await sheet.getByRole("button", { name: "Show deals" }).click();
     await expect(page).toHaveURL(/minDiscount=50/);
     await expect(page.getByRole("button", { name: /Filters/ })).toContainText("2");
-    await page.getByLabel("Sort deals").selectOption("discount");
+    if (isMobile) {
+      // Phones: sort lives in the Filters sheet so the bar stays one row.
+      await page.getByRole("button", { name: /Filters/ }).click();
+      const sortSheet = page.getByRole("dialog", { name: "Filters" });
+      await sortSheet.getByLabel("Sort by").selectOption("discount");
+      await sortSheet.getByRole("button", { name: "Show deals" }).click();
+    } else {
+      await page.getByLabel("Sort deals").selectOption("discount");
+    }
     await expect(page).toHaveURL(/sort=discount/);
     // Back button restores the previous filter state (URL is the source of truth).
     await page.goBack();
@@ -143,7 +151,8 @@ test.describe("Phase 4 discovery", () => {
     await page.getByRole("button", { name: "Copy" }).click();
     await expect(page.getByText("Code copied")).toBeVisible();
 
-    const getDeal = page.getByRole("link", { name: /Get deal/ });
+    // Scoped to the action panel: phones also show the same link in the sticky bar.
+    const getDeal = page.locator("#get-deal").getByRole("link", { name: /Get deal/ });
     await expect(getDeal).toHaveAttribute("href", `/go/${shortId}?s=deal`);
     await expect(getDeal).toHaveAttribute("rel", /nofollow/);
     const res = await request.get(`/go/${shortId}`, {

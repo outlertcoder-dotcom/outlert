@@ -1,5 +1,6 @@
 import { connection, NextResponse } from "next/server";
 import { z } from "zod";
+import { lookupCacheControl } from "@/lib/cache-control";
 import { jsonError } from "@/server/api";
 import { clientIp } from "@/server/http";
 import { searchCities } from "@/server/modules/geo/cities";
@@ -18,7 +19,8 @@ const params = z.object({
 /**
  * GET /api/geo/cities?country=AE&q=abu → { cities: [{ id, name, region, lat, lng, timezone }] }
  * City pickers (sellers, profiles) and the buyer location search. Empty `q` → largest cities.
- * Public, rate-limited, cached at the edge for a day (city data changes only on re-import).
+ * Public, rate-limited, cached at the edge for a day (city data changes only on re-import);
+ * empty results only for minutes (see lookupCacheControl).
  */
 export async function GET(request: Request) {
   await connection();
@@ -28,7 +30,7 @@ export async function GET(request: Request) {
     const cities = await searchCities(p.country, p.q, p.limit);
     return NextResponse.json(
       { cities: cities.map(({ id, name, region, regionCode, countryCode, lat, lng, timezone }) => ({ id, name, region, regionCode, countryCode, lat, lng, timezone })) },
-      { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
+      { headers: { "Cache-Control": lookupCacheControl(cities.length) } },
     );
   } catch (e) {
     if (e instanceof z.ZodError) return NextResponse.json({ cities: [] }, { status: 422 });

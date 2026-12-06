@@ -52,6 +52,11 @@ export function DealCard({
         <div className="absolute top-2 right-2 z-10">
           <SaveButton dealId={deal.id} initialSaved={deal.saved} />
         </div>
+        {deal.expiresAt ? (
+          <span className="absolute bottom-2 left-2 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium shadow-sm backdrop-blur-sm">
+            <Expiry expiresAt={deal.expiresAt} serverNow={now} compact />
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-3.5">
@@ -78,20 +83,15 @@ export function DealCard({
               <BadgeCheck className="size-3.5 shrink-0 text-verified" aria-label="Verified business" />
             ) : null}
           </span>
-          <span className="flex items-center justify-between gap-2">
-            {place ? (
-              <span className="flex min-w-0 items-center gap-1">
-                <MapPin className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">
-                  {deal.distanceMiles !== undefined ? `${formatDistance(deal.distanceMiles, unit)} · ` : ""}
-                  {formatPlace(place)}
-                </span>
+          {place ? (
+            <span className="flex min-w-0 items-center gap-1">
+              <MapPin className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">
+                {deal.distanceMiles !== undefined ? `${formatDistance(deal.distanceMiles, unit)} · ` : ""}
+                {formatPlace(place)}
               </span>
-            ) : (
-              <span />
-            )}
-            {deal.expiresAt ? <Expiry expiresAt={deal.expiresAt} serverNow={now} className="shrink-0" compact /> : null}
-          </span>
+            </span>
+          ) : null}
         </div>
       </div>
     </article>

@@ -32,6 +32,7 @@ All are `GET /api/cron/{job}` with `Authorization: Bearer $CRON_SECRET`, idempot
 | `search-alerts`           | hourly       | saved-search alerts                                          |
 | `expire-suspensions`      | hourly       | tidy finished timed suspensions                              |
 | `prune-uploads`           | hourly       | delete abandoned uploads                                     |
+| `review-reminders`        | daily 06:00  | remind moderators while deals wait > 12 h in review          |
 | `infer-interests`         | daily        | refresh inferred interests for active members                |
 | `prune-notifications`     | daily        | delete old notifications (`notifications.retentionDays`)     |
 | `prune-events`            | daily        | delete raw analytics older than `analytics.rawRetentionDays` |

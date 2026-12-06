@@ -6,7 +6,7 @@
 
 /*
  * Design tokens. See docs/ARCHITECTURE.md § Design system.
- * Light blue + white surfaces, one dark-blue primary, one "deal" red for discounts.
+ * Light blue + white surfaces, one dark-blue primary, one "deal" green for discounts (red stays for errors).
  * Every foreground/background pair meets WCAG AA (checked in tests/unit/contrast.test.ts).
  */
 :root {
@@ -32,7 +32,7 @@
   --input: #dce6f0;
   --ring: #1e4fd8;
 
-  --deal: #d1343a;
+  --deal: #0e7a43;
   --deal-foreground: #ffffff;
   --success: #18794e;
   --warning: #b25e09;
@@ -69,7 +69,7 @@
   --input: #24324d;
   --ring: #5b8cff;
 
-  --deal: #ff6369;
+  --deal: #3dd68c;
   --deal-foreground: #0b1220;
   --success: #3dd68c;
   --warning: #f1a10d;
@@ -215,4 +215,12 @@
 }
 .outlert-rdp .rdp-chevron {
   fill: var(--foreground);
+}
+
+/* Horizontal chip rows on phones: scroll without a visible scrollbar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

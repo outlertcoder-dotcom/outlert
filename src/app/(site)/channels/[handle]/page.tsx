@@ -1,6 +1,6 @@
 import { BadgeCheck, CalendarDays, ExternalLink, Globe, MapPin, Navigation, PackageOpen, Store, Tag, User } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { FallbackImage } from "@/components/ui/fallback-image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -72,8 +72,8 @@ export default async function ChannelPage({ params, searchParams }: PageProps<"/
     <div className="flex flex-col gap-6">
       <JsonLd c={channel} />
       <header className="overflow-hidden rounded-xl border bg-card">
-        <div className="relative aspect-[3/1] bg-gradient-to-r from-[var(--gradient-from)] to-[var(--gradient-to)] sm:aspect-[4/1]">
-          {channel.coverUrl ? <Image src={channel.coverUrl} alt="" fill priority sizes="(min-width:1280px) 1200px, 100vw" className="object-cover" /> : null}
+        <div className="relative aspect-[3/1] bg-gradient-to-r from-[var(--gradient-from)] to-[var(--gradient-to)] sm:aspect-[5/1] xl:aspect-[6/1]">
+          {channel.coverUrl ? <FallbackImage src={channel.coverUrl} alt="" fill priority sizes="(min-width:1280px) 1200px, 100vw" className="object-cover" fallback={null} /> : null}
         </div>
         <div className="flex flex-col gap-4 px-4 pb-5 sm:flex-row sm:items-end sm:px-6">
           <ChannelAvatar name={channel.name} url={channel.avatarUrl} size="xl" ring className="-mt-12 sm:-mt-16" />

@@ -1,5 +1,6 @@
 import { connection, NextResponse } from "next/server";
 import { z } from "zod";
+import { lookupCacheControl } from "@/lib/cache-control";
 import { isAppError } from "@/lib/errors";
 import { clientIp } from "@/server/http";
 import { placeLabel, searchPlaces } from "@/server/modules/geo/service";
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
     const places = await searchPlaces(params.q, params.country);
     return NextResponse.json(
       { places: places.map((p) => ({ ...p, label: placeLabel(p) })) },
-      { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
+      { headers: { "Cache-Control": lookupCacheControl(places.length) } },
     );
   } catch (e) {
     if (e instanceof z.ZodError) return NextResponse.json({ places: [] });

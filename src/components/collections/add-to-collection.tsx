@@ -13,7 +13,7 @@ import { collectionsForDealAction, createCollectionAction, toggleInCollectionAct
 type Row = { id: string; name: string; isPublic: boolean; has: boolean };
 
 /** "Add to collection": loads the member's collections when opened; one tap adds or removes. */
-export function AddToCollection({ dealId, signedIn, returnTo, className }: { dealId: string; signedIn: boolean; returnTo: string; className?: string }) {
+export function AddToCollection({ dealId, signedIn, returnTo, className, label = "Add to collection" }: { dealId: string; signedIn: boolean; returnTo: string; className?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [name, setName] = useState("");
@@ -23,8 +23,8 @@ export function AddToCollection({ dealId, signedIn, returnTo, className }: { dea
   if (!signedIn) {
     return (
       <Button asChild variant="outline" className={className}>
-        <Link href={`/login?next=${encodeURIComponent(returnTo)}`}>
-          <FolderPlus aria-hidden /> Add to collection
+        <Link aria-label={label === "Add to collection" ? undefined : "Add to collection"} href={`/login?next=${encodeURIComponent(returnTo)}`}>
+          <FolderPlus aria-hidden /> {label}
         </Link>
       </Button>
     );
@@ -64,8 +64,8 @@ export function AddToCollection({ dealId, signedIn, returnTo, className }: { dea
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" className={className}>
-          <FolderPlus aria-hidden /> Add to collection
+        <Button variant="outline" className={className} aria-label={label === "Add to collection" ? undefined : "Add to collection"}>
+          <FolderPlus aria-hidden /> {label}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="center" className="w-72 p-2">

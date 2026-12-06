@@ -1,13 +1,18 @@
 import type { CSSProperties } from "react";
-import Image from "next/image";
 import { CategoryIcon } from "@/components/categories/category-icon";
+import { FallbackImage } from "@/components/ui/fallback-image";
 import { cn } from "@/lib/cn";
 
-/** Seller photo, or a calm branded tile with the category icon when there isn't one. */
+/** Seller photo, or a calm branded tile with the category icon when there isn't one (or it fails to load). */
 export function DealImage({ image, icon, title, sizes, priority, className }: { image: { url: string; alt: string } | null; icon: string | null; title: string; sizes: string; priority?: boolean; className?: string }) {
+  const tile = <NoPhotoTile icon={icon} title={title} className={className} />;
   if (image) {
-    return <Image src={image.url} alt={image.alt} fill sizes={sizes} priority={priority} className={cn("object-cover", className)} />;
+    return <FallbackImage src={image.url} alt={image.alt} fill sizes={sizes} priority={priority} className={cn("object-cover", className)} fallback={tile} />;
   }
+  return tile;
+}
+
+function NoPhotoTile({ icon, title, className }: { icon: string | null; title: string; className?: string }) {
   // Stable hue per title so a grid of fallbacks doesn't look identical.
   let h = 0;
   for (const ch of title) h = (h * 31 + ch.charCodeAt(0)) % 360;

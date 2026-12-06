@@ -41,9 +41,9 @@ export function FilterBar({
   const sorts = (Object.keys(SORT_LABELS) as Sort[]).filter((s) => s !== "relevance" || showRelevance);
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 transition-opacity", pending && "opacity-60")} aria-busy={pending}>
+    <div className={cn("-mx-4 flex scrollbar-none items-center gap-2 overflow-x-auto px-4 py-0.5 transition-opacity sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0", pending && "opacity-60")} aria-busy={pending}>
       {near.label ? (
-        <div className="inline-flex rounded-full border bg-card p-0.5" role="group" aria-label="Where">
+        <div className="inline-flex shrink-0 rounded-full border bg-card p-0.5" role="group" aria-label="Where">
           <Chip active={near.active} onClick={() => go({ scope: "near" })}>
             <MapPin className="size-3.5" aria-hidden /> Near {near.label.split(",")[0]}
           </Chip>
@@ -52,15 +52,16 @@ export function FilterBar({
           </Chip>
         </div>
       ) : null}
-      <div className="inline-flex rounded-full border bg-card p-0.5" role="group" aria-label="How to get it">
+      <div className="inline-flex shrink-0 rounded-full border bg-card p-0.5" role="group" aria-label="How to get it">
         <Chip active={!filters.how} onClick={() => go({ how: undefined })}>All</Chip>
         <Chip active={filters.how === "local"} onClick={() => go({ how: "local" })}>Local</Chip>
         <Chip active={filters.how === "online"} onClick={() => go({ how: "online" })}>Online</Chip>
       </div>
 
-      <FilterSheet filters={filters} categories={categories} lockedCategory={lockedCategory} count={count} near={near} onApply={go} />
+      <FilterSheet filters={filters} sort={sort} sorts={sorts} categories={categories} lockedCategory={lockedCategory} count={count} near={near} onApply={go} />
 
-      <label className="ml-auto flex items-center gap-2 text-sm">
+      {/* Phones: sort lives in the Filters sheet so the bar stays one row. */}
+      <label className="ml-auto hidden items-center gap-2 text-sm sm:flex">
         <span className="hidden text-muted-foreground sm:inline">Sort</span>
         <Select value={sort} onChange={(e) => go({ sort: e.target.value as Sort })} aria-label="Sort deals" className="h-9 w-auto min-w-36 rounded-full">
           {sorts.map((s) => (
@@ -72,7 +73,7 @@ export function FilterBar({
       </label>
 
       {count > 0 ? (
-        <button type="button" onClick={() => go({ type: undefined, minPrice: undefined, maxPrice: undefined, minDiscount: undefined, within: undefined, how: undefined, ...(lockedCategory ? {} : { category: undefined }) })} className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
+        <button type="button" onClick={() => go({ type: undefined, minPrice: undefined, maxPrice: undefined, minDiscount: undefined, within: undefined, how: undefined, ...(lockedCategory ? {} : { category: undefined }) })} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
           <X className="size-3.5" aria-hidden /> Clear filters
         </button>
       ) : null}
@@ -96,7 +97,7 @@ function Chip({ active, children, onClick }: { active: boolean; children: React.
   );
 }
 
-function FilterSheet({ filters, categories, lockedCategory, count, near, onApply }: { filters: Filters; categories: CategoryOption[]; lockedCategory?: boolean; count: number; near: { label: string | null; active: boolean; unit: "mi" | "km" }; onApply: (f: Partial<Filters>) => void }) {
+function FilterSheet({ filters, sort, sorts, categories, lockedCategory, count, near, onApply }: { filters: Filters; sort: Sort; sorts: Sort[]; categories: CategoryOption[]; lockedCategory?: boolean; count: number; near: { label: string | null; active: boolean; unit: "mi" | "km" }; onApply: (f: Partial<Filters>) => void }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(filters);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -111,7 +112,7 @@ function FilterSheet({ filters, categories, lockedCategory, count, near, onApply
       }}
     >
       <SheetTrigger asChild>
-        <Button variant="outline" size="sm" className="rounded-full">
+        <Button variant="outline" size="sm" className="shrink-0 rounded-full">
           <SlidersHorizontal aria-hidden /> Filters
           {count > 0 ? <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] text-primary-foreground tabular-nums">{count}</span> : null}
         </Button>
@@ -130,6 +131,17 @@ function FilterSheet({ filters, categories, lockedCategory, count, near, onApply
           }}
         >
           <div className="flex flex-col gap-5 p-4">
+            <div className="sm:hidden">
+              <Field label="Sort by">
+                <Select value={draft.sort ?? sort} onChange={(e) => set("sort", e.target.value as Sort)}>
+                  {sorts.map((s) => (
+                    <option key={s} value={s}>
+                      {SORT_LABELS[s]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
             {!lockedCategory ? (
               <Field label="Category">
                 <Combobox

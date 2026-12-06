@@ -20,7 +20,7 @@ import { forYou, hasSignals } from "@/server/modules/discovery/recommend";
  */
 export default function HomePage() {
   return (
-    <div className="flex flex-col gap-9">
+    <div className="flex flex-col gap-8 sm:gap-10">
       <Hero />
       <Suspense
         fallback={
@@ -44,8 +44,9 @@ export default function HomePage() {
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden rounded-xl border bg-gradient-to-br from-[var(--gradient-from)] to-[var(--gradient-to)] px-4 py-4 sm:px-8 sm:py-8">
-      <h1 className="max-w-2xl text-xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">{siteConfig.tagline}.</h1>
+    // Phones: no banner (deals start at the top); the heading stays for screen readers.
+    <section className="max-sm:contents sm:relative sm:overflow-hidden sm:rounded-xl sm:border sm:bg-gradient-to-br sm:from-[var(--gradient-from)] sm:to-[var(--gradient-to)] sm:px-8 sm:py-7">
+      <h1 className="sr-only max-w-2xl leading-tight font-bold tracking-tight text-balance sm:not-sr-only sm:block sm:text-3xl">{siteConfig.tagline}.</h1>
       <ul className="mt-3 hidden flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground sm:flex">
         <li className="flex items-center gap-1.5">
           <MapPin className="size-4 text-primary" aria-hidden /> Local deals near you, first
@@ -111,7 +112,7 @@ async function NearYou({ ctx }: { ctx: DiscoveryContext }) {
 
   if (!ctx.location) {
     return (
-      <section aria-labelledby="near-heading" className="flex flex-col items-start gap-3 rounded-xl border border-dashed bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+      <section aria-labelledby="near-heading" className="flex flex-col items-start gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 id="near-heading" className="font-semibold">
             {ctx.everywhere ? "You're browsing deals from everywhere" : "See deals near you"}
@@ -130,14 +131,13 @@ async function NearYou({ ctx }: { ctx: DiscoveryContext }) {
   const radius = formatDistance(radiusMiles, ctx.unit).replace(".0", "");
   if (items.length === 0) {
     return (
-      <section aria-labelledby="near-heading" className="rounded-xl border border-dashed bg-card p-5">
-        <h2 id="near-heading" className="font-semibold">
-          No local deals near {ctx.locationLabel} yet
-        </h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">We looked within {radius}. Online deals below ship anywhere — or try another city.</p>
-        <div className="mt-3">
-          <LocationPicker state={pickerState} />
-        </div>
+      <section aria-labelledby="near-heading" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm">
+        <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <p className="min-w-0 flex-1">
+          <span id="near-heading" className="font-medium">No local deals near {ctx.location.city} yet.</span>{" "}
+          <span className="text-muted-foreground">Showing deals from everywhere (we looked within {radius}).</span>
+        </p>
+        <LocationPicker state={pickerState} compact />
       </section>
     );
   }

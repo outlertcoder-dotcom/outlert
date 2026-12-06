@@ -5,7 +5,9 @@ import type { DealCard as Deal } from "@/server/modules/deals/types";
 import { DealCard, DealCardSkeleton } from "./deal-card";
 import { ImpressionTracker } from "./impression-tracker";
 
-const GRID = "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5";
+// One card size everywhere: grids and home rails show the same number of cards per row.
+const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 2xl:grid-cols-5";
+const RAIL_ITEM = "w-[46%] shrink-0 sm:w-[31.5%] xl:w-[23.6%] 2xl:w-[18.9%]";
 
 export function DealGrid({ deals, now, unit, surface }: { deals: Deal[]; now: number; unit?: "mi" | "km"; surface: string }) {
   return (
@@ -39,7 +41,7 @@ export function DealRail({ id, title, subtitle, href, hrefLabel = "See all", dea
       <ImpressionTracker>
         <ul className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin] sm:-mx-4 sm:scroll-px-4 sm:gap-4 sm:px-4" aria-label={title}>
           {deals.map((d, i) => (
-            <li key={d.id} className="w-[46%] shrink-0 snap-start sm:w-[31%] md:w-[23.5%] xl:w-[18.8%] 2xl:w-[15.8%]">
+            <li key={d.id} className={`${RAIL_ITEM} snap-start`}>
               <DealCard deal={d} now={now} unit={unit} surface={surface} position={i} />
             </li>
           ))}
@@ -76,7 +78,7 @@ export function DealRailSkeleton({ title }: { title: string }) {
       <div className="mb-3 h-6 w-40 animate-pulse rounded bg-muted" />
       <div className="flex gap-3 overflow-hidden sm:gap-4">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="w-[46%] shrink-0 sm:w-[31%] md:w-[23.5%] xl:w-[18.8%] 2xl:w-[15.8%]">
+          <div key={i} className={RAIL_ITEM}>
             <DealCardSkeleton />
           </div>
         ))}

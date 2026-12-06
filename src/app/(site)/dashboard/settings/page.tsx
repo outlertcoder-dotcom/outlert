@@ -6,6 +6,7 @@ import { NotificationPreferences } from "@/components/settings/notification-pref
 import { ProfileForm } from "@/components/settings/profile-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUserPage } from "@/server/auth/page-guards";
+import { hasPermission } from "@/server/auth/permissions";
 import { getAccountOverview, getInterestIds } from "@/server/modules/account/service";
 import { getCategoryTree } from "@/server/modules/categories/queries";
 import { listPreferences } from "@/server/modules/notifications/service";
@@ -55,7 +56,7 @@ async function SettingsContent() {
         <InterestsPicker categories={tree} initial={interestIds} />
       </Section>
       <Section id="notifications" title="Notifications" description="Choose how we keep you posted.">
-        <NotificationPreferences initial={prefs} isSeller={Boolean(o.channel)} />
+        <NotificationPreferences initial={prefs} isSeller={Boolean(o.channel)} isModerator={hasPermission(actor, "DEALS_MODERATE")} />
       </Section>
     </div>
   );

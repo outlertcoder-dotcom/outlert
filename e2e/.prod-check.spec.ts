@@ -1,8 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pickOption, signIn } from "./helpers";
 
-// Read-only retest of the client's 12 items on the deployed site (E2E_BASE_URL). Saves nothing.
-// Temporary file for this round; not part of the suite.
+// Live-site smoke check (not part of the suite: the name starts with a dot). Retests the testing_V1 client items
+// on a deployed site; saves no deals or settings (the upload step leaves one unattached image, pruned later).
+// Run: E2E_BASE_URL=https://outlert.vercel.app pnpm exec playwright test e2e/.prod-check.spec.ts --project=desktop
+// The seller steps need the demo seller to have a password on that site (pnpm db:seed:demo creates it).
 const DEMO_PASSWORD = "Outlert-demo-mod-2026";
 test.skip(({ isMobile }) => isMobile, "desktop");
 test.describe.configure({ mode: "serial", timeout: 120_000 });

@@ -11,12 +11,14 @@ import { offerParts } from "@/components/deals/offer";
 import { Pagination } from "@/components/deals/pagination";
 import { EmptyState } from "@/components/states/empty-state";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
+import { reviewNote } from "@/lib/deals/review-note";
 import { dealPathSegment } from "@/lib/slug";
 import { formatDateTime, formatRelative } from "@/lib/time";
 import { requireChannelOwnerPage } from "@/server/auth/page-guards";
-import { listOwnDeals, SELLER_TABS, type SellerTab } from "@/server/modules/deals/manage";
+import { listOwnDeals, reviewProgress, SELLER_TABS, type SellerTab } from "@/server/modules/deals/manage";
 
 export const metadata: Metadata = { title: "Your deals", robots: { index: false } };
 
@@ -53,7 +55,8 @@ async function List({ searchParams }: { searchParams: PageProps<"/business/deals
   const tab: SellerTab = rawTab && rawTab in SELLER_TABS ? (rawTab as SellerTab) : "all";
   const q = one(sp.q)?.trim().slice(0, 80) || undefined;
   const page = Math.max(1, Math.min(500, Number(one(sp.page)) || 1));
-  const r = await listOwnDeals(actor.id, { tab, q, page });
+  const [r, progress] = await Promise.all([listOwnDeals(actor.id, { tab, q, page }), reviewProgress(actor.id)]);
+  const note = progress && r.counts.review > 0 && (tab === "all" || tab === "review") ? reviewNote(progress) : null;
   const qs = (over: Record<string, string | number | undefined>) => {
     const u = new URLSearchParams();
     const m = { tab: tab === "all" ? undefined : tab, q, ...over };
@@ -96,6 +99,11 @@ async function List({ searchParams }: { searchParams: PageProps<"/business/deals
           ))}
         </ul>
       </nav>
+      {note ? (
+        <Callout tone="info" title={note.title}>
+          {note.body}
+        </Callout>
+      ) : null}
       <form role="search" action="/business/deals" className="relative max-w-sm">
         {tab !== "all" ? <input type="hidden" name="tab" value={tab} /> : null}
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />

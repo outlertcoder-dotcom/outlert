@@ -11,17 +11,17 @@ type Pref = {
   type: NotificationType;
   label: string;
   description: string;
-  audience: "member" | "business" | "all";
+  audience: "member" | "business" | "staff" | "all";
   lockedInApp: boolean;
   inApp: boolean;
   email: boolean;
 };
 
 /** Per-type in-app / email toggles. Changes save instantly (optimistic, rolled back on error). */
-export function NotificationPreferences({ initial, isSeller }: { initial: Pref[]; isSeller: boolean }) {
+export function NotificationPreferences({ initial, isSeller, isModerator = false }: { initial: Pref[]; isSeller: boolean; isModerator?: boolean }) {
   const [prefs, setPrefs] = useState(initial);
   const [, start] = useTransition();
-  const visible = prefs.filter((p) => p.audience !== "business" || isSeller);
+  const visible = prefs.filter((p) => (p.audience === "business" ? isSeller : p.audience === "staff" ? isModerator : true));
 
   function toggle(type: NotificationType, channel: "inApp" | "email", enabled: boolean) {
     const prev = prefs;

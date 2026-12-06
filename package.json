@@ -25,6 +25,7 @@
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "geo:import": "tsx scripts/import-postal-codes.ts",
     "geo:import-cities": "tsx scripts/import-cities.ts",
+    "geo:backfill-cities": "tsx --conditions=react-server scripts/backfill-address-cities.ts",
     "db:seed:demo": "tsx prisma/seed-demo.ts",
     "analytics:backfill": "tsx --conditions=react-server scripts/analytics-backfill.ts"
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ImagePlus, LoaderCircle, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, ImagePlus, LoaderCircle, Star, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { IMAGE_LIMITS, IMAGE_TYPES, prepareImage, UploadError, uploadImage } from "@/components/media/image-uploader";
@@ -18,6 +18,7 @@ type Uploading = { key: string; name: string; progress: number; preview: string 
  */
 export function DealImagesField({ value, onChange, previews, onPreview, error }: { value: DealImageValue[]; onChange: (v: DealImageValue[]) => void; previews: Record<string, string | null>; onPreview: (assetId: string, url: string) => void; error?: string }) {
   const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<Uploading[]>([]);
   const valueRef = useRef(value);
   useEffect(() => {
@@ -133,6 +134,16 @@ export function DealImagesField({ value, onChange, previews, onPreview, error }:
         void addFiles([...(e.target.files ?? [])]);
         e.target.value = "";
       }} />
+      {/* Phones and tablets: open the rear camera directly (one tap instead of picker → camera). */}
+      <input ref={camera} type="file" accept={IMAGE_TYPES.join(",")} capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => {
+        void addFiles([...(e.target.files ?? [])]);
+        e.target.value = "";
+      }} />
+      {room > 0 ? (
+        <Button type="button" variant="outline" size="sm" className="hidden self-start pointer-coarse:inline-flex" onClick={() => camera.current?.click()}>
+          <Camera aria-hidden /> Take a photo
+        </Button>
+      ) : null}
       <p className="text-xs text-muted-foreground">{limits.hint} The first photo is the cover. Show the real item or place, not a logo.</p>
       {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
     </div>
