@@ -594,7 +594,9 @@ model Deal {
   deletedAt             DateTime?                @db.Timestamptz(3)
   // Full-text search vector. Converted to a GENERATED ALWAYS ... STORED column in
   // migration 20261118000100_constraints_and_search. Never written by the app.
-  searchVector          Unsupported("tsvector")?
+  // The dbgenerated() text is the expression exactly as Postgres reports it, so `pnpm db:check-drift` sees no
+  // difference. It is documentation only: the column itself comes from the hand-written migration.
+  searchVector          Unsupported("tsvector")? @default(dbgenerated("((setweight(to_tsvector('english'::regconfig, (COALESCE(title, ''::character varying))::text), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, (COALESCE(\"itemName\", ''::character varying))::text), 'B'::\"char\")) || setweight(to_tsvector('english'::regconfig, (COALESCE(description, ''::character varying))::text), 'C'::\"char\"))"))
   channel               Channel                  @relation(fields: [channelId], references: [id], onDelete: Restrict)
   author                User                     @relation("DealAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   category              Category                 @relation(fields: [categoryId], references: [id], onDelete: Restrict)

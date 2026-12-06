@@ -6,6 +6,9 @@
 
 - `cross-spawn` pinned to `^7.1.2` (pnpm override): new high/critical Windows command-injection advisories reached
   it through Prisma's dev tooling (`prisma > @prisma/dev > foreground-child`) and failed the CI dependency audit.
+- Schema drift check: `Deal.searchVector` now declares its generated expression with `@default(dbgenerated(...))`
+  (text exactly as Postgres reports it), so `pnpm db:check-drift` matches the hand-written migration. No database
+  change.
 
 ### Look and feel (2026-12-05)
 
