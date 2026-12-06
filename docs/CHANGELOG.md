@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security (2026-12-06)
+
+- `cross-spawn` pinned to `^7.1.2` (pnpm override): new high/critical Windows command-injection advisories reached
+  it through Prisma's dev tooling (`prisma > @prisma/dev > foreground-child`) and failed the CI dependency audit.
+
 ### Look and feel (2026-12-05)
 
 - **No broken images**: `FallbackImage` swaps a failed picture for initials (avatars), the gradient (covers) or the
