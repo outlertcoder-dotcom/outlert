@@ -160,6 +160,7 @@ export function DealEditor({
     isOnline: v.redemptionMethod === "EXTERNAL_LINK" || v.redemptionMethod === "AFFILIATE_LINK",
     expiresAt: v.expiresAt || null,
     publishedAt: new Date(0).toISOString(),
+    rating: null,
     image: v.images?.[0] && previews[v.images[0].assetId] ? { url: previews[v.images[0].assetId]!, alt: v.images[0].alt || v.title } : null,
     category: { slug: "preview", name: cat?.label ?? "Category", icon: cat?.icon ?? null },
     channel: { handle: channel.handle, name: channel.name, verified: channel.verified, avatarUrl: channel.avatarUrl },

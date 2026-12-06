@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { RedemptionMethod } from "@/generated/prisma/enums";
 import { boundingBox, distanceMiles, RADIUS_STEPS_MI, type LatLng } from "@/lib/geo";
 import { PAGE_SIZE, WITHIN, type Filters, type Sort } from "@/lib/deals/filters";
+import { averageRating } from "@/lib/reviews";
 import { dealPathSegment } from "@/lib/slug";
 import { db } from "@/server/db/client";
 import { publicDealWhere } from "@/server/db/filters";
@@ -38,6 +39,8 @@ export const cardSelect = {
   expiresAt: true,
   publishedAt: true,
   createdAt: true,
+  reviewCount: true,
+  ratingSum: true,
   images: { orderBy: { sortOrder: "asc" }, take: 1, select: { altText: true, asset: { select: { variants: true } } } },
   category: { select: { slug: true, name: true, icon: true, parent: { select: { icon: true } } } },
   address: { select: addressSelect },
@@ -70,6 +73,7 @@ export function toCard(row: CardRow, origin?: LatLng | null): DealCard {
   const isOnline = ONLINE_METHODS.includes(row.redemptionMethod);
   const img = row.images[0];
   const imgUrl = img ? variantUrl(img.asset.variants, "card") : null;
+  const avg = averageRating(row.ratingSum, row.reviewCount);
   return {
     id: row.id,
     shortId: row.shortId,
@@ -86,6 +90,7 @@ export function toCard(row: CardRow, origin?: LatLng | null): DealCard {
     isOnline,
     expiresAt: row.expiresAt?.toISOString() ?? null,
     publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
+    rating: avg !== null ? { average: avg, count: row.reviewCount } : null,
     image: imgUrl ? { url: imgUrl, alt: img?.altText ?? row.title } : null,
     category: { slug: row.category.slug, name: row.category.name, icon: row.category.icon ?? row.category.parent?.icon ?? null },
     channel: {

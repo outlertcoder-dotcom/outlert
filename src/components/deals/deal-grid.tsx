@@ -6,16 +6,17 @@ import { DealCard, DealCardSkeleton } from "./deal-card";
 import { ImpressionTracker } from "./impression-tracker";
 
 // One card size everywhere: grids and home rails show the same number of cards per row.
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 2xl:grid-cols-5";
+// Cards have no box, so rows need more air than columns.
+const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 xl:grid-cols-4 2xl:grid-cols-5";
 const RAIL_ITEM = "w-[46%] shrink-0 sm:w-[31.5%] xl:w-[23.6%] 2xl:w-[18.9%]";
 
-export function DealGrid({ deals, now, unit, surface }: { deals: Deal[]; now: number; unit?: "mi" | "km"; surface: string }) {
+export function DealGrid({ deals, now, unit, surface, showSave }: { deals: Deal[]; now: number; unit?: "mi" | "km"; surface: string; showSave?: boolean }) {
   return (
     <ImpressionTracker>
       <ul className={GRID}>
         {deals.map((d, i) => (
           <li key={d.id}>
-            <DealCard deal={d} now={now} unit={unit} surface={surface} position={i} priority={i < 4} />
+            <DealCard deal={d} now={now} unit={unit} surface={surface} position={i} priority={i < 4} showSave={showSave} />
           </li>
         ))}
       </ul>

@@ -48,7 +48,7 @@ async function SavedList({ searchParams }: { searchParams: PageProps<"/dashboard
       <p className="text-sm text-muted-foreground">
         {result.total} saved deal{result.total === 1 ? "" : "s"}
       </p>
-      <DealGrid deals={result.items} now={result.now} surface="saved" />
+      <DealGrid deals={result.items} now={result.now} surface="saved" showSave />
       <Pagination page={result.page} pageCount={result.pageCount} hrefFor={(p) => (p === 1 ? "/dashboard/saved" : `/dashboard/saved?page=${p}`)} />
     </div>
   );
