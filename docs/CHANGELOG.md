@@ -9,6 +9,8 @@
 - Schema drift check: `Deal.searchVector` now declares its generated expression with `@default(dbgenerated(...))`
   (text exactly as Postgres reports it), so `pnpm db:check-drift` matches the hand-written migration. No database
   change.
+- Shell scripts (`scripts/verify-migrations.sh`, `scripts/ops/*.sh`) are executable in git (CI failed with exit 126);
+  `.gitattributes` keeps `*.sh` on LF line endings when checked out on Windows.
 
 ### Look and feel (2026-12-05)
 
