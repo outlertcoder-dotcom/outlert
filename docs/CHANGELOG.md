@@ -11,6 +11,8 @@
   change.
 - Shell scripts (`scripts/verify-migrations.sh`, `scripts/ops/*.sh`) are executable in git (CI failed with exit 126);
   `.gitattributes` keeps `*.sh` on LF line endings when checked out on Windows.
+- CI seeds the city fixture (`geo:import-cities --fixture`) so City pickers work in e2e; job timeout 25 → 40 min.
+  Playwright ignores the manual dot-file specs unless `E2E_INCLUDE_DOTFILES=1`.
 
 ### Look and feel (2026-12-05)
 

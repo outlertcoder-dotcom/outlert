@@ -10,6 +10,9 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 
 export default defineConfig({
   testDir: "./e2e",
+  // Dot-files (.prod-check, .manual-screens) are manual checks, never part of the suite.
+  // Run one with E2E_INCLUDE_DOTFILES=1 pnpm exec playwright test e2e/.prod-check.spec.ts
+  testIgnore: process.env.E2E_INCLUDE_DOTFILES ? undefined : ["**/.*.spec.ts"],
   fullyParallel: true,
   // Auth flows hash passwords (scrypt, deliberately slow); allow headroom under parallel load.
   timeout: 60_000,

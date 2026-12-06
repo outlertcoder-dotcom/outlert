@@ -22,7 +22,7 @@ env:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:17-alpine
@@ -68,6 +68,7 @@ jobs:
         run: |
           pnpm db:seed
           pnpm geo:import --fixture
+          pnpm geo:import-cities --fixture
           pnpm db:seed:demo
           pnpm analytics:backfill --days 31
 
