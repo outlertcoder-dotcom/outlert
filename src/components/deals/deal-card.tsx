@@ -1,15 +1,18 @@
 import { BadgeCheck, MapPin, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { Stars } from "@/components/reviews/stars";
 import { formatDistance, formatPlace } from "@/lib/geo";
 import type { DealCard as Deal } from "@/server/modules/deals/types";
 import { DealImage } from "./deal-image";
 import { Expiry } from "./expiry";
-import { offerParts } from "./offer";
+import { moneyParts, offerParts } from "./offer";
 import { SaveButton } from "./save-button";
 
 /**
- * The unit of the whole product. One link (the title stretches over the card)
- * so screen readers hear one name; the save button sits above it.
+ * The unit of the whole product, in the familiar retail layout: photo tile, red discount pill + deadline, big price
+ * with the list price struck, two-line title, rating, place, and the shop link. No box around it: the photo tile
+ * carries the shape. One link (the title stretches over the card) so screen readers hear one name; the shop link
+ * (and Save on the Saved page) sit above it.
  */
 export function DealCard({
   deal,
@@ -18,6 +21,7 @@ export function DealCard({
   position,
   surface,
   priority,
+  showSave = false,
 }: {
   deal: Deal;
   now: number;
@@ -25,17 +29,21 @@ export function DealCard({
   position?: number;
   surface?: string;
   priority?: boolean;
+  /** Saved page only: a Save toggle in the footer so people can unsave from the list. */
+  showSave?: boolean;
 }) {
   const o = offerParts(deal);
+  const price = deal.dealPrice !== null ? moneyParts(deal.dealPrice, deal.currency) : null;
+  const badge = o.off ?? (o.price ? null : o.label);
   const place = deal.isOnline ? null : deal.location;
   return (
     <article
-      className="group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition focus-within:ring-2 focus-within:ring-ring hover:-translate-y-0.5 hover:shadow-md"
+      className="group relative flex h-full flex-col gap-2 rounded-xl focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-4 focus-within:ring-offset-background"
       data-deal-id={deal.id}
       data-surface={surface}
       data-position={position}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
         <DealImage
           image={deal.image}
           icon={deal.category.icon}
@@ -44,53 +52,81 @@ export function DealCard({
           priority={priority}
           className="transition duration-300 group-hover:scale-[1.03]"
         />
-        {o.pct ? (
-          <span className="absolute top-2.5 left-2.5 rounded-md bg-deal px-2 py-0.5 text-sm font-bold text-deal-foreground tabular-nums shadow-sm">
-            {o.pct}
-          </span>
-        ) : null}
-        <div className="absolute top-2 right-2 z-10">
-          <SaveButton dealId={deal.id} initialSaved={deal.saved} />
-        </div>
-        {deal.expiresAt ? (
-          <span className="absolute bottom-2 left-2 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium shadow-sm backdrop-blur-sm">
-            <Expiry expiresAt={deal.expiresAt} serverNow={now} compact />
-          </span>
-        ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-3.5">
+      <div className="flex flex-1 flex-col gap-1">
+        {badge || deal.expiresAt ? (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm">
+            {badge ? (
+              <span className="rounded-md bg-deal px-1.5 py-0.5 font-semibold text-deal-foreground tabular-nums sm:px-2">
+                {badge}
+              </span>
+            ) : null}
+            {deal.expiresAt ? (
+              <span className="font-medium text-muted-foreground">
+                <Expiry expiresAt={deal.expiresAt} serverNow={now} />
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {price ? (
+          <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+            <span className="font-semibold">
+              {price.prefix ? <span className="mr-0.5 align-[0.45em] text-xs">{price.prefix}</span> : null}
+              <span className="text-xl leading-none sm:text-2xl">{price.amount}</span>
+            </span>
+            {o.was ? (
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                List: <s>{o.was}</s>
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+
         {deal.why ? (
           <p className="flex items-center gap-1 text-[11px] font-medium text-primary">
             <Sparkles className="size-3 shrink-0" aria-hidden />
             <span className="truncate">{deal.why}</span>
           </p>
         ) : null}
-        <div className="flex items-baseline gap-2">
-          {o.price ? <span className="text-lg leading-none font-bold tabular-nums">{o.price}</span> : null}
-          {o.was ? <span className="text-sm text-muted-foreground tabular-nums line-through">{o.was}</span> : null}
-          {!o.price && o.label ? <span className="text-base leading-none font-bold text-deal">{o.label}</span> : null}
-        </div>
-        <h3 className="line-clamp-2 text-sm leading-snug font-medium">
-          <Link href={deal.href} className="after:absolute after:inset-0 focus-visible:outline-none" prefetch={false}>
+
+        <h3 className="line-clamp-2 text-sm leading-snug sm:text-[15px]">
+          <Link href={deal.href} className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none" prefetch={false}>
             {deal.title}
           </Link>
         </h3>
-        <div className="mt-auto flex flex-col gap-1 pt-1 text-xs text-muted-foreground">
-          <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate">{deal.channel.name}</span>
-            {deal.channel.verified ? (
-              <BadgeCheck className="size-3.5 shrink-0 text-verified" aria-label="Verified business" />
-            ) : null}
-          </span>
+
+        {deal.rating ? (
+          <p className="flex items-center gap-1 text-sm">
+            <span className="tabular-nums">{deal.rating.average.toFixed(1)}</span>
+            <Stars value={deal.rating.average} className="text-[15px]" label={`${deal.rating.average} out of 5 stars`} />
+            <span className="text-primary tabular-nums">({deal.rating.count.toLocaleString("en-US")})</span>
+          </p>
+        ) : null}
+
+        <div className="mt-auto flex flex-col gap-1 pt-1 text-sm">
           {place ? (
-            <span className="flex min-w-0 items-center gap-1">
+            <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
               <MapPin className="size-3.5 shrink-0" aria-hidden />
               <span className="truncate">
                 {deal.distanceMiles !== undefined ? `${formatDistance(deal.distanceMiles, unit)} · ` : ""}
                 {formatPlace(place)}
               </span>
             </span>
+          ) : null}
+          <Link
+            href={`/channels/${deal.channel.handle}`}
+            prefetch={false}
+            className="relative z-10 flex max-w-full min-w-0 items-center gap-1 self-start text-primary hover:underline"
+          >
+            <span className="truncate">Shop {deal.channel.name} deals</span>
+            {deal.channel.verified ? <BadgeCheck className="size-3.5 shrink-0 text-verified" aria-label="Verified business" /> : null}
+          </Link>
+          {showSave ? (
+            <div className="relative z-10 pt-1">
+              <SaveButton dealId={deal.id} initialSaved={deal.saved} variant="full" className="h-8 px-3" />
+            </div>
           ) : null}
         </div>
       </div>
@@ -100,14 +136,13 @@ export function DealCard({
 
 export function DealCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border bg-card" aria-hidden>
-      <div className="aspect-[4/3] animate-pulse bg-muted" />
-      <div className="space-y-2 p-3.5">
-        <div className="h-5 w-20 animate-pulse rounded bg-muted" />
-        <div className="h-4 w-full animate-pulse rounded bg-muted" />
-        <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-        <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
-      </div>
+    <div className="flex flex-col gap-2" aria-hidden>
+      <div className="aspect-square animate-pulse rounded-xl bg-muted" />
+      <div className="h-5 w-24 animate-pulse rounded bg-muted" />
+      <div className="h-6 w-20 animate-pulse rounded bg-muted" />
+      <div className="h-4 w-full animate-pulse rounded bg-muted" />
+      <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+      <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
     </div>
   );
 }

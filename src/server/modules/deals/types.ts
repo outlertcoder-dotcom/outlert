@@ -17,6 +17,8 @@ export type DealCard = {
   isOnline: boolean;
   expiresAt: string | null;
   publishedAt: string;
+  /** Average of visible reviews (one decimal) and how many; null when there are none. */
+  rating: { average: number; count: number } | null;
   image: { url: string; alt: string } | null;
   category: { slug: string; name: string; icon: string | null };
   channel: { handle: string; name: string; verified: boolean; avatarUrl: string | null };

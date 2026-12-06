@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Deal cards, retail style (2026-12-06)
+
+- Cards follow the familiar store layout: no box, square photo tile with nothing on top, red "27% off" pill with the
+  deadline beside it, big price with a small currency prefix and "List:" struck price, two-line title, star rating
+  with review count (new `DealCard.rating`), place for local deals, and a blue "Shop _channel_ deals" link.
+- Discount colour (`--deal`) is now red (light `#cc0c39`, dark `#ff5c77`).
+- Save moved off the cards (it stays on the deal page); the Saved page shows a "Saved" toggle under each card.
+- More space between grid rows.
+
 ### Security (2026-12-06)
 
 - `cross-spawn` pinned to `^7.1.2` (pnpm override): new high/critical Windows command-injection advisories reached

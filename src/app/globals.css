@@ -7,7 +7,7 @@
 /*
  * Design tokens. See docs/ARCHITECTURE.md § Design system.
  * Neutral white/grey surfaces (near-black in dark mode) with one blue accent for actions, links, focus and the
- * selected item; "deal" green for discounts; red only for errors and urgency.
+ * selected item; "deal" red for discounts and deadlines (retail convention); "destructive" red for errors.
  * Every foreground/background pair meets WCAG AA (checked in tests/unit/contrast.test.ts).
  */
 :root {
@@ -33,7 +33,7 @@
   --input: #e3e6ea;
   --ring: #1e4fd8;
 
-  --deal: #0e7a43;
+  --deal: #cc0c39;
   --deal-foreground: #ffffff;
   --success: #18794e;
   --warning: #b25e09;
@@ -70,7 +70,7 @@
   --input: #2e2e33;
   --ring: #5b8cff;
 
-  --deal: #3dd68c;
+  --deal: #ff5c77;
   --deal-foreground: #0f0f11;
   --success: #3dd68c;
   --warning: #f1a10d;

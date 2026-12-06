@@ -291,8 +291,11 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
   reason (`src/lib/media/upload-errors.ts`).
 - **Images from storage** go through `FallbackImage` (`src/components/ui/fallback-image.tsx`) with a fallback
   (initials, gradient or the no-photo tile), never a bare `next/image`, so a missing file never shows a broken icon.
-- **Deal cards**: one grid spec in `deal-grid.tsx` (`GRID` / `RAIL_ITEM`) for every list and rail. `--deal` is the
-  discount colour (green); urgency uses `destructive`. Surfaces, borders and hovers are neutral grey; blue (`primary`,
+- **Deal cards**: one grid spec in `deal-grid.tsx` (`GRID` / `RAIL_ITEM`) for every list and rail. Retail layout, no
+  box: square photo tile (nothing on it), red `% off` pill + deadline, price with small currency prefix
+  (`moneyParts`) and `List:` struck price, 2-line title, rating (`DealCard.rating`), place, blue "Shop X deals" link
+  (above the stretched title link). Save sits on the card only on the Saved page (`showSave`). `--deal` is the
+  discount colour (red); urgency uses `destructive`. Surfaces, borders and hovers are neutral grey; blue (`primary`,
   `primary-soft`) is only for actions, links, focus and the selected item — don't tint new surfaces blue.
 - **Deal page**: the main action panel has `id="get-deal"`; `StickyDealBar` (below `lg`) shows while it's off-screen.
 - **Links**: never put a link inside a checkbox `<label>`; new-tab links are plain `<a target="_blank" rel="noopener

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offerParts } from "@/components/deals/offer";
+import { moneyParts, offerParts } from "@/components/deals/offer";
 import { activeFilterCount, filtersToQuery, parseFilters } from "@/lib/deals/filters";
 import { boundingBox, distanceMiles, distanceUnit, formatDistance, isValidLatLng } from "@/lib/geo";
 import { dealPathSegment, parseDealPathSegment } from "@/lib/slug";
@@ -71,11 +71,17 @@ describe("deal urls", () => {
 
 describe("offer display", () => {
   const base = { offerKind: "PRICE_DROP" as const, offerSummary: null, currency: "USD", originalPrice: "95", dealPrice: "59", discountPercent: 37.89 };
-  it("price drop", () => expect(offerParts(base)).toEqual({ price: "$59", was: "$95", pct: "-38%", label: null }));
+  it("price drop", () => expect(offerParts(base)).toEqual({ price: "$59", was: "$95", pct: "-38%", off: "38% off", label: null }));
   it("keeps cents", () => expect(offerParts({ ...base, dealPrice: "29.99", originalPrice: "42" }).price).toBe("$29.99"));
   it("free and bogo", () => {
     expect(offerParts({ ...base, dealPrice: "0" }).price).toBe("Free");
     expect(offerParts({ ...base, offerKind: "BOGO", dealPrice: null, originalPrice: null, discountPercent: null }).label).toBe("Buy one, get one");
   });
   it("never shows a 'was' price that is lower", () => expect(offerParts({ ...base, originalPrice: "50", dealPrice: "59" }).was).toBeNull());
+  it("splits the price for the card", () => {
+    expect(moneyParts("4418", "PKR")).toEqual({ prefix: "PKR", amount: "4,418" });
+    expect(moneyParts("59", "USD")).toEqual({ prefix: "$", amount: "59" });
+    expect(moneyParts("29.9", "USD")).toEqual({ prefix: "$", amount: "29.90" });
+    expect(moneyParts("0", "AED")).toEqual({ prefix: "", amount: "Free" });
+  });
 });

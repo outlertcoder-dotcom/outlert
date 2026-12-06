@@ -78,7 +78,7 @@ test.describe("Phase 5 channels — public", () => {
 
   test("deal page seller card links to the channel", async ({ page }) => {
     await page.goto("/search?q=tune-up&scope=everywhere");
-    await page.getByRole("article").filter({ hasText: "Full tune-up" }).getByRole("link").click();
+    await page.getByRole("article").filter({ hasText: "Full tune-up" }).getByRole("link").first().click();
     await page.waitForURL(/\/deals\//);
     await page.getByRole("region", { name: "Seller" }).getByRole("link", { name: "Austin Bikeworks" }).click();
     await expect(page).toHaveURL(/\/channels\/austin_bikeworks$/);

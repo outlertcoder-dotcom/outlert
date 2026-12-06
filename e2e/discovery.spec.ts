@@ -137,7 +137,7 @@ test.describe("Phase 4 discovery", () => {
   test("deal page: canonical URL, offer, coupon, outbound link and JSON-LD", async ({ page, context, request }) => {
     await setLocation(context, "everywhere");
     await page.goto("/search?q=PEAK15");
-    await page.getByRole("article").filter({ hasText: "PEAK15" }).getByRole("link").click();
+    await page.getByRole("article").filter({ hasText: "PEAK15" }).getByRole("link").first().click();
     await page.waitForURL(/\/deals\/[a-z0-9-]+$/);
     await expect(page.getByRole("heading", { level: 1, name: /PEAK15/ })).toBeVisible();
     const url = new URL(page.url());
@@ -176,14 +176,14 @@ test.describe("Phase 4 discovery", () => {
   test("contact-seller deal reveals details on request; in-store deal offers directions", async ({ page, context }) => {
     await setLocation(context, AUSTIN);
     await page.goto("/search?q=screen+replacement");
-    await page.getByRole("article").filter({ hasText: "iPhone 14 screen" }).getByRole("link").click();
+    await page.getByRole("article").filter({ hasText: "iPhone 14 screen" }).getByRole("link").first().click();
     await expect(page.locator("body")).not.toContainText("555-0133"); // not in HTML until asked
     await page.getByRole("button", { name: "Show contact details" }).click();
     await expect(page.getByRole("link", { name: /Call/ })).toHaveAttribute("href", "tel:+15125550133");
     await expect(page.getByText(/mi away/)).toBeVisible();
 
     await page.goto("/search?q=oil+change&scope=everywhere");
-    await page.getByRole("article").filter({ hasText: "Synthetic oil change" }).getByRole("link").click();
+    await page.getByRole("article").filter({ hasText: "Synthetic oil change" }).getByRole("link").first().click();
     await expect(page.getByRole("link", { name: "Get directions" })).toHaveAttribute(
       "href",
       /\/go\/[a-z0-9]+\?to=directions/,
@@ -205,7 +205,7 @@ test.describe("Phase 4 discovery", () => {
     await signUpAndVerify(page, { email: uniqueEmail("saver") });
     await setLocation(context, AUSTIN);
     await page.goto("/search?q=tune-up");
-    await page.getByRole("article").filter({ hasText: "Full tune-up" }).getByRole("link").click();
+    await page.getByRole("article").filter({ hasText: "Full tune-up" }).getByRole("link").first().click();
     await page.waitForURL(/\/deals\/[a-z0-9-]+$/);
     await page.waitForLoadState("networkidle");
     // The deal's own save button comes first (rails of similar deals follow).
@@ -265,7 +265,7 @@ test.describe("Phase 4 discovery", () => {
       const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
       expect(serious.map((v) => `${path}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
     }
-    await page.getByRole("article").first().getByRole("link").click();
+    await page.getByRole("article").first().getByRole("link").first().click();
     await page.waitForLoadState("networkidle");
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(

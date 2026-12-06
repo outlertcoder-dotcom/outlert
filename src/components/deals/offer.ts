@@ -28,7 +28,25 @@ export function offerParts(
         : d.offerKind === "PERCENT_OFF" && pct
           ? `${pct.slice(1)} off`
           : null);
-  return { price, was, pct, label };
+  const off = d.discountPercent !== null && d.discountPercent >= 1 ? `${formatPercent(Math.round(d.discountPercent))} off` : null;
+  return { price, was, pct, off, label };
+}
+
+/**
+ * Price split for the Amazon-style card: small currency prefix + large amount ("PKR" + "4,418", "$" + "59").
+ * "Free" for zero; drops ".00" like formatMoney above. Locale-aware via Intl parts.
+ */
+export function moneyParts(value: string, currency: string): { prefix: string; amount: string } {
+  const n = Number(value);
+  if (n === 0) return { prefix: "", amount: "Free" };
+  const parts = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    ...(n % 1 === 0 ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
+  }).formatToParts(n);
+  const prefix = parts.filter((p) => p.type === "currency").map((p) => p.value).join("").trim();
+  const amount = parts.filter((p) => p.type !== "currency" && p.type !== "literal").map((p) => p.value).join("");
+  return { prefix, amount };
 }
 
 export const REDEMPTION_LABEL = {
