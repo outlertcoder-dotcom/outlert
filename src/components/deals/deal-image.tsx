@@ -13,21 +13,28 @@ export function DealImage({ image, icon, title, sizes, priority, className }: { 
 }
 
 function NoPhotoTile({ icon, title, className }: { icon: string | null; title: string; className?: string }) {
-  // Stable hue per title so a grid of fallbacks doesn't look identical.
+  // Neutral grey, with a slightly different lightness per title so a grid of fallbacks doesn't look identical.
   let h = 0;
-  for (const ch of title) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  const hue = 200 + (h % 40); // stays inside the brand's blue range
+  for (const ch of title) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  const shift = h % 4; // 0–3 % lightness
   return (
     <div
       role="img"
       aria-label={`${title} (no photo)`}
       className={cn(
-        "absolute inset-0 grid place-items-center [background:linear-gradient(135deg,hsl(var(--h)_80%_94%),hsl(calc(var(--h)+15)_70%_86%))] dark:[background:linear-gradient(135deg,hsl(var(--h)_45%_22%),hsl(calc(var(--h)+15)_40%_15%))]",
+        "absolute inset-0 grid place-items-center [background:linear-gradient(135deg,var(--tile-a),var(--tile-b))] dark:[background:linear-gradient(135deg,var(--tile-da),var(--tile-db))]",
         className,
       )}
-      style={{ "--h": hue } as CSSProperties}
+      style={
+        {
+          "--tile-a": `hsl(220 14% ${95 - shift}%)`,
+          "--tile-b": `hsl(220 12% ${90 - shift}%)`,
+          "--tile-da": `hsl(240 5% ${17 + shift}%)`,
+          "--tile-db": `hsl(240 5% ${12 + shift}%)`,
+        } as CSSProperties
+      }
     >
-      <CategoryIcon icon={icon} className="size-10 text-[hsl(215_60%_35%)] opacity-70 dark:text-[hsl(210_80%_78%)] dark:opacity-80" />
+      <CategoryIcon icon={icon} className="size-10 text-muted-foreground opacity-70" />
     </div>
   );
 }

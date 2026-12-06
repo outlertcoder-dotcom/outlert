@@ -14,7 +14,9 @@
 - **Home**: "No local deals near X" is a one-line note instead of a large card.
 - **Cards**: one size everywhere (2 / 3 / 4 / 5 per row by screen, rails and grids alike); time left sits on the
   photo; location only for local deals.
-- **Colour**: discounts are green (`--deal`); red stays for errors and deals ending within 48 hours.
+- **Colour**: neutral white/grey surfaces (near-black in dark mode) with blue only for actions, links, focus and the
+  selected item — the way YouTube uses its red. Discounts are green (`--deal`); red stays for errors and deals ending
+  within 48 hours. No-photo tiles are neutral grey.
 - Channel cover is shorter on wide screens; the like button says "Like" instead of "0"; the deal editor's title hint
   says not to repeat the price.
 

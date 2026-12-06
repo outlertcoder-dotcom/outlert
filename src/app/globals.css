@@ -6,30 +6,31 @@
 
 /*
  * Design tokens. See docs/ARCHITECTURE.md § Design system.
- * Light blue + white surfaces, one dark-blue primary, one "deal" green for discounts (red stays for errors).
+ * Neutral white/grey surfaces (near-black in dark mode) with one blue accent for actions, links, focus and the
+ * selected item; "deal" green for discounts; red only for errors and urgency.
  * Every foreground/background pair meets WCAG AA (checked in tests/unit/contrast.test.ts).
  */
 :root {
   --radius: 0.75rem;
 
-  --background: #f7fafd;
-  --foreground: #0f1b2d;
+  --background: #f6f7f9;
+  --foreground: #14171c;
   --card: #ffffff;
-  --card-foreground: #0f1b2d;
+  --card-foreground: #14171c;
   --popover: #ffffff;
-  --popover-foreground: #0f1b2d;
+  --popover-foreground: #14171c;
   --primary: #1e4fd8;
   --primary-foreground: #ffffff;
   --primary-soft: #e3eeff;
   --primary-soft-foreground: #163c9e;
-  --secondary: #eef4fa;
-  --secondary-foreground: #0f1b2d;
-  --muted: #eef4fa;
-  --muted-foreground: #5b6b82;
-  --accent: #e3eeff;
-  --accent-foreground: #163c9e;
-  --border: #dce6f0;
-  --input: #dce6f0;
+  --secondary: #eff1f4;
+  --secondary-foreground: #14171c;
+  --muted: #eff1f4;
+  --muted-foreground: #5c6370;
+  --accent: #eff1f4;
+  --accent-foreground: #14171c;
+  --border: #e3e6ea;
+  --input: #e3e6ea;
   --ring: #1e4fd8;
 
   --deal: #0e7a43;
@@ -41,48 +42,48 @@
   --info: #0b68cb;
   --verified: #0b68cb;
 
-  --gradient-from: #e8f2ff;
-  --gradient-to: #f7fafd;
+  --gradient-from: #eef0f3;
+  --gradient-to: #f6f7f9;
 
   --sidebar: #ffffff;
-  --sidebar-foreground: #0f1b2d;
+  --sidebar-foreground: #14171c;
 }
 
 .dark {
-  --background: #0b1220;
-  --foreground: #e6edf7;
-  --card: #111a2e;
-  --card-foreground: #e6edf7;
-  --popover: #111a2e;
-  --popover-foreground: #e6edf7;
+  --background: #0f0f11;
+  --foreground: #ededef;
+  --card: #18181b;
+  --card-foreground: #ededef;
+  --popover: #18181b;
+  --popover-foreground: #ededef;
   --primary: #5b8cff;
-  --primary-foreground: #0b1220;
+  --primary-foreground: #0f0f11;
   --primary-soft: #1a2a4d;
   --primary-soft-foreground: #c9d9ff;
-  --secondary: #172238;
-  --secondary-foreground: #e6edf7;
-  --muted: #172238;
-  --muted-foreground: #93a3bc;
-  --accent: #1a2a4d;
-  --accent-foreground: #c9d9ff;
-  --border: #24324d;
-  --input: #24324d;
+  --secondary: #222226;
+  --secondary-foreground: #ededef;
+  --muted: #222226;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #ededef;
+  --border: #2e2e33;
+  --input: #2e2e33;
   --ring: #5b8cff;
 
   --deal: #3dd68c;
-  --deal-foreground: #0b1220;
+  --deal-foreground: #0f0f11;
   --success: #3dd68c;
   --warning: #f1a10d;
   --destructive: #ff6369;
-  --destructive-foreground: #0b1220;
+  --destructive-foreground: #0f0f11;
   --info: #5eb0ef;
   --verified: #5eb0ef;
 
-  --gradient-from: #14213d;
-  --gradient-to: #0b1220;
+  --gradient-from: #1c1c20;
+  --gradient-to: #0f0f11;
 
-  --sidebar: #0e1628;
-  --sidebar-foreground: #e6edf7;
+  --sidebar: #131315;
+  --sidebar-foreground: #ededef;
 }
 
 @theme inline {
