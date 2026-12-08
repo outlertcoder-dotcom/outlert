@@ -12,3 +12,14 @@ export const rethinkSans = localFont({
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
 });
+
+/**
+ * Inter (variable, 100–900) for body text, labels and numbers: very readable at small sizes, tabular figures for
+ * prices. Rethink Sans stays for headings and the wordmark. Self-hosted, Latin subset. License: INTER-OFL-LICENSE.txt.
+ */
+export const inter = localFont({
+  src: [{ path: "./inter-latin-wght-normal.woff2", weight: "100 900", style: "normal" }],
+  variable: "--font-inter",
+  display: "swap",
+  fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+});

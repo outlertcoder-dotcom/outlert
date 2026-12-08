@@ -34,7 +34,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{f.q ? <>Results for &ldquo;{f.q}&rdquo;</> : "Search deals"}</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-title">{f.q ? <>Results for &ldquo;{f.q}&rdquo;</> : "Search deals"}</h1>
         {query ? <SaveSearchButton params={Object.fromEntries(new URLSearchParams(query))} saved={saved} signedIn={Boolean(viewer)} returnTo={`/search${query}`} /> : null}
       </div>
       <DealListing filters={f} basePath="/search" surface="search" />

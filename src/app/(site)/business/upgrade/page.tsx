@@ -50,7 +50,7 @@ async function UpgradeContent({ searchParams }: { searchParams: PageProps<"/busi
           </Callout>
         )}
         <header>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Your channel</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-title">Your channel</h1>
           <p className="mt-1 text-muted-foreground">One channel per account for now.</p>
         </header>
         <div className="rounded-xl border bg-card p-6 shadow-xs">
@@ -101,7 +101,7 @@ async function UpgradeContent({ searchParams }: { searchParams: PageProps<"/busi
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <section>
-        <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-display">
           Share your deals with people who want them
         </h1>
         <p className="mt-3 text-muted-foreground">

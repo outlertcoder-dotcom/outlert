@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Redesign phase 2 — design system (2026-12-08)
+
+- New identity: teal brand (`#0f766e` / dark `#2dd4bf`), red stays for deals; new mark (an "O" with a red alert dot)
+  in `LogoMark`, app icons regenerated from it (`scripts/brand/icons.mjs`).
+- Type: Inter for text (self-hosted), Rethink Sans for headings; named scale (`text-display`, `text-title`,
+  `text-heading`, `text-subheading`, `text-price`). Page titles and section headings moved onto it.
+- One corner scale (controls `rounded-lg`, panels `rounded-xl`, pills `rounded-full`); buttons semibold with press
+  feedback and a new neutral `secondary` variant; form fields match buttons.
+- One discount label everywhere (`DiscountBadge`, "38% off") on cards, the deal page, share images and the seller's
+  deal list.
+- Sign-in/up brand panel: solid deep teal, no gradient blobs.
+- Fixed "1 deals" / "1 followers" on channel cards. Contrast tests cover links, deal text and grey-on-grey.
+- Reference: `docs/DESIGN_SYSTEM.md`.
+
 ### Deal cards, retail style (2026-12-06)
 
 - Cards follow the familiar store layout: no box, square photo tile with nothing on top, red "27% off" pill with the

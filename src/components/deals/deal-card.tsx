@@ -4,6 +4,7 @@ import { Stars } from "@/components/reviews/stars";
 import { formatDistance, formatPlace } from "@/lib/geo";
 import type { DealCard as Deal } from "@/server/modules/deals/types";
 import { DealImage } from "./deal-image";
+import { DiscountBadge } from "./discount-badge";
 import { Expiry } from "./expiry";
 import { moneyParts, offerParts } from "./offer";
 import { SaveButton } from "./save-button";
@@ -58,9 +59,7 @@ export function DealCard({
         {badge || deal.expiresAt ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] sm:text-sm">
             {badge ? (
-              <span className="rounded-sm bg-deal px-1.5 py-1 leading-none font-semibold text-deal-foreground tabular-nums sm:px-2">
-                {badge}
-              </span>
+              <DiscountBadge>{badge}</DiscountBadge>
             ) : null}
             {deal.expiresAt ? (
               <Expiry expiresAt={deal.expiresAt} serverNow={now} icon={false} className="font-semibold text-deal" />

@@ -117,7 +117,7 @@ test.describe("Phase 6 deals", () => {
     const pub = await page.context().newPage();
     await pub.goto(viewHref);
     await expect(pub.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(pub.getByText("-40%").first()).toBeVisible();
+    await expect(pub.getByText("40% off").first()).toBeVisible();
     await expect(pub.locator('img[src*="deal_image"]').first()).toBeVisible();
     await shot(pub, "p6-public-deal");
 

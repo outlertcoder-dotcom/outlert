@@ -56,7 +56,7 @@ export function SectionHeader({ id, title, subtitle, href, hrefLabel = "See all"
   return (
     <div className="mb-3 flex items-end justify-between gap-4">
       <div className="min-w-0">
-        <h2 id={id} className="text-lg font-semibold tracking-tight sm:text-xl">
+        <h2 id={id} className="text-lg font-bold tracking-tight sm:text-heading">
           {title}
         </h2>
         {subtitle ? <div className="mt-0.5 text-sm text-muted-foreground">{subtitle}</div> : null}

@@ -137,7 +137,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/business/deals
                   </div>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground tabular-nums">{o.price ?? o.label ?? "No price"}</span>
-                    {o.pct ? <span className="tabular-nums">{o.pct}</span> : null}
+                    {o.off ? <span className="tabular-nums">{o.off}</span> : null}
                     <span>{d.category.name}</span>
                     {d.expiresAt ? (
                       <span className="inline-flex items-center gap-1">

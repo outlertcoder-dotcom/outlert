@@ -17,7 +17,7 @@ export async function imageDataUri(key: string | null | undefined, width: number
   }
 }
 
-const BRAND = "#1e4fd8";
+const BRAND = "#0f766e";
 
 /** Share card: optional photo on the left, the essentials on the right, Outlert wordmark. */
 export function shareCard(o: { eyebrow: string; title: string; price?: string | null; was?: string | null; badge?: string | null; meta: string; photo?: string | null; round?: boolean }) {
@@ -36,7 +36,7 @@ export function shareCard(o: { eyebrow: string; title: string; price?: string | 
               <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 8 }}>
                 {o.price ? <div style={{ display: "flex", fontSize: 56, fontWeight: 800, color: "#0f172a" }}>{o.price}</div> : null}
                 {o.was ? <div style={{ display: "flex", fontSize: 34, color: "#8a94a6", textDecoration: "line-through" }}>{o.was}</div> : null}
-                {o.badge ? <div style={{ display: "flex", fontSize: 32, fontWeight: 700, color: "white", background: "#d92d20", borderRadius: 12, padding: "6px 16px" }}>{o.badge}</div> : null}
+                {o.badge ? <div style={{ display: "flex", fontSize: 32, fontWeight: 700, color: "white", background: "#cc0c39", borderRadius: 12, padding: "6px 16px" }}>{o.badge}</div> : null}
               </div>
             ) : null}
           </div>

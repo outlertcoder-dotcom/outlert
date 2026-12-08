@@ -1,5 +1,5 @@
-import { BadgeCheck, Bell, ShieldCheck, Tag } from "lucide-react";
-import { Logo } from "@/components/layout/logo";
+import { BadgeCheck, Bell, ShieldCheck } from "lucide-react";
+import { Logo, LogoMark } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { siteConfig } from "@/config/site";
 
@@ -7,26 +7,17 @@ import { siteConfig } from "@/config/site";
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-primary to-[#163c9e] p-10 text-white lg:flex lg:flex-col dark:to-[#0b1a44]">
-        <div
-          className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-white/10 blur-3xl"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute bottom-0 left-0 size-80 rounded-full bg-white/5 blur-2xl"
-          aria-hidden
-        />
-        <div className="relative flex items-center gap-2 text-lg font-bold">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-white/15">
-            <Tag className="size-4.5" aria-hidden />
-          </span>
-          {siteConfig.name}
+      {/* Brand panel: one solid deep teal (same in both themes), no decoration; the words do the work. */}
+      <aside className="relative hidden bg-[#0b3f3b] p-10 text-white lg:flex lg:flex-col">
+        <div className="flex items-center gap-2">
+          <LogoMark className="[--deal:#ff5c77] [--primary-foreground:#0b3f3b] [--primary:#ffffff]" />
+          <span className="font-display text-[1.3rem] leading-none font-extrabold tracking-tight">{siteConfig.name}</span>
         </div>
         <div className="relative mt-auto max-w-md">
-          <h2 className="text-4xl leading-tight font-bold tracking-tight text-balance">
+          <h2 className="text-display font-bold text-balance">
             Never miss a deal from the places you love.
           </h2>
-          <ul className="mt-8 space-y-4 text-white/90">
+          <ul className="mt-8 space-y-4 text-[15px] text-white/85">
             <li className="flex gap-3">
               <Bell className="mt-0.5 size-5 shrink-0" aria-hidden />
               Follow shops and sellers and get their new deals first.

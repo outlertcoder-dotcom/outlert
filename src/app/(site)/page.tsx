@@ -46,7 +46,7 @@ function Hero() {
   return (
     // Phones: no banner (deals start at the top); the heading stays for screen readers.
     <section className="max-sm:contents sm:relative sm:overflow-hidden sm:rounded-xl sm:border sm:bg-gradient-to-br sm:from-[var(--gradient-from)] sm:to-[var(--gradient-to)] sm:px-8 sm:py-7">
-      <h1 className="sr-only max-w-2xl leading-tight font-bold tracking-tight text-balance sm:not-sr-only sm:block sm:text-3xl">{siteConfig.tagline}.</h1>
+      <h1 className="sr-only max-w-2xl leading-tight font-bold tracking-tight text-balance sm:not-sr-only sm:block sm:text-title">{siteConfig.tagline}.</h1>
       <ul className="mt-3 hidden flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground sm:flex">
         <li className="flex items-center gap-1.5">
           <MapPin className="size-4 text-primary" aria-hidden /> Local deals near you, first

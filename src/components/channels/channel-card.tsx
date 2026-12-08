@@ -67,7 +67,7 @@ export function ChannelCard({
             </span>
           )}
           <span className="shrink-0 tabular-nums">
-            {channel.followerCount.toLocaleString("en-US")} followers · {channel.activeDealCount} deals
+            {channel.followerCount.toLocaleString("en-US")} {channel.followerCount === 1 ? "follower" : "followers"} · {channel.activeDealCount} {channel.activeDealCount === 1 ? "deal" : "deals"}
           </span>
         </div>
       </div>

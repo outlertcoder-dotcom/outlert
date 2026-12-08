@@ -34,6 +34,9 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
   ["deal-foreground", "deal", 4.5],
   ["destructive-foreground", "destructive", 4.5],
   ["primary", "card", 4.5],
+  ["primary", "background", 4.5], // links on the page
+  ["deal", "background", 4.5], // red deadline text on cards
+  ["muted-foreground", "muted", 4.5], // grey text on grey fills (chips, notices)
 ];
 
 describe.each([

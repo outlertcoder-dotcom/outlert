@@ -25,6 +25,23 @@ All timestamps are `timestamptz`, stored UTC, shown in the viewer's IANA time zo
   all work together.
 - Update `docs/` (especially `DEVELOPMENT_PROGRESS.md` and `CHANGELOG.md`) in the same change.
 
+## 2b. UI/UX redesign program (owner brief, 2026-12-08)
+
+Work as senior product designer + principal frontend engineer. Goal: a premium, trustworthy, conversion-focused
+marketplace with its own identity — **not** a generic AI/template look and not default shadcn styling everywhere.
+
+- **Phases, one at a time, owner approval between each:** 1 UI/UX audit + plan → 2 design system (colour, type scale,
+  spacing, radius/shadow, buttons, fields + validation, cards, nav, loading/empty/success/error states) → 3 homepage →
+  4 deal discovery (cards, search, filters, sort, deal page) → 5 buyer journey → 6 seller experience (onboarding,
+  profile, dashboard, add/edit deals, images, listing status) → 7 final polish (responsive, a11y, motion, consistency).
+- **After each phase:** what changed, pages/components affected, issues/limitations, checks run, screenshots.
+- **Visual QA is mandatory:** build, open every changed page in a real browser (Playwright), desktop **and** phone, light
+  and dark, check console errors, iterate until it looks professional. Never claim visual verification you didn't do.
+- **Constraints:** keep the stack and architecture; don't break routes/auth; no schema change without a stated reason;
+  don't remove working features; no fake buttons; reuse components; Lucide icons only; accessible; no needless
+  dependencies; subtle purposeful motion only. Connector, not a shop: no checkout/payments.
+- **Mobile is designed, not shrunk:** own navigation, layouts, cards and forms for phones.
+
 ## 3. Stack (pinned on purpose)
 
 | Layer       | Choice                                                                                   | Notes                                                                                                                                                                                 |
@@ -295,8 +312,8 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
   box: square photo tile (nothing on it), red `% off` pill + deadline, price with small currency prefix
   (`moneyParts`) and `List:` struck price, 2-line title, rating (`DealCard.rating`), place, blue "Shop X deals" link
   (above the stretched title link). Save sits on the card only on the Saved page (`showSave`). `--deal` is the
-  discount colour (red); urgency uses `destructive`. Surfaces, borders and hovers are neutral grey; blue (`primary`,
-  `primary-soft`) is only for actions, links, focus and the selected item — don't tint new surfaces blue.
+  discount colour (red); urgency uses `destructive`. Surfaces, borders and hovers are neutral grey; teal (`primary`,
+  `primary-soft`) is only for actions, links, focus and the selected item — never tint surfaces. Design system: `docs/DESIGN_SYSTEM.md`.
 - **Deal page**: the main action panel has `id="get-deal"`; `StickyDealBar` (below `lg`) shows while it's off-screen.
 - **Links**: never put a link inside a checkbox `<label>`; new-tab links are plain `<a target="_blank" rel="noopener
   noreferrer">`. User text with links renders through `LinkifiedText` (no HTML).

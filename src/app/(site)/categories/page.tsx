@@ -15,7 +15,7 @@ export default function CategoriesPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">All categories</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-title">All categories</h1>
         <p className="mt-1 text-muted-foreground">Pick a category to see its deals and subcategories.</p>
       </header>
       <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>

@@ -25,6 +25,7 @@ import { trustSignals } from "@/server/modules/trust/signals";
 import { AddToCollection } from "@/components/collections/add-to-collection";
 import { DealRail, DealRailSkeleton } from "@/components/deals/deal-grid";
 import { DealImage } from "@/components/deals/deal-image";
+import { DiscountBadge } from "@/components/deals/discount-badge";
 import { Expiry } from "@/components/deals/expiry";
 import { offerParts } from "@/components/deals/offer";
 import { SaveButton } from "@/components/deals/save-button";
@@ -121,7 +122,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
             ) : null}
           </div>
 
-          <h1 className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">{deal.title}</h1>
+          <h1 className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-title">{deal.title}</h1>
           <Suspense fallback={null}>
             <ReviewSummaryLink dealId={deal.id} />
           </Suspense>
@@ -130,13 +131,9 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
           ) : null}
 
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            {o.price ? <span className="text-3xl font-bold tabular-nums">{o.price}</span> : null}
-            {o.was ? <span className="text-lg text-muted-foreground tabular-nums line-through">{o.was}</span> : null}
-            {o.pct ? (
-              <span className="rounded-md bg-deal px-2 py-0.5 text-sm font-bold text-deal-foreground tabular-nums">
-                {o.pct}
-              </span>
-            ) : null}
+            {o.off ? <DiscountBadge size="lg" className="self-center">{o.off}</DiscountBadge> : null}
+            {o.price ? <span className="font-display text-[2rem] leading-none font-bold tabular-nums">{o.price}</span> : null}
+            {o.was ? <span className="text-base text-muted-foreground tabular-nums">List: <s>{o.was}</s></span> : null}
             {!o.price && o.label ? <span className="text-2xl font-bold text-deal">{o.label}</span> : null}
             {o.price && o.label ? <span className="w-full text-sm font-medium text-deal">{o.label}</span> : null}
           </div>

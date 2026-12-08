@@ -95,7 +95,7 @@ export function DateTimePicker({
       aria-labelledby={`${id}-name ${id}-value`}
       aria-describedby={describedBy}
       data-invalid={invalid || undefined}
-      className="flex h-10 w-full items-center gap-2 rounded-md border border-input bg-card px-3 text-left text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 data-[invalid]:border-destructive md:text-sm"
+      className="flex h-10 w-full items-center gap-2 rounded-lg border border-input bg-card px-3 text-left text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 data-[invalid]:border-destructive md:text-sm"
     >
       <span hidden id={`${id}-name`}>
         {label}
@@ -169,7 +169,7 @@ export function DateTimePicker({
                 const [h, m] = e.target.value.split(":").map(Number);
                 if (wall && Number.isFinite(h) && Number.isFinite(m)) emit({ ...wall, hour: h!, minute: m! });
               }}
-              className="h-10 rounded-md border border-input bg-background px-3 text-base outline-none [color-scheme:light] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm dark:[color-scheme:dark]"
+              className="h-10 rounded-lg border border-input bg-background px-3 text-base outline-none [color-scheme:light] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm dark:[color-scheme:dark]"
             />
           </label>
           <div className="ml-auto flex gap-2">

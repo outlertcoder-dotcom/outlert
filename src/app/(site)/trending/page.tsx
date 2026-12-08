@@ -14,7 +14,7 @@ export default function TrendingPage({ searchParams }: PageProps<"/trending">) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Trending deals</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-title">Trending deals</h1>
         <p className="mt-1 text-sm text-muted-foreground">Most viewed, saved and shared in the last few days.</p>
       </div>
       <Suspense fallback={<DealGridSkeleton count={12} />}>

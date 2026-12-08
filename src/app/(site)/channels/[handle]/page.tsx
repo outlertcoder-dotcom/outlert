@@ -78,7 +78,7 @@ export default async function ChannelPage({ params, searchParams }: PageProps<"/
         <div className="flex flex-col gap-4 px-4 pb-5 sm:flex-row sm:items-end sm:px-6">
           <ChannelAvatar name={channel.name} url={channel.avatarUrl} size="xl" ring className="-mt-12 sm:-mt-16" />
           <div className="min-w-0 flex-1">
-            <h1 className="flex items-center gap-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="flex items-center gap-1.5 text-2xl font-bold tracking-tight sm:text-title">
               <span className="truncate">{channel.name}</span>
               {channel.verified ? <BadgeCheck className="size-6 shrink-0 text-verified" aria-label="Verified business" /> : null}
             </h1>

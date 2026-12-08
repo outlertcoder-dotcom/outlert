@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function DealsPage({ searchParams }: PageProps<"/deals">) {
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-title">
         <Suspense fallback="Deals">
           <Heading searchParams={searchParams} />
         </Suspense>
