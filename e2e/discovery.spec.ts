@@ -192,12 +192,16 @@ test.describe("Phase 4 discovery", () => {
 
   test("anonymous save asks to sign in and returns to the deal", async ({ page, context }) => {
     await setLocation(context, AUSTIN);
+    // Cards carry no Save button (it lives on the deal page).
     await page.goto("/deals");
+    await page.getByRole("article").first().getByRole("link").first().click();
+    await page.waitForURL(/\/deals\/[a-z0-9-]+$/);
     await page.waitForLoadState("networkidle");
-    await page.getByRole("article").first().getByRole("button", { name: "Save deal" }).click();
+    const dealPath = new URL(page.url()).pathname;
+    await page.locator("#get-deal").getByRole("button", { name: "Save deal" }).click();
     const prompt = page.getByRole("dialog");
     await expect(prompt.getByText("Save deals for later")).toBeVisible();
-    await expect(prompt.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?next=%2Fdeals");
+    await expect(prompt.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", `/login?next=${encodeURIComponent(dealPath)}`);
   });
 
   test("signed-in: save → saved list, view → history, clear history", async ({ page, context }) => {

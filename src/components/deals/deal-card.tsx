@@ -38,46 +38,44 @@ export function DealCard({
   const place = deal.isOnline ? null : deal.location;
   return (
     <article
-      className="group relative flex h-full flex-col gap-2 rounded-xl focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-4 focus-within:ring-offset-background"
+      className="group relative flex h-full flex-col gap-2 rounded-lg focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-4 focus-within:ring-offset-background"
       data-deal-id={deal.id}
       data-surface={surface}
       data-position={position}
     >
-      <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
+      <div className="relative aspect-square overflow-hidden rounded-lg bg-tile">
         <DealImage
           image={deal.image}
           icon={deal.category.icon}
           title={deal.title}
           sizes="(min-width:1280px) 20vw, (min-width:768px) 30vw, 50vw"
           priority={priority}
-          className="transition duration-300 group-hover:scale-[1.03]"
+          fit="contain"
         />
       </div>
 
-      <div className="flex flex-1 flex-col gap-1">
+      <div className="flex flex-1 flex-col gap-1.5">
         {badge || deal.expiresAt ? (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] sm:text-sm">
             {badge ? (
-              <span className="rounded-md bg-deal px-1.5 py-0.5 font-semibold text-deal-foreground tabular-nums sm:px-2">
+              <span className="rounded-sm bg-deal px-1.5 py-1 leading-none font-semibold text-deal-foreground tabular-nums sm:px-2">
                 {badge}
               </span>
             ) : null}
             {deal.expiresAt ? (
-              <span className="font-medium text-muted-foreground">
-                <Expiry expiresAt={deal.expiresAt} serverNow={now} />
-              </span>
+              <Expiry expiresAt={deal.expiresAt} serverNow={now} icon={false} className="font-semibold text-deal" />
             ) : null}
           </div>
         ) : null}
 
         {price ? (
           <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-            <span className="font-semibold">
-              {price.prefix ? <span className="mr-0.5 align-[0.45em] text-xs">{price.prefix}</span> : null}
-              <span className="text-xl leading-none sm:text-2xl">{price.amount}</span>
+            <span>
+              {price.prefix ? <span className="mr-px align-[0.6em] text-xs font-medium">{price.prefix}</span> : null}
+              <span className="text-[22px] leading-none font-medium sm:text-[26px]">{price.amount}</span>
             </span>
             {o.was ? (
-              <span className="text-xs text-muted-foreground sm:text-sm">
+              <span className="text-[13px] text-muted-foreground sm:text-sm">
                 List: <s>{o.was}</s>
               </span>
             ) : null}
@@ -91,8 +89,8 @@ export function DealCard({
           </p>
         ) : null}
 
-        <h3 className="line-clamp-2 text-sm leading-snug sm:text-[15px]">
-          <Link href={deal.href} className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none" prefetch={false}>
+        <h3 className="line-clamp-2 text-[15px] leading-snug sm:text-base">
+          <Link href={deal.href} className="after:absolute after:inset-0 after:rounded-lg hover:text-primary focus-visible:outline-none" prefetch={false}>
             {deal.title}
           </Link>
         </h3>
@@ -100,12 +98,12 @@ export function DealCard({
         {deal.rating ? (
           <p className="flex items-center gap-1 text-sm">
             <span className="tabular-nums">{deal.rating.average.toFixed(1)}</span>
-            <Stars value={deal.rating.average} className="text-[15px]" label={`${deal.rating.average} out of 5 stars`} />
+            <Stars value={deal.rating.average} className="text-[15px] text-amber-500" label={`${deal.rating.average} out of 5 stars`} />
             <span className="text-primary tabular-nums">({deal.rating.count.toLocaleString("en-US")})</span>
           </p>
         ) : null}
 
-        <div className="mt-auto flex flex-col gap-1 pt-1 text-sm">
+        <div className="mt-auto flex flex-col gap-1 text-[15px] sm:text-base">
           {place ? (
             <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
               <MapPin className="size-3.5 shrink-0" aria-hidden />
@@ -137,7 +135,7 @@ export function DealCard({
 export function DealCardSkeleton() {
   return (
     <div className="flex flex-col gap-2" aria-hidden>
-      <div className="aspect-square animate-pulse rounded-xl bg-muted" />
+      <div className="aspect-square animate-pulse rounded-lg bg-tile" />
       <div className="h-5 w-24 animate-pulse rounded bg-muted" />
       <div className="h-6 w-20 animate-pulse rounded bg-muted" />
       <div className="h-4 w-full animate-pulse rounded bg-muted" />

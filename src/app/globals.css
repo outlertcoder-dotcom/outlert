@@ -13,7 +13,7 @@
 :root {
   --radius: 0.75rem;
 
-  --background: #f6f7f9;
+  --background: #ffffff;
   --foreground: #14171c;
   --card: #ffffff;
   --card-foreground: #14171c;
@@ -23,14 +23,14 @@
   --primary-foreground: #ffffff;
   --primary-soft: #e3eeff;
   --primary-soft-foreground: #163c9e;
-  --secondary: #eff1f4;
+  --secondary: #f2f3f5;
   --secondary-foreground: #14171c;
-  --muted: #eff1f4;
+  --muted: #f2f3f5;
   --muted-foreground: #5c6370;
-  --accent: #eff1f4;
+  --accent: #f2f3f5;
   --accent-foreground: #14171c;
-  --border: #e3e6ea;
-  --input: #e3e6ea;
+  --border: #e5e7eb;
+  --input: #d5d9de;
   --ring: #1e4fd8;
 
   --deal: #cc0c39;
@@ -42,8 +42,11 @@
   --info: #0b68cb;
   --verified: #0b68cb;
 
-  --gradient-from: #eef0f3;
-  --gradient-to: #f6f7f9;
+  --gradient-from: #f2f3f5;
+  --gradient-to: #ffffff;
+
+  /* Photo tiles on cards (retail look: product on a soft grey square). */
+  --tile: #f7f8f8;
 
   --sidebar: #ffffff;
   --sidebar-foreground: #14171c;
@@ -82,6 +85,8 @@
   --gradient-from: #1c1c20;
   --gradient-to: #0f0f11;
 
+  --tile: #1c1c1f;
+
   --sidebar: #131315;
   --sidebar-foreground: #ededef;
 }
@@ -102,6 +107,7 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-tile: var(--tile);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
