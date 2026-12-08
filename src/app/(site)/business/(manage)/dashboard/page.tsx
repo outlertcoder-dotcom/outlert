@@ -278,7 +278,7 @@ function Stat({
   const pct = !absolute && prev ? Math.round((d / prev) * 100) : null;
   const up = d > 0;
   return (
-    <li className="rounded-xl border bg-card p-4 shadow-xs">
+    <li className="rounded-xl border bg-card p-4">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground" title={hint}>
         <Icon className="size-3.5" aria-hidden /> {label}
       </p>

@@ -50,7 +50,7 @@ export function InterestsPicker({ categories, initial }: { categories: Cat[]; in
           "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           on
             ? "border-primary bg-primary text-primary-foreground"
-            : "bg-card text-foreground/80 hover:border-primary/40 hover:bg-primary-soft",
+            : "bg-card text-foreground/80 hover:border-foreground/25 hover:bg-muted",
           strong && "font-medium",
         )}
       >

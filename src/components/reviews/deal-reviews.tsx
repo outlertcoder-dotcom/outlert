@@ -28,7 +28,7 @@ export async function DealReviews({ dealId, path }: { dealId: string; path: stri
 
   return (
     <section id="reviews" aria-labelledby="reviews-heading" className="flex scroll-mt-24 flex-col gap-5">
-      <h2 id="reviews-heading" className="text-lg font-semibold">
+      <h2 id="reviews-heading" className="text-lg font-bold tracking-tight sm:text-heading">
         Reviews{" "}
         {r.count > 0 ? (
           <span className="font-normal text-muted-foreground">({r.count.toLocaleString("en-US")})</span>

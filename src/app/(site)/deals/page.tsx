@@ -12,12 +12,15 @@ export const metadata: Metadata = {
 
 export default function DealsPage({ searchParams }: PageProps<"/deals">) {
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        <Suspense fallback="Deals">
-          <Heading searchParams={searchParams} />
-        </Suspense>
-      </h1>
+    <div className="flex flex-col gap-6">
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-title">
+          <Suspense fallback="Deals">
+            <Heading searchParams={searchParams} />
+          </Suspense>
+        </h1>
+        <p className="mt-1 text-muted-foreground">Current discounts from local shops and online stores. You buy straight from the seller.</p>
+      </header>
       <Suspense fallback={<DealGridSkeleton count={12} />}>
         <Results searchParams={searchParams} />
       </Suspense>

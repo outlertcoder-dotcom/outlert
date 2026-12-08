@@ -41,7 +41,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     title: deal.title,
     price: o.price ?? o.label ?? null,
     was: o.was,
-    badge: o.pct,
+    badge: o.off,
     meta: [where, deal.category.name].filter(Boolean).join(" · "),
     photo: await imageDataUri(key, 540, 630),
   });

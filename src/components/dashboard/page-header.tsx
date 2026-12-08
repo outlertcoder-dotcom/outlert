@@ -12,7 +12,7 @@ export function PageHeader({
   return (
     <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-title">{title}</h1>
         {description && <p className="mt-1 text-muted-foreground">{description}</p>}
       </div>
       {actions}
@@ -32,7 +32,7 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className="rounded-xl border bg-card shadow-xs">
+    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className="rounded-xl border bg-card">
       <div className="border-b px-5 py-4 sm:px-6">
         <h2 id={id ? `${id}-title` : undefined} className="font-semibold">
           {title}

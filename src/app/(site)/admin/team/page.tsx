@@ -34,7 +34,7 @@ async function Team() {
       <PageHeader title="Team" description="Owners can do everything. Admins only have the access you give them. Every change is in the audit log." actions={<AddAdminButton presets={PERMISSION_PRESETS} />} />
       <ul className="flex flex-col gap-3">
         {staff.map((s) => (
-          <li key={s.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs sm:flex-row sm:items-start sm:justify-between">
+          <li key={s.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Link href={`/admin/users/${s.id}`} className="font-medium hover:underline">{s.name}</Link>

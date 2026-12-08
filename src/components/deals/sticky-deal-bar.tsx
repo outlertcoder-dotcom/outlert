@@ -30,7 +30,7 @@ export function StickyDealBar({ price, was, label, action }: { price: string | n
       aria-hidden={!show}
       inert={!show}
       className={cn(
-        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-card/95 px-4 py-2.5 shadow-[0_-4px_16px_-8px_rgb(0_0_0/0.15)] backdrop-blur transition-transform duration-200 supports-[backdrop-filter]:bg-card/85 md:bottom-0 md:pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden",
+        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-card/95 px-4 py-2.5 shadow-[0_-4px_16px_-8px_rgb(0_0_0/0.15)] backdrop-blur transition-transform duration-200 supports-[backdrop-filter]:bg-card/85 md:bottom-0 md:pb-[calc(0.625rem+env(safe-area-inset-bottom))] xl:hidden",
         show ? "translate-y-0" : "pointer-events-none translate-y-[calc(100%+4rem)]",
       )}
     >

@@ -68,7 +68,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
           <CategoryIcon icon={category.icon} className="size-6" />
         </span>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{category.name}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-title">{category.name}</h1>
           {category.parent && <p className="text-sm text-muted-foreground">in {category.parent.name}</p>}
         </div>
       </header>
@@ -88,7 +88,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
                   className={
                     current
                       ? "inline-flex rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground"
-                      : "inline-flex rounded-full border bg-card px-3.5 py-1.5 text-sm text-foreground/80 hover:border-primary/40 hover:bg-primary-soft"
+                      : "inline-flex rounded-full border bg-card px-3.5 py-1.5 text-sm text-foreground/80 hover:border-foreground/25 hover:bg-primary-soft"
                   }
                 >
                   {c.name}

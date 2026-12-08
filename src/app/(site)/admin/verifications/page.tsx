@@ -53,7 +53,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin/verific
       ) : (
         <ul className="flex flex-col gap-4">
           {items.map((r) => (
-            <li key={r.id} className="grid gap-5 rounded-xl border bg-card p-5 shadow-xs lg:grid-cols-2">
+            <li key={r.id} className="grid gap-5 rounded-xl border bg-card p-5 lg:grid-cols-2">
               <div className="flex flex-col gap-3">
                 <div>
                   <h2 className="font-semibold">{r.legalName}</h2>

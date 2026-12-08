@@ -15,7 +15,7 @@ import { setFollowAction } from "@/server/modules/channels/actions";
  * Follow toggle. Optimistic; reports the new follower count to the parent.
  * Visitors get a sign-in prompt. Owners never see it (the page hides it).
  */
-export function FollowButton({ channelId, channelName, initialFollowing, size = "default", className, onCount }: { channelId: string; channelName: string; initialFollowing: boolean; size?: "sm" | "default" | "lg"; className?: string; onCount?: (n: number) => void }) {
+export function FollowButton({ channelId, channelName, initialFollowing, size = "default", className, onCount, quiet = false }: { channelId: string; channelName: string; initialFollowing: boolean; size?: "sm" | "default" | "lg"; className?: string; onCount?: (n: number) => void; /** Lists of many channels: a neutral button, so the page is not a wall of colour. */ quiet?: boolean }) {
   const { data: session, isPending: sessionPending } = useSession();
   const pathname = usePathname();
   const [following, setFollowing] = useState(initialFollowing);
@@ -26,7 +26,7 @@ export function FollowButton({ channelId, channelName, initialFollowing, size = 
     return (
       <Popover>
         <PopoverTrigger asChild>
-          <Button size={size} className={className}>
+          <Button size={size} variant={quiet ? "secondary" : "default"} className={className}>
             <Plus aria-hidden /> Follow
           </Button>
         </PopoverTrigger>
@@ -49,7 +49,7 @@ export function FollowButton({ channelId, channelName, initialFollowing, size = 
   return (
     <Button
       size={size}
-      variant={optimistic ? "outline" : "default"}
+      variant={optimistic ? "outline" : quiet ? "secondary" : "default"}
       aria-pressed={optimistic}
       disabled={sessionPending}
       className={cn("min-w-28", className)}

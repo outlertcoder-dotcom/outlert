@@ -24,7 +24,7 @@ export default function ChannelsPage({ searchParams }: PageProps<"/channels">) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Channels</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-title">Channels</h1>
           <p className="mt-1 text-sm text-muted-foreground">Follow shops and sellers to hear about their new deals first.</p>
         </div>
         <Button asChild variant="soft">

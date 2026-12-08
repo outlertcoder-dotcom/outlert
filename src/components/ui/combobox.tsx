@@ -213,7 +213,7 @@ export function Combobox({
         }
       }}
       className={cn(
-        "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-left text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 data-[invalid]:border-destructive md:text-sm",
+        "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 data-[invalid]:border-destructive md:text-sm",
         className,
       )}
     >
@@ -229,7 +229,7 @@ export function Combobox({
 
   return (
     <PickerPanel open={open} onOpenChange={(o) => setOpenState(o)} trigger={trigger} title={label} onOpen={() => input.current?.focus({ preventScroll: true })}>
-      <div className="flex max-h-[min(26rem,75dvh)] min-h-0 flex-col">
+      <div className="flex max-h-[min(26rem,75dvh,var(--radix-popover-content-available-height,75dvh))] min-h-0 flex-col">
         <div className="relative border-b p-2">
           <Search className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
@@ -268,7 +268,7 @@ export function Combobox({
                 if (o) choose(o);
               } else if (e.key === "Tab") setOpenState(false);
             }}
-            className="h-10 w-full rounded-md border border-input bg-background pr-9 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
+            className="h-10 w-full rounded-lg border border-input bg-background pr-9 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
           />
           {loading ? <LoaderCircle className="absolute top-1/2 right-5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden /> : null}
         </div>

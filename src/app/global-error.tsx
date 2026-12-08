@@ -29,7 +29,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
               padding: "10px 18px",
               borderRadius: 10,
               border: 0,
-              background: "#1e4fd8",
+              background: "#0f766e",
               color: "#fff",
               fontSize: 15,
               cursor: "pointer",

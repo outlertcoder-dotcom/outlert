@@ -9,7 +9,7 @@ export function StatCard({ label, value, previous, format = "number", hint, inve
   const good = delta !== undefined && delta !== null && (invert ? delta < 0 : delta > 0);
   const bad = delta !== undefined && delta !== null && (invert ? delta > 0 : delta < 0);
   return (
-    <li className="flex flex-col gap-1 rounded-xl border bg-card p-4 shadow-xs">
+    <li className="flex flex-col gap-1 rounded-xl border bg-card p-4">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
       <span className="text-2xl font-bold tracking-tight tabular-nums">{fmt(value)}</span>
       {delta !== undefined ? (

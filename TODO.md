@@ -73,6 +73,33 @@ These need the client's accounts or a paid plan. Do them as soon as the client p
       translations) and a language switcher; separate project.
 - [ ] Client decision: show "Online" / "ships from" on cards again? (They asked to remove it in testing_V1.)
 
+## 4b. Speed (review of a 31-point checklist, 2026-12-06)
+
+To do, in this order (one commit each):
+
+- [ ] **Measure first** — Lighthouse on a throttled phone (Slow 4G, 4× CPU) for home, deals, deal page, channel;
+      record the baseline here. Add Vercel Speed Insights for real-user Core Web Vitals (allow its endpoint in CSP).
+- [ ] **Timeouts on outside calls** — only the error webhook has one today. Add timeouts to R2 (S3 client request
+      handler), Resend, Upstash and Google sign-in calls so a slow service can't hang a page or action.
+- [ ] **Search suggestions** — debounced autocomplete under the header search (deal titles, shops, categories) with
+      abort of stale requests, like the city picker already does.
+- [ ] **Query audit** — log queries on the key pages to catch N+1 loops and slow queries; add any missing index to
+      `schema.prisma` (+ migration).
+- [ ] **Remove unused dependencies** — run `knip` / `depcheck`, drop what nothing imports.
+- [ ] **React Compiler** — turn on `reactCompiler` (automatic memoisation, fewer re-renders); check forms and pickers.
+- [ ] Later, with real traffic: OpenTelemetry tracing (`@vercel/otel`) for slow requests.
+
+Already in place (no work needed): skeleton screens (`DealGridSkeleton`, Suspense fallbacks) · WebP image variants ·
+stale picker requests aborted, events deduped · debounced pickers · paginated lists (24 per page) · Vercel CDN for
+static files, Brotli/Gzip automatic · optimistic Save / Follow / Like · lazy images (first row `priority`) · parallel
+queries (`Promise.all`) · declared indexes · server in `iad1` next to Neon `us-east-1` · server rendering with Partial
+Prerendering + `"use cache"` · no third-party scripts · per-page JS split, Leaflet loaded on demand · card queries
+select only needed columns · Neon connection pooler · immutable cache headers on images and static files · Vercel load
+balancing · self-hosted variable font, Latin only.
+
+Not needed here: streaming AI tokens (no AI), virtualised lists (pages hold 24 items), Redis cache for hot data (the
+Next.js data cache already does it), and a queue (listed under Scaling).
+
 ## 5. Scaling (when traffic grows)
 
 - [ ] **Background queue** (Upstash QStash) for follower fan-out, emails and search alerts — retries and large

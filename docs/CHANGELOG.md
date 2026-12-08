@@ -2,6 +2,67 @@
 
 ## [Unreleased]
 
+### Redesign phase 7 — polish (2026-12-09)
+
+- Deal page keeps a single column up to 1280 px (with the side menu, two columns were cramped on laptops); the sticky
+  "Get deal" bar now covers that range too.
+- Checked: axe (WCAG 2.1 AA) finds no violations on home, deals, deal page, search, channels, a channel, categories, a
+  category, trending, contact, sign-in and sign-up, on desktop (light) and phone (dark). No horizontal overflow or
+  page errors at 390, 768, 1024 and 1440 px.
+
+### Redesign phase 6 — seller experience (2026-12-09)
+
+- "Your channel" no longer says publishing opens "in the next release" (it's live); it now offers "View channel" and
+  "Post a deal" straight away.
+- Seller deal list: grey photo tiles like the public cards, row hover.
+- One panel style across the whole site (seller, account, admin, legal): border, 16 px corners, no shadow. Hover
+  borders are neutral grey instead of teal; `Card` uses the panel corners.
+
+### Redesign phase 5 — buyer journey (2026-12-09)
+
+- Channel page header without the box: grey cover band (short when there's no cover photo), avatar over its edge,
+  description as plain text under the name.
+- Channel directory: borderless-feeling cards with a grey cover strip and a neutral "Follow" button (`FollowButton
+  quiet`), so a page of shops is no longer a wall of green buttons.
+- Last gradient panels (account overview, seller setup) replaced with the neutral tile surface.
+
+### Redesign phase 4 — deal discovery (2026-12-09)
+
+- Deal page: photo and details on the left; on desktop the buy panel on the right stays in view while you scroll
+  (title, rating, price block, deadline and place, actions, seller, trust notes). On phones it goes photo → buy panel
+  → details, with a full-width photo. Photos show whole products on the grey tile. Terms and address sit side by side.
+  "Show contact details" is an outline button when "Get directions" is the main action.
+- Grids: five cards per row on wide screens (four on laptops), more space between rows, gentle photo zoom on hover.
+- Deals page gets a one-line description; page spacing is wider on desktop (main and footer padding match).
+
+### Redesign phase 3 — homepage (2026-12-08)
+
+- Search-led hero (tablet and up): headline, one big search field, and live counts of deals and shops read from the
+  database. Phones go straight to the category chips and deals.
+- Category chips (with icons) replace the category grid at the bottom of the page.
+- Slimmer "See deals near you" prompt.
+- Rails no longer repeat each other: each rail skips deals already shown above it. New "Ending soon" rail (deals ending
+  within a week). "Ending soon" and "Just added" only appear when they have at least 4 deals of their own.
+- New shops rail: "Shops near you" (nearest shops with live deals) or "Popular shops".
+- "How Outlert works" (three steps, including "we never take payments") next to a free "Post your deals" invitation
+  for shops.
+- Rails get previous/next arrows on desktop (`RailScroller`), so you don't need a trackpad.
+- Full footer: Discover, Sell, and Help & legal columns, plus the "connector, not a shop" note.
+
+### Redesign phase 2 — design system (2026-12-08)
+
+- New identity: teal brand (`#0f766e` / dark `#2dd4bf`), red stays for deals; new mark (an "O" with a red alert dot)
+  in `LogoMark`, app icons regenerated from it (`scripts/brand/icons.mjs`).
+- Type: Inter for text (self-hosted), Rethink Sans for headings; named scale (`text-display`, `text-title`,
+  `text-heading`, `text-subheading`, `text-price`). Page titles and section headings moved onto it.
+- One corner scale (controls `rounded-lg`, panels `rounded-xl`, pills `rounded-full`); buttons semibold with press
+  feedback and a new neutral `secondary` variant; form fields match buttons.
+- One discount label everywhere (`DiscountBadge`, "38% off") on cards, the deal page, share images and the seller's
+  deal list.
+- Sign-in/up brand panel: solid deep teal, no gradient blobs.
+- Fixed "1 deals" / "1 followers" on channel cards. Contrast tests cover links, deal text and grey-on-grey.
+- Reference: `docs/DESIGN_SYSTEM.md`.
+
 ### Deal cards, retail style (2026-12-06)
 
 - Cards follow the familiar store layout: no box, square photo tile with nothing on top, red "27% off" pill with the

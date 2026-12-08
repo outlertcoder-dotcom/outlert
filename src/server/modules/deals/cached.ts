@@ -29,3 +29,12 @@ export async function getSitemapChannels() {
   const { sitemapChannels } = await import("@/server/modules/channels/public");
   return sitemapChannels();
 }
+
+/** Home hero counts. A few minutes stale is fine; edits and publishes refresh the "deals" tag anyway. */
+export async function getLiveCounts() {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  cacheTag("deals", "channels");
+  const { liveCounts } = await import("./queries");
+  return liveCounts();
+}

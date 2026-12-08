@@ -86,7 +86,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/dashboard"
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section aria-labelledby="recent-heading" className="rounded-xl border bg-card shadow-xs">
+        <section aria-labelledby="recent-heading" className="rounded-xl border bg-card">
           <div className="flex items-center justify-between border-b px-5 py-4">
             <h2 id="recent-heading" className="font-semibold">
               Recent notifications
@@ -119,7 +119,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/dashboard"
         </section>
 
         {!o.channel && (
-          <aside className="flex flex-col rounded-xl border bg-gradient-to-br from-[var(--gradient-from)] to-[var(--gradient-to)] p-6">
+          <aside className="flex flex-col rounded-2xl bg-tile p-6">
             <Sparkles className="size-6 text-primary" aria-hidden />
             <h2 className="mt-3 text-lg font-semibold">Got deals to share?</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -156,7 +156,7 @@ function StatCard({
   return (
     <Link
       href={href}
-      className="group flex flex-col rounded-xl border bg-card p-5 shadow-xs transition hover:border-primary/40 hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="group flex flex-col rounded-xl border bg-card p-5 transition hover:border-foreground/25 hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
     >
       <span className="flex items-center gap-2 text-sm text-muted-foreground">
         <Icon

@@ -19,7 +19,7 @@ export function EmailLayout({ preview, children }: { preview: string; children: 
           }}
         >
           <Section style={{ padding: "24px 32px 0" }}>
-            <Text style={{ fontSize: 20, fontWeight: 700, color: "#1e4fd8", margin: 0 }}>{siteConfig.name}</Text>
+            <Text style={{ fontSize: 20, fontWeight: 700, color: "#0f766e", margin: 0 }}>{siteConfig.name}</Text>
           </Section>
           <Section style={{ padding: "8px 32px 24px" }}>{children}</Section>
           <Hr style={{ borderColor: "#dce6f0", margin: 0 }} />
@@ -40,7 +40,7 @@ export const emailStyles = {
   p: { fontSize: 15, lineHeight: "24px", color: "#0f1b2d", margin: "0 0 16px" },
   muted: { fontSize: 13, lineHeight: "20px", color: "#5b6b82", margin: "16px 0 0" },
   button: {
-    backgroundColor: "#1e4fd8",
+    backgroundColor: "#0f766e",
     color: "#ffffff",
     borderRadius: 10,
     padding: "12px 20px",

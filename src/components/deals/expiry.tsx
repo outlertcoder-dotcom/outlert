@@ -15,7 +15,7 @@ const getNow = () => Math.floor(Date.now() / 60_000) * 60_000;
  * "Ends in 2 days" / "Ends today 9:00 PM" in the VIEWER's time zone (browser).
  * Server render uses the request time; the client corrects it after hydration.
  */
-export function Expiry({ expiresAt, serverNow, className, long = false, compact = false }: { expiresAt: string; serverNow: number; className?: string; long?: boolean; compact?: boolean }) {
+export function Expiry({ expiresAt, serverNow, className, long = false, compact = false, icon = true }: { expiresAt: string; serverNow: number; className?: string; long?: boolean; compact?: boolean; icon?: boolean }) {
   const now = useSyncExternalStore(subscribe, getNow, () => serverNow);
   const end = new Date(expiresAt).getTime();
   const ms = end - now;
@@ -33,7 +33,7 @@ export function Expiry({ expiresAt, serverNow, className, long = false, compact 
   }
   return (
     <span className={cn("inline-flex items-center gap-1", urgent && "font-medium text-destructive", className)} title={formatDateTime(expiresAt)} suppressHydrationWarning>
-      <Clock className="size-3.5 shrink-0" aria-hidden />
+      {icon ? <Clock className="size-3.5 shrink-0" aria-hidden /> : null}
       <span suppressHydrationWarning>{text}</span>
       {long && ms > 0 ? <span className="text-muted-foreground" suppressHydrationWarning>· {formatDateTime(expiresAt)}</span> : null}
     </span>

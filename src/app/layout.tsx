@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import { siteConfig } from "@/config/site";
-import { rethinkSans } from "@/fonts";
+import { inter, rethinkSans } from "@/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: next-themes sets the class before hydration.
-    <html lang="en" className={rethinkSans.variable} suppressHydrationWarning>
+    <html lang="en" className={`${rethinkSans.variable} ${inter.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh">
         <a
           href="#main"

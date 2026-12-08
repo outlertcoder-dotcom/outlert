@@ -155,7 +155,7 @@ export function CreateChannelForm({ categories, defaultCountry }: { categories: 
                     "flex gap-3 rounded-lg border p-4 text-left transition focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                     field.value === o.v
                       ? "border-primary bg-primary-soft/50 ring-1 ring-primary"
-                      : "bg-card hover:border-primary/40",
+                      : "bg-card hover:border-foreground/25",
                   )}
                 >
                   <o.icon className="mt-0.5 size-5 text-primary" aria-hidden />

@@ -51,7 +51,8 @@ CI (GitHub Actions) ──prisma migrate deploy (direct URL)──▶ Neon
 
 ## Design system
 
-Tokens in `src/app/globals.css` (light + dark), Rethink Sans self-hosted (`src/fonts`), components
+Full reference: `docs/DESIGN_SYSTEM.md`. Tokens in `src/app/globals.css` (light + dark; teal brand, red deals),
+Inter (text) + Rethink Sans (headings) self-hosted (`src/fonts`), components
 in `src/components/ui` (shadcn/ui conventions on `radix-ui`). WCAG AA contrast is unit-tested;
 axe runs in E2E for both themes and both viewports.
 

@@ -9,7 +9,7 @@ export function CollectionTiles({ items }: { items: Tile[] }) {
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((c) => (
         <li key={c.id}>
-          <Link href={`/collections/${c.id}`} className="group flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring">
+          <Link href={`/collections/${c.id}`} className="group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring">
             <div className="grid aspect-[2/1] grid-cols-2 grid-rows-2 gap-0.5 bg-muted">
               {c.covers.length === 0 ? (
                 <div className="col-span-2 row-span-2 flex items-center justify-center text-muted-foreground">

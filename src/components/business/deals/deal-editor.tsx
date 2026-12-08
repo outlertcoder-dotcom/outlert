@@ -559,7 +559,7 @@ function focusFirstError(errs: FieldErrors | Record<string, unknown>) {
 
 function Card({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-32 rounded-xl border bg-card shadow-xs">
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-32 rounded-xl border bg-card">
       <header className="border-b px-5 py-4 sm:px-6">
         <h2 id={`${id}-title`} className="font-semibold">
           {title}

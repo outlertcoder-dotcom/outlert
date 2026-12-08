@@ -113,14 +113,14 @@ async function List({ searchParams }: { searchParams: PageProps<"/business/deals
       {r.items.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{q ? `No deals match “${q}”.` : `No deals here.`}</p>
       ) : (
-        <ul className="divide-y rounded-xl border bg-card">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {r.items.map((d) => {
             const o = offerParts({ ...d, offerSummary: d.offerSummary });
             const href = d.status === "PUBLISHED" || d.status === "EXPIRED" ? `/deals/${dealPathSegment(d.slug, d.shortId)}` : null;
             const scheduled = d.status === "PUBLISHED" && d.startsAt !== null && new Date(d.startsAt).getTime() > r.now;
             return (
-              <li key={d.id} className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
-                <div className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted sm:size-16">
+              <li key={d.id} className="flex items-center gap-3 p-3 transition-colors hover:bg-muted/40 sm:gap-4 sm:p-4">
+                <div className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-tile sm:size-16">
                   {d.thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element -- tiny pre-sized WebP thumbnail
                     <img src={d.thumb} alt="" className="size-full object-cover" loading="lazy" />
@@ -137,7 +137,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/business/deals
                   </div>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground tabular-nums">{o.price ?? o.label ?? "No price"}</span>
-                    {o.pct ? <span className="tabular-nums">{o.pct}</span> : null}
+                    {o.off ? <span className="tabular-nums">{o.off}</span> : null}
                     <span>{d.category.name}</span>
                     {d.expiresAt ? (
                       <span className="inline-flex items-center gap-1">
