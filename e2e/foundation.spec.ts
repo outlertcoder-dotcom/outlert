@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 test.describe("Phase 2 foundation", () => {
   test("home renders hero and live categories from the database", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Deals from the shops");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("best deals");
     const grid = page
       .getByRole("region", { name: "Browse by category" })
       .or(page.locator("section[aria-labelledby='browse-heading']"));

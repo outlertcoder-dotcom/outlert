@@ -272,6 +272,15 @@ export async function sectionDeals(sort: Sort, area: NearArea | null, limit = 12
   return rows.map((r) => toCard(r, area?.center));
 }
 
+/** Live public deals and shops that have at least one live deal: real numbers for the home hero. */
+export async function liveCounts(now = new Date()): Promise<{ deals: number; shops: number }> {
+  const [deals, shops] = await Promise.all([
+    db.deal.count({ where: publicDealWhere(now) }),
+    db.channel.count({ where: { status: "ACTIVE", deletedAt: null, activeDealCount: { gt: 0 } } }),
+  ]);
+  return { deals, shops };
+}
+
 export async function recentlyViewed(userId: string, limit = 12, now = new Date()): Promise<DealCard[]> {
   const rows = await db.dealViewHistory.findMany({
     where: { userId, deal: publicDealWhere(now) },

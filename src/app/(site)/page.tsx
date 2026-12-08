@@ -1,27 +1,36 @@
-import { BadgeCheck, Bell, Compass, MapPin, Store } from "lucide-react";
+import { Compass, MapPin } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CategoryIcon } from "@/components/categories/category-icon";
-import { DealRail, DealRailSkeleton, SectionHeader } from "@/components/deals/deal-grid";
+import { DealRail, DealRailSkeleton } from "@/components/deals/deal-grid";
+import { CategoryChips } from "@/components/home/category-chips";
+import { HomeHero } from "@/components/home/hero";
+import { HowItWorks } from "@/components/home/how-it-works";
+import { ShopRail } from "@/components/home/shop-rail";
 import { LocationPicker } from "@/components/location/location-picker";
 import { EmptyState } from "@/components/states/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { siteConfig } from "@/config/site";
 import { getCategoryTree } from "@/server/modules/categories/queries";
+import { followedDeals, listChannels } from "@/server/modules/channels/public";
 import { areaFor, getDiscoveryContext, type DiscoveryContext } from "@/server/modules/deals/context";
-import { followedDeals } from "@/server/modules/channels/public";
 import { markSaved, nearbyDeals, recentlyViewed, sectionDeals } from "@/server/modules/deals/queries";
+import type { DealCard } from "@/server/modules/deals/types";
 import { formatDistance } from "@/lib/geo";
 import { forYou, hasSignals } from "@/server/modules/discovery/recommend";
 
+const RAIL = 12;
+const MIN_RAIL = 4;
+const ENDING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 /**
- * Home. The static hero and category grid prerender; everything that depends on
- * the visitor (location, session) streams in. "Near you" comes first by default.
+ * Home. Search-led hero and category chips prerender (cached categories); everything that depends on the visitor
+ * (location, session) streams in. Rails never repeat a deal another rail above already shows.
  */
 export default function HomePage() {
   return (
     <div className="flex flex-col gap-8 sm:gap-10">
-      <Hero />
+      <Suspense fallback={<TopSkeleton />}>
+        <Top />
+      </Suspense>
       <Suspense
         fallback={
           <>
@@ -32,93 +41,135 @@ export default function HomePage() {
       >
         <PersonalSections />
       </Suspense>
-      <section aria-labelledby="browse-heading">
-        <SectionHeader id="browse-heading" title="Browse by category" href="/categories" hrefLabel="All categories" />
-        <Suspense fallback={<CategoryGridSkeleton />}>
-          <CategoryGrid />
-        </Suspense>
-      </section>
+      <HowItWorks />
     </div>
   );
 }
 
-function Hero() {
+async function Top() {
+  const tree = await getCategoryTree();
+  const categories = tree.map((c) => ({ slug: c.slug, name: c.name, icon: c.icon }));
   return (
-    // Phones: no banner (deals start at the top); the heading stays for screen readers.
-    <section className="max-sm:contents sm:relative sm:overflow-hidden sm:rounded-xl sm:border sm:bg-gradient-to-br sm:from-[var(--gradient-from)] sm:to-[var(--gradient-to)] sm:px-8 sm:py-7">
-      <h1 className="sr-only max-w-2xl leading-tight font-bold tracking-tight text-balance sm:not-sr-only sm:block sm:text-title">{siteConfig.tagline}.</h1>
-      <ul className="mt-3 hidden flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground sm:flex">
-        <li className="flex items-center gap-1.5">
-          <MapPin className="size-4 text-primary" aria-hidden /> Local deals near you, first
-        </li>
-        <li className="flex items-center gap-1.5">
-          <BadgeCheck className="size-4 text-verified" aria-hidden /> Verified businesses
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Store className="size-4 text-primary" aria-hidden /> Buy directly from the seller
-        </li>
-        <li className="hidden items-center gap-1.5 sm:flex">
-          <Bell className="size-4 text-primary" aria-hidden /> Alerts before saved deals end
-        </li>
-      </ul>
-    </section>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <HomeHero />
+      <CategoryChips categories={categories} />
+    </div>
   );
+}
+
+function TopSkeleton() {
+  return (
+    <div className="flex flex-col gap-4 sm:gap-6" role="status" aria-label="Loading">
+      <Skeleton className="hidden h-[300px] rounded-2xl sm:block" />
+      <div className="flex gap-2 overflow-hidden">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-10 w-32 shrink-0 rounded-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Takes the first deals not shown yet. A core rail that would be left too short keeps its original list (a repeat
+ * beats a missing section); the optional rails (Ending soon, Just added) hide instead.
+ */
+function distinct(list: DealCard[], seen: Set<string>): DealCard[] {
+  const fresh = list.filter((d) => !seen.has(d.id));
+  const out = (fresh.length >= MIN_RAIL ? fresh : list).slice(0, RAIL);
+  for (const d of out) seen.add(d.id);
+  return out;
 }
 
 async function PersonalSections() {
   const ctx = await getDiscoveryContext();
   const area = areaFor(ctx);
-  const [trending, discounts, latest, recent, followed] = await Promise.all([
-    sectionDeals("trending", area, 12),
-    sectionDeals("discount", area, 12),
-    sectionDeals("newest", area, 12),
-    ctx.viewerId ? recentlyViewed(ctx.viewerId, 12) : Promise.resolve([]),
-    ctx.viewerId ? followedDeals(ctx.viewerId, 12) : Promise.resolve([]),
+  const [near, trendingAll, endingAll, discountsAll, latestAll, recent, followed, shops] = await Promise.all([
+    ctx.location ? nearbyDeals({ lat: ctx.location.lat, lng: ctx.location.lng, city: ctx.location.city, region: ctx.location.region }, { limit: RAIL }) : Promise.resolve(null),
+    sectionDeals("trending", area, RAIL * 2),
+    sectionDeals("ending", area, RAIL * 2),
+    sectionDeals("discount", area, RAIL * 2),
+    sectionDeals("newest", area, RAIL * 2),
+    ctx.viewerId ? recentlyViewed(ctx.viewerId, RAIL) : Promise.resolve([]),
+    ctx.viewerId ? followedDeals(ctx.viewerId, RAIL) : Promise.resolve([]),
+    homeShops(area),
   ]);
-  if (ctx.viewerId) await markSaved([...trending, ...discounts, ...latest, ...recent], ctx.viewerId);
-  const where = area && ctx.locationLabel ? ` near ${ctx.location?.city}` : "";
 
-  if (trending.length + latest.length === 0 && !ctx.location) {
+  if (trendingAll.length + latestAll.length === 0 && !ctx.location) {
     return <EmptyState icon={Compass} title="No deals yet" description="Deals appear here as soon as sellers publish them." />;
   }
 
+  // Order matters: each rail skips what the rails above it already show.
+  const seen = new Set<string>(near?.items.map((d) => d.id) ?? []);
+  const trending = distinct(trendingAll, seen);
+  const soonest = endingAll.filter((d) => d.expiresAt && new Date(d.expiresAt).getTime() - ctx.now < ENDING_WINDOW_MS);
+  // Optional rail: shown only when it has enough deals no rail above already shows.
+  const freshSoonest = soonest.filter((d) => !seen.has(d.id));
+  const ending = freshSoonest.length >= MIN_RAIL ? distinct(freshSoonest, seen) : [];
+  const discounts = distinct(discountsAll, seen);
+  const freshLatest = latestAll.filter((d) => !seen.has(d.id));
+  const latest = freshLatest.length >= MIN_RAIL ? distinct(freshLatest, seen) : [];
+  if (ctx.viewerId) await markSaved([...(near?.items ?? []), ...trending, ...ending, ...discounts, ...latest, ...recent, ...followed], ctx.viewerId);
+  const where = area && ctx.locationLabel ? ` near ${ctx.location?.city}` : "";
+  const rail = { now: ctx.now, unit: ctx.unit };
+
   return (
     <>
-      <NearYou ctx={ctx} />
+      <NearYou ctx={ctx} near={near} />
       {ctx.viewerId ? (
         <Suspense fallback={<DealRailSkeleton title="deals picked for you" />}>
           <ForYouRail ctx={ctx} />
         </Suspense>
       ) : null}
-      {followed.length > 0 ? <DealRail id="following" title="From channels you follow" href="/dashboard/following" hrefLabel="Following" deals={followed} now={ctx.now} unit={ctx.unit} surface="home.following" /> : null}
-      {trending.length > 0 ? <DealRail id="trending" title={`Trending${where}`} subtitle="Most viewed and saved in the last few days" href="/trending" deals={trending} now={ctx.now} unit={ctx.unit} surface="home.trending" /> : null}
-      {discounts.length > 0 ? <DealRail id="discounts" title="Biggest discounts" href="/deals?sort=discount" deals={discounts} now={ctx.now} unit={ctx.unit} surface="home.discount" /> : null}
-      {latest.length > 0 ? <DealRail id="latest" title="Just added" href="/deals?sort=newest" deals={latest} now={ctx.now} unit={ctx.unit} surface="home.latest" /> : null}
-      {recent.length > 0 ? <DealRail id="recent" title="Recently viewed" href="/dashboard/history" hrefLabel="History" deals={recent} now={ctx.now} unit={ctx.unit} surface="home.recent" /> : null}
+      {followed.length > 0 ? <DealRail id="following" title="From channels you follow" href="/dashboard/following" hrefLabel="Following" deals={followed} surface="home.following" {...rail} /> : null}
+      {trending.length > 0 ? <DealRail id="trending" title={`Trending${where}`} subtitle="Most viewed and saved in the last few days" href="/trending" deals={trending} surface="home.trending" {...rail} /> : null}
+      {ending.length > 0 ? <DealRail id="ending" title="Ending soon" subtitle="Last chance: these end within a week" href="/deals?sort=ending" deals={ending} surface="home.ending" {...rail} /> : null}
+      <ShopRail
+        id="shops"
+        title={shops.near ? "Shops near you" : "Popular shops"}
+        subtitle={shops.near ? "Follow a shop to hear about its next deal" : "The most followed shops with live deals"}
+        shops={shops.items}
+        unit={ctx.unit}
+      />
+      {discounts.length > 0 ? <DealRail id="discounts" title="Biggest discounts" href="/deals?sort=discount" deals={discounts} surface="home.discount" {...rail} /> : null}
+      {latest.length > 0 ? <DealRail id="latest" title="Just added" href="/deals?sort=newest" deals={latest} surface="home.latest" {...rail} /> : null}
+      {recent.length > 0 ? <DealRail id="recent" title="Recently viewed" href="/dashboard/history" hrefLabel="History" deals={recent} surface="home.recent" {...rail} /> : null}
     </>
   );
 }
 
+/** Shops with live deals, nearest first when we know where the visitor is (popular otherwise, or when few are near). */
+async function homeShops(area: ReturnType<typeof areaFor>) {
+  const live = (items: Awaited<ReturnType<typeof listChannels>>["items"]) => items.filter((s) => s.activeDealCount > 0).slice(0, RAIL);
+  if (area) {
+    const near = live((await listChannels({ sort: "near" }, { area, pageSize: RAIL * 2 })).items);
+    if (near.length >= MIN_RAIL) return { near: true, items: near };
+  }
+  const popular = live((await listChannels({ sort: "popular" }, { area, pageSize: RAIL * 2 })).items);
+  return { near: false, items: popular.length >= 3 ? popular : [] };
+}
+
 async function ForYouRail({ ctx }: { ctx: DiscoveryContext }) {
   if (!ctx.viewerId || !(await hasSignals(ctx.viewerId))) return null;
-  const items = await forYou(ctx.viewerId, areaFor(ctx), { limit: 12 });
-  if (items.length < 4) return null;
+  const items = await forYou(ctx.viewerId, areaFor(ctx), { limit: RAIL });
+  if (items.length < MIN_RAIL) return null;
   await markSaved(items, ctx.viewerId);
   return <DealRail id="for-you" title="Picked for you" subtitle="Based on channels you follow and what you like" href="/for-you" deals={items} now={ctx.now} unit={ctx.unit} surface="home.for_you" />;
 }
 
-async function NearYou({ ctx }: { ctx: DiscoveryContext }) {
+function NearYou({ ctx, near }: { ctx: DiscoveryContext; near: Awaited<ReturnType<typeof nearbyDeals>> | null }) {
   const pickerState = { label: ctx.locationLabel, source: ctx.location?.source ?? null, everywhere: ctx.everywhere, countryCode: ctx.location?.countryCode ?? null };
 
-  if (!ctx.location) {
+  if (!ctx.location || !near) {
     return (
-      <section aria-labelledby="near-heading" className="flex flex-col items-start gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      <section aria-labelledby="near-heading" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-tile px-4 py-3 text-sm">
+        <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
+        <div className="min-w-0 flex-1">
           <h2 id="near-heading" className="font-semibold">
             {ctx.everywhere ? "You're browsing deals from everywhere" : "See deals near you"}
           </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {ctx.everywhere ? "Pick a city to put local shops, restaurants and services first." : "Choose your city or ZIP code and we'll put local shops, restaurants and services first."}
+          <p className="text-muted-foreground">
+            {ctx.everywhere ? "Pick a city to put local shops, restaurants and services first." : "Choose your city or ZIP code and we'll put local shops first."}
           </p>
         </div>
         <LocationPicker state={pickerState} />
@@ -126,12 +177,10 @@ async function NearYou({ ctx }: { ctx: DiscoveryContext }) {
     );
   }
 
-  const { items, radiusMiles } = await nearbyDeals({ lat: ctx.location.lat, lng: ctx.location.lng, city: ctx.location.city, region: ctx.location.region }, { limit: 12 });
-  if (ctx.viewerId) await markSaved(items, ctx.viewerId);
-  const radius = formatDistance(radiusMiles, ctx.unit).replace(".0", "");
-  if (items.length === 0) {
+  const radius = formatDistance(near.radiusMiles, ctx.unit).replace(".0", "");
+  if (near.items.length === 0) {
     return (
-      <section aria-labelledby="near-heading" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm">
+      <section aria-labelledby="near-heading" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-tile px-4 py-3 text-sm">
         <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <p className="min-w-0 flex-1">
           <span id="near-heading" className="font-medium">No local deals near {ctx.location.city} yet.</span>{" "}
@@ -154,42 +203,10 @@ async function NearYou({ ctx }: { ctx: DiscoveryContext }) {
         </span>
       }
       action={<span className="hidden sm:block"><LocationPicker state={pickerState} compact /></span>}
-      deals={items}
+      deals={near.items}
       now={ctx.now}
       unit={ctx.unit}
       surface="home.near"
     />
-  );
-}
-
-async function CategoryGrid() {
-  const tree = await getCategoryTree();
-  if (tree.length === 0) return <EmptyState title="No categories yet" description="Run the database seed to create the category tree." />;
-  return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      {tree.map((c) => (
-        <li key={c.id}>
-          <Link
-            href={`/categories/${c.slug}`}
-            className="group flex h-full items-center gap-3 rounded-lg border bg-card p-3.5 shadow-xs transition hover:border-primary/40 hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
-              <CategoryIcon icon={c.icon} className="size-5" />
-            </span>
-            <span className="min-w-0 leading-tight font-medium">{c.name}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function CategoryGridSkeleton() {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" role="status" aria-label="Loading categories">
-      {Array.from({ length: 10 }, (_, i) => (
-        <Skeleton key={i} className="h-[68px] rounded-lg" />
-      ))}
-    </div>
   );
 }

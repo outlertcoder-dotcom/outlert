@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Redesign phase 3 — homepage (2026-12-08)
+
+- Search-led hero (tablet and up): headline, one big search field, and live counts of deals and shops read from the
+  database. Phones go straight to the category chips and deals.
+- Category chips (with icons) replace the category grid at the bottom of the page.
+- Slimmer "See deals near you" prompt.
+- Rails no longer repeat each other: each rail skips deals already shown above it. New "Ending soon" rail (deals ending
+  within a week). "Ending soon" and "Just added" only appear when they have at least 4 deals of their own.
+- New shops rail: "Shops near you" (nearest shops with live deals) or "Popular shops".
+- "How Outlert works" (three steps, including "we never take payments") next to a free "Post your deals" invitation
+  for shops.
+- Rails get previous/next arrows on desktop (`RailScroller`), so you don't need a trackpad.
+- Full footer: Discover, Sell, and Help & legal columns, plus the "connector, not a shop" note.
+
 ### Redesign phase 2 — design system (2026-12-08)
 
 - New identity: teal brand (`#0f766e` / dark `#2dd4bf`), red stays for deals; new mark (an "O" with a red alert dot)

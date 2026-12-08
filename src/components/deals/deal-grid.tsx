@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { DealCard as Deal } from "@/server/modules/deals/types";
 import { DealCard, DealCardSkeleton } from "./deal-card";
 import { ImpressionTracker } from "./impression-tracker";
+import { RailScroller } from "./rail-scroller";
 
 // One card size everywhere: grids and home rails show the same number of cards per row.
 // Cards have no box, so rows need more air than columns.
@@ -34,19 +35,19 @@ export function DealGridSkeleton({ count = 8 }: { count?: number }) {
   );
 }
 
-/** Horizontal, snap-scrolling row for home sections. Native scroll: works with touch, trackpad and keyboard. */
+/** Horizontal, snap-scrolling row for home sections. Native scroll (touch, trackpad, keyboard) plus arrows on desktop. */
 export function DealRail({ id, title, subtitle, href, hrefLabel = "See all", deals, now, unit, surface, action }: { id: string; title: string; subtitle?: ReactNode; href?: string; hrefLabel?: string; deals: Deal[]; now: number; unit?: "mi" | "km"; surface: string; action?: ReactNode }) {
   return (
     <section aria-labelledby={id}>
       <SectionHeader id={id} title={title} subtitle={subtitle} href={href} hrefLabel={hrefLabel} action={action} />
       <ImpressionTracker>
-        <ul className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin] sm:-mx-4 sm:scroll-px-4 sm:gap-4 sm:px-4" aria-label={title}>
+        <RailScroller label={title} className="scrollbar-none -mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 sm:-mx-4 sm:scroll-px-4 sm:gap-4 sm:px-4">
           {deals.map((d, i) => (
             <li key={d.id} className={`${RAIL_ITEM} snap-start`}>
               <DealCard deal={d} now={now} unit={unit} surface={surface} position={i} />
             </li>
           ))}
-        </ul>
+        </RailScroller>
       </ImpressionTracker>
     </section>
   );

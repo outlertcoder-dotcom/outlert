@@ -314,6 +314,11 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
   (above the stretched title link). Save sits on the card only on the Saved page (`showSave`). `--deal` is the
   discount colour (red); urgency uses `destructive`. Surfaces, borders and hovers are neutral grey; teal (`primary`,
   `primary-soft`) is only for actions, links, focus and the selected item — never tint surfaces. Design system: `docs/DESIGN_SYSTEM.md`.
+- **Home** (`src/app/(site)/page.tsx`, parts in `src/components/home/`): hero → category chips → near-you →
+  rails. Rails are deduplicated top-down (`distinct()`); core rails (Trending, Biggest discounts) fall back to their full
+  list when too short, optional ones (Ending soon, Just added) hide. Hero counts come from `getLiveCounts()` — never
+  invent numbers. Horizontal rails use `RailScroller` (arrows on fine pointers only). e2e relies on the near headings,
+  "Biggest discounts", "Trending near …" and the `browse-heading` region.
 - **Deal page**: the main action panel has `id="get-deal"`; `StickyDealBar` (below `lg`) shows while it's off-screen.
 - **Links**: never put a link inside a checkbox `<label>`; new-tab links are plain `<a target="_blank" rel="noopener
   noreferrer">`. User text with links renders through `LinkifiedText` (no HTML).
