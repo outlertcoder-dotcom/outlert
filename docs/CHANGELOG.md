@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Redesign phase 4 — deal discovery (2026-12-09)
+
+- Deal page: photo and details on the left; on desktop the buy panel on the right stays in view while you scroll
+  (title, rating, price block, deadline and place, actions, seller, trust notes). On phones it goes photo → buy panel
+  → details, with a full-width photo. Photos show whole products on the grey tile. Terms and address sit side by side.
+  "Show contact details" is an outline button when "Get directions" is the main action.
+- Grids: five cards per row on wide screens (four on laptops), more space between rows, gentle photo zoom on hover.
+- Deals page gets a one-line description; page spacing is wider on desktop (main and footer padding match).
+
 ### Redesign phase 3 — homepage (2026-12-08)
 
 - Search-led hero (tablet and up): headline, one big search field, and live counts of deals and shops read from the

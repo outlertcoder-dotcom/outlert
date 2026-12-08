@@ -52,6 +52,7 @@ export function DealCard({
           sizes="(min-width:1280px) 20vw, (min-width:768px) 30vw, 50vw"
           priority={priority}
           fit="contain"
+          className="transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.04]"
         />
       </div>
 
@@ -88,7 +89,7 @@ export function DealCard({
           </p>
         ) : null}
 
-        <h3 className="line-clamp-2 text-[15px] leading-snug sm:text-base">
+        <h3 className="line-clamp-2 text-[15px] leading-snug text-foreground/90 sm:text-base">
           <Link href={deal.href} className="after:absolute after:inset-0 after:rounded-lg hover:text-primary focus-visible:outline-none" prefetch={false}>
             {deal.title}
           </Link>
@@ -102,7 +103,7 @@ export function DealCard({
           </p>
         ) : null}
 
-        <div className="mt-auto flex flex-col gap-1 text-[15px] sm:text-base">
+        <div className="mt-auto flex flex-col gap-1 text-sm sm:text-[15px]">
           {place ? (
             <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
               <MapPin className="size-3.5 shrink-0" aria-hidden />

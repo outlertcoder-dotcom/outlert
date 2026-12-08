@@ -68,13 +68,14 @@ export function ShareButton({ dealId, title, url }: { dealId?: string; title: st
 }
 
 /** Contact details load on click (not in page HTML) so scrapers can't harvest them. */
-export function ContactSeller({ dealId, handle, title, size = "lg" }: { dealId?: string; handle?: string; title: string; size?: "lg" | "default" }) {
+export function ContactSeller({ dealId, handle, title, size = "lg", variant = "default" }: { dealId?: string; handle?: string; title: string; size?: "lg" | "default"; variant?: "default" | "outline" }) {
   const [info, setInfo] = useState<ContactInfo | null>(null);
   const [pending, start] = useTransition();
   if (!info) {
     return (
       <Button
         size={size}
+        variant={variant}
         className="w-full"
         disabled={pending}
         onClick={() =>

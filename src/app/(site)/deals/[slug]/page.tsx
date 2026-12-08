@@ -2,7 +2,9 @@ import {
   AlertTriangle,
   BadgeCheck,
   ChevronRight,
+  Clock,
   ExternalLink,
+  Globe,
   Info,
   MapPin,
   Navigation,
@@ -83,132 +85,158 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
   const o = offerParts(deal);
   const sticky = stickyAction(deal);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10 sm:gap-12">
       <JsonLd deal={deal} />
-      <Breadcrumbs deal={deal} />
 
-      {deal.expired ? (
-        <div role="status" className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
-          <div>
-            <p className="font-semibold">This deal has ended</p>
-            <p className="text-sm text-muted-foreground">
-              It&apos;s kept here so links keep working. Similar deals are below.
-            </p>
+      <div className="flex flex-col gap-4">
+        <Breadcrumbs deal={deal} />
+        {deal.expired ? (
+          <div role="status" className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+            <div>
+              <p className="font-semibold">This deal has ended</p>
+              <p className="text-sm text-muted-foreground">It&apos;s kept here so links keep working. Similar deals are below.</p>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10">
-        <Gallery deal={deal} />
-
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-center gap-2">
-            {deal.isOnline ? null : deal.redemptionMethod === "IN_STORE" ? (
-              <Badge variant="muted">
-                <Store aria-hidden /> In store
-              </Badge>
-            ) : (
-              <Badge variant="muted">Contact seller</Badge>
-            )}
-            {deal.availability === "LIMITED" ? <Badge variant="warning">Limited stock</Badge> : null}
-            {deal.availability === "SOLD_OUT" ? <Badge variant="destructive">Sold out</Badge> : null}
-            {deal.redemptionMethod === "AFFILIATE_LINK" ? (
-              <Badge variant="outline">
-                <Link href="/affiliate-disclosure" className="hover:underline">
-                  Affiliate link
-                </Link>
-              </Badge>
-            ) : null}
+        {/* Phones: photo → buy box → details. Desktop: photo + details on the left, buy box sticky on the right. */}
+        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(340px,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-14">
+          <div className="lg:col-start-1 lg:row-start-1">
+            <Gallery deal={deal} />
           </div>
 
-          <h1 className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-title">{deal.title}</h1>
-          <Suspense fallback={null}>
-            <ReviewSummaryLink dealId={deal.id} />
-          </Suspense>
-          {deal.itemName && deal.itemName !== deal.title ? (
-            <p className="-mt-3 text-muted-foreground">{deal.itemName}</p>
-          ) : null}
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="flex flex-col gap-5 lg:sticky lg:top-20">
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                  {deal.isOnline ? null : deal.redemptionMethod === "IN_STORE" ? (
+                    <Badge variant="muted">
+                      <Store aria-hidden /> In store
+                    </Badge>
+                  ) : (
+                    <Badge variant="muted">Contact seller</Badge>
+                  )}
+                  {deal.availability === "LIMITED" ? <Badge variant="warning">Limited stock</Badge> : null}
+                  {deal.availability === "SOLD_OUT" ? <Badge variant="destructive">Sold out</Badge> : null}
+                  {deal.redemptionMethod === "AFFILIATE_LINK" ? (
+                    <Badge variant="outline">
+                      <Link href="/affiliate-disclosure" className="hover:underline">
+                        Affiliate link
+                      </Link>
+                    </Badge>
+                  ) : null}
+                </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            {o.off ? <DiscountBadge size="lg" className="self-center">{o.off}</DiscountBadge> : null}
-            {o.price ? <span className="font-display text-[2rem] leading-none font-bold tabular-nums">{o.price}</span> : null}
-            {o.was ? <span className="text-base text-muted-foreground tabular-nums">List: <s>{o.was}</s></span> : null}
-            {!o.price && o.label ? <span className="text-2xl font-bold text-deal">{o.label}</span> : null}
-            {o.price && o.label ? <span className="w-full text-sm font-medium text-deal">{o.label}</span> : null}
-          </div>
-          <p className="-mt-3 text-xs text-muted-foreground">Price provided by seller.</p>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            {deal.expiresAt ? (
-              <Expiry expiresAt={deal.expiresAt} serverNow={deal.renderedAt} long />
-            ) : (
-              <span>No end date</span>
-            )}
-            {deal.location ? (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5" aria-hidden />{" "}
-                {formatPlace(deal.location)}
+                <h1 className="text-[1.6rem] leading-tight font-bold tracking-tight text-balance sm:text-title">{deal.title}</h1>
+                {deal.itemName && deal.itemName !== deal.title ? <p className="-mt-1 text-muted-foreground">{deal.itemName}</p> : null}
                 <Suspense fallback={null}>
-                  <DistanceFromViewer coords={deal.coords} />
+                  <ReviewSummaryLink dealId={deal.id} />
                 </Suspense>
-              </span>
-            ) : null}
+              </div>
+
+              <div className="flex flex-col gap-2 border-y py-5">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  {o.off ? <DiscountBadge size="lg">{o.off}</DiscountBadge> : null}
+                  {o.price ? <span className="font-display text-[2.25rem] leading-none font-bold tracking-tight tabular-nums">{o.price}</span> : null}
+                  {!o.price && o.label ? <span className="font-display text-2xl font-bold text-deal">{o.label}</span> : null}
+                </div>
+                {o.was ? (
+                  <p className="text-sm text-muted-foreground tabular-nums">
+                    List price: <s>{o.was}</s>
+                  </p>
+                ) : null}
+                {o.price && o.label ? <p className="text-sm font-medium text-deal">{o.label}</p> : null}
+                <p className="text-xs text-muted-foreground">Price set by the seller.</p>
+              </div>
+
+              <dl className="grid gap-2.5 text-sm">
+                <div className="flex items-start gap-2.5">
+                  <dt className="sr-only">Ends</dt>
+                  <Clock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <dd>{deal.expiresAt ? <Expiry expiresAt={deal.expiresAt} serverNow={deal.renderedAt} long icon={false} /> : <span className="text-muted-foreground">No end date</span>}</dd>
+                </div>
+                {deal.location ? (
+                  <div className="flex items-start gap-2.5">
+                    <dt className="sr-only">Where</dt>
+                    <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <dd>
+                      {formatPlace(deal.location)}
+                      <Suspense fallback={null}>
+                        <DistanceFromViewer coords={deal.coords} />
+                      </Suspense>
+                    </dd>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2.5">
+                    <dt className="sr-only">Where</dt>
+                    <Globe className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <dd>Online deal</dd>
+                  </div>
+                )}
+              </dl>
+
+              <CtaPanel deal={deal} />
+              <ChannelCard deal={deal} />
+
+              <aside className="flex flex-col gap-3 rounded-2xl bg-tile p-5 text-sm text-muted-foreground">
+                <Suspense fallback={null}>
+                  <SellerTrust channelId={deal.channelId} name={deal.channel.name} />
+                </Suspense>
+                <p className="flex items-start gap-2 border-t pt-3">
+                  <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  <span>
+                    {siteConfig.name} doesn&apos;t sell anything or take payments. You buy directly from{" "}
+                    <strong className="text-foreground">{deal.channel.name}</strong>, so check the price and terms with them before you pay.
+                    Never pay by gift card or wire transfer to someone you haven&apos;t met.
+                  </span>
+                </p>
+              </aside>
+            </div>
           </div>
 
-          <CtaPanel deal={deal} />
-          <ChannelCard deal={deal} />
+          <div className="flex min-w-0 flex-col gap-10 lg:col-start-1 lg:row-start-2">
+            <section aria-labelledby="about-heading" className="flex flex-col gap-4">
+              <h2 id="about-heading" className="text-lg font-bold tracking-tight sm:text-heading">
+                About this deal
+              </h2>
+              <div className="max-w-prose text-[15px] leading-7 whitespace-pre-line text-foreground/90">{deal.description}</div>
+              {deal.terms || (deal.address && (deal.address.line1 || deal.address.postalCode)) ? (
+                <dl className="mt-2 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2">
+                  {deal.terms ? (
+                    <div className="bg-background p-4">
+                      <dt className="text-sm font-semibold">Terms</dt>
+                      <dd className="mt-1 text-sm whitespace-pre-line text-muted-foreground">{deal.terms}</dd>
+                    </div>
+                  ) : null}
+                  {deal.address && (deal.address.line1 || deal.address.postalCode) ? (
+                    <div className="bg-background p-4">
+                      <dt className="text-sm font-semibold">Where</dt>
+                      <dd>
+                        <address className="mt-1 text-sm text-muted-foreground not-italic">
+                          {deal.address.line1 ? (
+                            <>
+                              {deal.address.line1}
+                              <br />
+                            </>
+                          ) : null}
+                          {[tidyPlaceName(deal.address.city), deal.address.region, deal.address.postalCode].filter(Boolean).join(", ")}
+                          <br />
+                          {countryName(deal.address.countryCode)}
+                        </address>
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
+              ) : null}
+            </section>
+
+            <Suspense fallback={<DealReviewsSkeleton />}>
+              <DealReviews dealId={deal.id} path={`/deals/${dealPathSegment(deal.slug, deal.shortId)}`} />
+            </Suspense>
+          </div>
         </div>
       </div>
-
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10">
-        <section aria-labelledby="about-heading" className="flex flex-col gap-4">
-          <h2 id="about-heading" className="text-lg font-semibold">
-            About this deal
-          </h2>
-          <div className="text-[15px] leading-relaxed whitespace-pre-line text-foreground/90">{deal.description}</div>
-          {deal.terms ? (
-            <div className="rounded-lg border bg-muted/40 p-4">
-              <h3 className="text-sm font-semibold">Terms</h3>
-              <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">{deal.terms}</p>
-            </div>
-          ) : null}
-          {deal.address && (deal.address.line1 || deal.address.postalCode) ? (
-            <div className="rounded-lg border p-4">
-              <h3 className="text-sm font-semibold">Where</h3>
-              <address className="mt-1 text-sm text-muted-foreground not-italic">
-                {deal.address.line1 ? (
-                  <>
-                    {deal.address.line1}
-                    <br />
-                  </>
-                ) : null}
-                {[tidyPlaceName(deal.address.city), deal.address.region, deal.address.postalCode].filter(Boolean).join(", ")}
-                <br />
-                {countryName(deal.address.countryCode)}
-              </address>
-            </div>
-          ) : null}
-        </section>
-        <aside className="flex flex-col gap-3 self-start rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
-          <Suspense fallback={null}>
-            <SellerTrust channelId={deal.channelId} name={deal.channel.name} />
-          </Suspense>
-          <p className="flex items-start gap-2 border-t pt-3">
-            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            <span>
-              {siteConfig.name} doesn&apos;t sell anything or take payments. You buy directly from{" "}
-              <strong className="text-foreground">{deal.channel.name}</strong>, so check the price and terms with them
-              before you pay.
-            </span>
-          </p>
-          <p className="pl-6">Never pay by gift card or wire transfer to someone you haven&apos;t met.</p>
-        </aside>
-      </div>
-
-      <Suspense fallback={<DealReviewsSkeleton />}>
-        <DealReviews dealId={deal.id} path={`/deals/${dealPathSegment(deal.slug, deal.shortId)}`} />
-      </Suspense>
 
       <Suspense fallback={<DealRailSkeleton title="similar deals" />}>
         <Related deal={deal} />
@@ -275,20 +303,21 @@ function Gallery({ deal }: { deal: Deal }) {
   const [first, ...rest] = deal.images;
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl border bg-muted">
+      <div className="relative -mx-4 aspect-square overflow-hidden bg-tile sm:mx-0 sm:aspect-[5/4] sm:rounded-2xl">
         <DealImage
           image={first ?? null}
           icon={deal.category.icon}
           title={deal.title}
           sizes="(min-width:1024px) 55vw, 100vw"
+          fit="contain"
           priority
         />
       </div>
       {rest.length > 0 ? (
         <ul className="grid grid-cols-5 gap-2" aria-label="More photos">
           {rest.slice(0, 5).map((img) => (
-            <li key={img.url} className="relative aspect-square overflow-hidden rounded-lg border bg-muted">
-              <DealImage image={img} icon={null} title={img.alt} sizes="12vw" />
+            <li key={img.url} className="relative aspect-square overflow-hidden rounded-lg bg-tile">
+              <DealImage image={img} icon={null} title={img.alt} sizes="12vw" fit="contain" />
             </li>
           ))}
         </ul>
@@ -301,7 +330,7 @@ function CtaPanel({ deal }: { deal: Deal }) {
   const url = `/deals/${dealPathSegment(deal.slug, deal.shortId)}`;
   const disabled = deal.expired || deal.availability === "SOLD_OUT";
   return (
-    <div id="get-deal" className="flex scroll-mt-24 flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs">
+    <div id="get-deal" className="flex scroll-mt-24 flex-col gap-3">
       {deal.couponCode && !disabled ? (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">Use this code at checkout</span>
@@ -349,7 +378,7 @@ function CtaPanel({ deal }: { deal: Deal }) {
             </Button>
           ) : null}
           <p className="text-xs text-muted-foreground">Show this page at the counter to get the deal.</p>
-          {deal.hasContact ? <ContactSeller dealId={deal.id} title={deal.title} /> : null}
+          {deal.hasContact ? <ContactSeller dealId={deal.id} title={deal.title} variant={deal.address ? "outline" : "default"} /> : null}
         </>
       ) : (
         <p className="text-sm text-muted-foreground">Contact the seller through their channel to get this deal.</p>
@@ -366,7 +395,7 @@ function CtaPanel({ deal }: { deal: Deal }) {
           <CollectionSlot dealId={deal.id} path={url.startsWith("http") ? new URL(url).pathname : url} />
         </Suspense>
       </div>
-      <div className="-mb-2 flex justify-center">
+      <div className="flex justify-center">
         <Suspense fallback={null}>
           <ReportSlot dealId={deal.id} path={url.startsWith("http") ? new URL(url).pathname : url} />
         </Suspense>
@@ -423,7 +452,7 @@ function ChannelCard({ deal }: { deal: Deal }) {
   return (
     <section
       aria-label="Seller"
-      className="relative flex items-center gap-3 rounded-xl border p-3.5 transition hover:bg-accent/40"
+      className="relative flex items-center gap-3 rounded-2xl border p-4 transition hover:border-foreground/25"
     >
       <span
         className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-sm font-semibold text-primary-soft-foreground"

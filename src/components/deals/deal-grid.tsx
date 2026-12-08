@@ -8,8 +8,8 @@ import { RailScroller } from "./rail-scroller";
 
 // One card size everywhere: grids and home rails show the same number of cards per row.
 // Cards have no box, so rows need more air than columns.
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 xl:grid-cols-4 2xl:grid-cols-5";
-const RAIL_ITEM = "w-[46%] shrink-0 sm:w-[31.5%] xl:w-[23.6%] 2xl:w-[18.9%]";
+const GRID = "grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-4 min-[86rem]:grid-cols-5";
+const RAIL_ITEM = "w-[46%] shrink-0 sm:w-[31%] xl:w-[23.2%] min-[86rem]:w-[18.4%]";
 
 export function DealGrid({ deals, now, unit, surface, showSave }: { deals: Deal[]; now: number; unit?: "mi" | "km"; surface: string; showSave?: boolean }) {
   return (
@@ -41,7 +41,7 @@ export function DealRail({ id, title, subtitle, href, hrefLabel = "See all", dea
     <section aria-labelledby={id}>
       <SectionHeader id={id} title={title} subtitle={subtitle} href={href} hrefLabel={hrefLabel} action={action} />
       <ImpressionTracker>
-        <RailScroller label={title} className="scrollbar-none -mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 sm:-mx-4 sm:scroll-px-4 sm:gap-4 sm:px-4">
+        <RailScroller label={title} className="scrollbar-none -mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 sm:-mx-4 sm:scroll-px-4 sm:gap-5 sm:px-4">
           {deals.map((d, i) => (
             <li key={d.id} className={`${RAIL_ITEM} snap-start`}>
               <DealCard deal={d} now={now} unit={unit} surface={surface} position={i} />

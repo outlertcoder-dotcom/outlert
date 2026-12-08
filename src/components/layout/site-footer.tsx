@@ -30,7 +30,7 @@ const COLUMNS = [
 /** Site footer. Only links to pages that exist. */
 export function SiteFooter() {
   return (
-    <footer className="border-t px-4 pt-8 pb-24 text-sm sm:px-6 md:pb-8 lg:px-8">
+    <footer className="border-t px-4 pt-10 pb-24 text-sm sm:px-6 md:pb-10 lg:px-10 xl:px-12">
       <div className="grid grid-cols-2 gap-8 sm:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
         <div className="col-span-2 max-w-xs sm:col-span-1">
           <Link href="/" className="inline-flex items-center gap-2 font-display text-lg font-extrabold tracking-tight">

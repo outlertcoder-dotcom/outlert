@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Search deals", robots: { index: fals
 
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <div className="md:hidden">
         <Suspense fallback={null}>
           <HeaderSearch />
