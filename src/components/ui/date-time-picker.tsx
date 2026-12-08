@@ -119,7 +119,7 @@ export function DateTimePicker({
       onOpen={() => firstFocus.current?.querySelector<HTMLElement>("button[aria-selected='true'], .rdp-today button, .rdp-day_button:not([disabled])")?.focus({ preventScroll: true })}
       className="sm:w-auto"
     >
-      <div className="flex max-h-[85dvh] flex-col gap-3 overflow-y-auto p-3">
+      <div className="flex max-h-[min(85dvh,var(--radix-popover-content-available-height,85dvh))] flex-col gap-3 overflow-y-auto p-3">
         {presets?.length ? (
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick picks">
             {presets.map((p) => (

@@ -229,7 +229,7 @@ export function Combobox({
 
   return (
     <PickerPanel open={open} onOpenChange={(o) => setOpenState(o)} trigger={trigger} title={label} onOpen={() => input.current?.focus({ preventScroll: true })}>
-      <div className="flex max-h-[min(26rem,75dvh)] min-h-0 flex-col">
+      <div className="flex max-h-[min(26rem,75dvh,var(--radix-popover-content-available-height,75dvh))] min-h-0 flex-col">
         <div className="relative border-b p-2">
           <Search className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
