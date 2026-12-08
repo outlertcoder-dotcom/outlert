@@ -42,7 +42,9 @@ Rules: surfaces stay neutral (never tint them with the brand); red means "deal" 
 | Discount pill                           | `rounded-sm`         |
 | Chips, avatars, the search field        | `rounded-full`       |
 
-Shadows: `shadow-xs` on raised controls, `shadow-md`+ only for things that float (menus, sheets, sticky bars).
+Shadows: `shadow-xs` on raised controls (buttons, fields), `shadow-md`+ only for things that float (menus, sheets,
+sticky bars). Bordered panels have **no** shadow. Hover on a panel or tile darkens its border
+(`hover:border-foreground/25`), never tints it teal.
 
 ## Components
 

@@ -32,7 +32,7 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className="rounded-xl border bg-card shadow-xs">
+    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className="rounded-xl border bg-card">
       <div className="border-b px-5 py-4 sm:px-6">
         <h2 id={id ? `${id}-title` : undefined} className="font-semibold">
           {title}

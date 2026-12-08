@@ -88,7 +88,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
                   className={
                     current
                       ? "inline-flex rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground"
-                      : "inline-flex rounded-full border bg-card px-3.5 py-1.5 text-sm text-foreground/80 hover:border-primary/40 hover:bg-primary-soft"
+                      : "inline-flex rounded-full border bg-card px-3.5 py-1.5 text-sm text-foreground/80 hover:border-foreground/25 hover:bg-primary-soft"
                   }
                 >
                   {c.name}

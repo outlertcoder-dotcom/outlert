@@ -37,7 +37,7 @@ async function Overview() {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map((s) => (
           <li key={s.href}>
-            <Link href={s.href} className="group flex h-full items-start justify-between gap-3 rounded-xl border bg-card p-4 shadow-xs transition hover:border-primary/40 hover:shadow-sm">
+            <Link href={s.href} className="group flex h-full items-start justify-between gap-3 rounded-xl border bg-card p-4 transition hover:border-foreground/25 hover:shadow-sm">
               <span className="flex flex-col gap-1">
                 <span className="font-medium">{s.label}</span>
                 {s.description ? <span className="text-sm text-muted-foreground">{s.description}</span> : null}

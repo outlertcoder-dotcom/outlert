@@ -64,7 +64,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin/reports
           {q.items.map((g) => {
             const ids = g.reports.map((r) => r.id);
             return (
-              <li key={g.key} className="rounded-xl border bg-card shadow-xs">
+              <li key={g.key} className="rounded-xl border bg-card">
                 <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start">
                   {g.deal?.image ? (
                     // eslint-disable-next-line @next/next/no-img-element

@@ -1,8 +1,10 @@
-import { BarChart3, BadgeCheck, CheckCircle2, Megaphone, Users } from "lucide-react";
+import { BarChart3, BadgeCheck, CheckCircle2, Megaphone, Plus, Users } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { CreateChannelForm } from "@/components/channels/create-channel-form";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/time";
@@ -45,15 +47,27 @@ async function UpgradeContent({ searchParams }: { searchParams: PageProps<"/busi
       <div className="flex flex-col gap-6">
         {params.created === "1" && (
           <Callout tone="success" title={`@${channel.handle} is ready`}>
-            Your channel exists and your account is now a seller account. Channel pages, profile images and deal
-            publishing open in the next release.
+            Your channel is live and your account is now a seller account. Add a profile picture, then post your
+            first deal.
           </Callout>
         )}
-        <header>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-title">Your channel</h1>
-          <p className="mt-1 text-muted-foreground">One channel per account for now.</p>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-title">Your channel</h1>
+            <p className="mt-1 text-muted-foreground">One channel per account for now.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href={`/channels/${channel.handle}`}>View channel</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/business/deals/new">
+                <Plus aria-hidden /> Post a deal
+              </Link>
+            </Button>
+          </div>
         </header>
-        <div className="rounded-xl border bg-card p-6 shadow-xs">
+        <div className="rounded-2xl border bg-card p-6">
           <div className="flex flex-wrap items-center gap-3">
             <span className="flex size-14 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
               {channel.name.slice(0, 1).toUpperCase()}
@@ -125,7 +139,7 @@ async function UpgradeContent({ searchParams }: { searchParams: PageProps<"/busi
           <CheckCircle2 className="size-4 text-success" aria-hidden /> No credit card. No business registration needed.
         </p>
       </section>
-      <section aria-labelledby="create-heading" className="rounded-xl border bg-card p-6 shadow-xs sm:p-8">
+      <section aria-labelledby="create-heading" className="rounded-2xl border bg-card p-6 sm:p-8">
         <h2 id="create-heading" className="mb-6 text-xl font-semibold">
           Create your channel
         </h2>

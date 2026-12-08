@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Redesign phase 6 — seller experience (2026-12-09)
+
+- "Your channel" no longer says publishing opens "in the next release" (it's live); it now offers "View channel" and
+  "Post a deal" straight away.
+- Seller deal list: grey photo tiles like the public cards, row hover.
+- One panel style across the whole site (seller, account, admin, legal): border, 16 px corners, no shadow. Hover
+  borders are neutral grey instead of teal; `Card` uses the panel corners.
+
 ### Redesign phase 5 — buyer journey (2026-12-09)
 
 - Channel page header without the box: grey cover band (short when there's no cover photo), avatar over its edge,

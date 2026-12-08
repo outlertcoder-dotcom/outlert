@@ -27,7 +27,7 @@ async function Tree() {
   return (
     <ul className="flex flex-col gap-3">
       {tree.map((t, i) => (
-        <li key={t.id} className="rounded-xl border bg-card px-4 py-1 shadow-xs">
+        <li key={t.id} className="rounded-xl border bg-card px-4 py-1">
           <CategoryRow c={t} first={i === 0} last={i === tree.length - 1} />
           {t.children.length ? (
             <ul className="border-t">

@@ -59,7 +59,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/admin/appeals"
       ) : (
         <ul className="flex flex-col gap-4">
           {q.items.map((a) => (
-            <li key={a.id} className="grid gap-4 rounded-xl border bg-card p-5 shadow-xs lg:grid-cols-2">
+            <li key={a.id} className="grid gap-4 rounded-xl border bg-card p-5 lg:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="muted">{ACTION_LABEL[a.action.type]}</Badge>

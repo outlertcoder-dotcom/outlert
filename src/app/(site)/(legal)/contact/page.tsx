@@ -13,7 +13,7 @@ export default function ContactPage() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <a
           href={`mailto:${email}`}
-          className="rounded-lg border bg-card p-5 no-underline shadow-xs transition hover:border-primary/40"
+          className="rounded-lg border bg-card p-5 no-underline transition hover:border-foreground/25"
         >
           <Mail className="size-5 text-primary" aria-hidden />
           <p className="mt-3 font-semibold text-foreground">General and account help</p>
@@ -21,7 +21,7 @@ export default function ContactPage() {
         </a>
         <a
           href={`mailto:${email}?subject=Account%20access`}
-          className="rounded-lg border bg-card p-5 no-underline shadow-xs transition hover:border-primary/40"
+          className="rounded-lg border bg-card p-5 no-underline transition hover:border-foreground/25"
         >
           <LifeBuoy className="size-5 text-primary" aria-hidden />
           <p className="mt-3 font-semibold text-foreground">Locked out?</p>
@@ -31,7 +31,7 @@ export default function ContactPage() {
         </a>
         <a
           href={`mailto:${email}?subject=Report%20a%20safety%20issue`}
-          className="rounded-lg border bg-card p-5 no-underline shadow-xs transition hover:border-primary/40 sm:col-span-2"
+          className="rounded-lg border bg-card p-5 no-underline transition hover:border-foreground/25 sm:col-span-2"
         >
           <ShieldAlert className="size-5 text-destructive" aria-hidden />
           <p className="mt-3 font-semibold text-foreground">Report fraud or a security issue</p>

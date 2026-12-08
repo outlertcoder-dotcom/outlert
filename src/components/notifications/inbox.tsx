@@ -95,7 +95,7 @@ export function Inbox({
   }
 
   return (
-    <div className="rounded-xl border bg-card shadow-xs">
+    <div className="rounded-xl border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
         <div role="tablist" aria-label="Filter notifications" className="inline-flex rounded-lg bg-muted p-1">
           {(["all", "unread"] as const).map((f) => (
