@@ -101,13 +101,13 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
         ) : null}
 
         {/* Phones: photo → buy box → details. Desktop: photo + details on the left, buy box sticky on the right. */}
-        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(340px,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-14">
-          <div className="lg:col-start-1 lg:row-start-1">
+        <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(360px,1fr)] xl:grid-rows-[auto_1fr] 2xl:gap-x-14">
+          <div className="xl:col-start-1 xl:row-start-1">
             <Gallery deal={deal} />
           </div>
 
-          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            <div className="flex flex-col gap-5 lg:sticky lg:top-20">
+          <div className="xl:col-start-2 xl:row-span-2 xl:row-start-1">
+            <div className="flex flex-col gap-5 xl:sticky xl:top-20">
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2 empty:hidden">
                   {deal.isOnline ? null : deal.redemptionMethod === "IN_STORE" ? (
@@ -195,7 +195,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-10 lg:col-start-1 lg:row-start-2">
+          <div className="flex min-w-0 flex-col gap-10 xl:col-start-1 xl:row-start-2">
             <section aria-labelledby="about-heading" className="flex flex-col gap-4">
               <h2 id="about-heading" className="text-lg font-bold tracking-tight sm:text-heading">
                 About this deal
@@ -247,7 +247,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
       {sticky ? (
         <>
           <StickyDealBar price={o.price ?? null} was={o.was ?? null} label={o.label ?? null} action={sticky} />
-          <div aria-hidden className="h-16 lg:hidden" />
+          <div aria-hidden className="h-16 xl:hidden" />
         </>
       ) : null}
     </div>
@@ -303,7 +303,7 @@ function Gallery({ deal }: { deal: Deal }) {
   const [first, ...rest] = deal.images;
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative -mx-4 aspect-square overflow-hidden bg-tile sm:mx-0 sm:aspect-[5/4] sm:rounded-2xl">
+      <div className="relative -mx-4 aspect-square overflow-hidden bg-tile sm:mx-0 sm:aspect-[16/10] sm:rounded-2xl xl:aspect-[5/4]">
         <DealImage
           image={first ?? null}
           icon={deal.category.icon}

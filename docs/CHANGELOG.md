@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Redesign phase 7 — polish (2026-12-09)
+
+- Deal page keeps a single column up to 1280 px (with the side menu, two columns were cramped on laptops); the sticky
+  "Get deal" bar now covers that range too.
+- Checked: axe (WCAG 2.1 AA) finds no violations on home, deals, deal page, search, channels, a channel, categories, a
+  category, trending, contact, sign-in and sign-up, on desktop (light) and phone (dark). No horizontal overflow or
+  page errors at 390, 768, 1024 and 1440 px.
+
 ### Redesign phase 6 — seller experience (2026-12-09)
 
 - "Your channel" no longer says publishing opens "in the next release" (it's live); it now offers "View channel" and
