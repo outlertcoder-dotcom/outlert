@@ -17,8 +17,8 @@ export function ChannelCard({
   showFollow?: boolean;
 }) {
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition focus-within:ring-2 focus-within:ring-ring hover:-translate-y-0.5 hover:shadow-md">
-      <div className="relative h-16 bg-gradient-to-r from-[var(--gradient-from)] to-[var(--gradient-to)]">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card transition focus-within:ring-2 focus-within:ring-ring hover:border-foreground/25 hover:shadow-sm">
+      <div className="relative h-16 bg-tile">
         {channel.coverUrl ? (
           <FallbackImage src={channel.coverUrl} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className="object-cover" fallback={null} />
         ) : null}
@@ -33,6 +33,7 @@ export function ChannelCard({
                 channelName={channel.name}
                 initialFollowing={Boolean(channel.following)}
                 size="sm"
+                quiet
                 className="min-w-24"
               />
             </div>
@@ -77,7 +78,7 @@ export function ChannelCard({
 
 export function ChannelCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border bg-card" aria-hidden>
+    <div className="overflow-hidden rounded-2xl border bg-card" aria-hidden>
       <div className="h-16 animate-pulse bg-muted" />
       <div className="space-y-2 p-4">
         <div className="-mt-10 size-14 animate-pulse rounded-full border-4 border-card bg-muted" />

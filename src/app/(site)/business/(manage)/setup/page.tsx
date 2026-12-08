@@ -33,7 +33,7 @@ async function Setup() {
   const social = Object.fromEntries((Object.keys(SOCIAL_PLATFORMS) as SocialPlatform[]).map((p) => [p, channel.socialLinks[p] ?? ""])) as Record<SocialPlatform, string>;
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 rounded-xl border bg-gradient-to-br from-[var(--gradient-from)] to-[var(--gradient-to)] p-5 sm:flex-row sm:items-center sm:p-6">
+      <header className="flex flex-col gap-4 rounded-2xl bg-tile p-5 sm:flex-row sm:items-center sm:p-6">
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
           <PartyPopper className="size-6" aria-hidden />
         </span>

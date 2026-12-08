@@ -69,14 +69,14 @@ export default async function ChannelPage({ params, searchParams }: PageProps<"/
   if (handle !== channel.handle) permanentRedirect(`/channels/${channel.handle}`);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <JsonLd c={channel} />
-      <header className="overflow-hidden rounded-xl border bg-card">
-        <div className="relative aspect-[3/1] bg-gradient-to-r from-[var(--gradient-from)] to-[var(--gradient-to)] sm:aspect-[5/1] xl:aspect-[6/1]">
+      <header>
+        <div className={cn("relative -mx-4 overflow-hidden bg-tile sm:mx-0 sm:rounded-2xl", channel.coverUrl ? "aspect-[3/1] sm:aspect-[5/1] xl:aspect-[6/1]" : "h-20 sm:h-28")}>
           {channel.coverUrl ? <FallbackImage src={channel.coverUrl} alt="" fill priority sizes="(min-width:1280px) 1200px, 100vw" className="object-cover" fallback={null} /> : null}
         </div>
-        <div className="flex flex-col gap-4 px-4 pb-5 sm:flex-row sm:items-end sm:px-6">
-          <ChannelAvatar name={channel.name} url={channel.avatarUrl} size="xl" ring className="-mt-12 sm:-mt-16" />
+        <div className="flex flex-col gap-4 pt-3 pb-5 sm:flex-row sm:items-end sm:px-6">
+          <ChannelAvatar name={channel.name} url={channel.avatarUrl} size="xl" ring className="-mt-14 sm:-mt-20" />
           <div className="min-w-0 flex-1">
             <h1 className="flex items-center gap-1.5 text-2xl font-bold tracking-tight sm:text-title">
               <span className="truncate">{channel.name}</span>
@@ -126,7 +126,7 @@ export default async function ChannelPage({ params, searchParams }: PageProps<"/
           </div>
         </div>
         {channel.description ? (
-          <div className="border-t px-4 py-3 sm:px-6">
+          <div className="max-w-3xl sm:px-6">
             <ChannelDescription text={channel.description} name={channel.name} moreHref={`/channels/${channel.handle}?tab=about`} />
           </div>
         ) : null}

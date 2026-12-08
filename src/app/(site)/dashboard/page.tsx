@@ -119,7 +119,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/dashboard"
         </section>
 
         {!o.channel && (
-          <aside className="flex flex-col rounded-xl border bg-gradient-to-br from-[var(--gradient-from)] to-[var(--gradient-to)] p-6">
+          <aside className="flex flex-col rounded-2xl bg-tile p-6">
             <Sparkles className="size-6 text-primary" aria-hidden />
             <h2 className="mt-3 text-lg font-semibold">Got deals to share?</h2>
             <p className="mt-1 text-sm text-muted-foreground">

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Redesign phase 5 — buyer journey (2026-12-09)
+
+- Channel page header without the box: grey cover band (short when there's no cover photo), avatar over its edge,
+  description as plain text under the name.
+- Channel directory: borderless-feeling cards with a grey cover strip and a neutral "Follow" button (`FollowButton
+  quiet`), so a page of shops is no longer a wall of green buttons.
+- Last gradient panels (account overview, seller setup) replaced with the neutral tile surface.
+
 ### Redesign phase 4 — deal discovery (2026-12-09)
 
 - Deal page: photo and details on the left; on desktop the buy panel on the right stays in view while you scroll
