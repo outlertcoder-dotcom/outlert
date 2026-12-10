@@ -8,8 +8,8 @@ import { RailScroller } from "./rail-scroller";
 
 // One card size everywhere: grids and home rails show the same number of cards per row.
 // Cards have no box, so rows need more air than columns.
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-4 min-[86rem]:grid-cols-5";
-const RAIL_ITEM = "w-[46%] shrink-0 sm:w-[31%] xl:w-[23.2%] min-[86rem]:w-[18.4%]";
+const GRID = "grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-4 min-[86rem]:grid-cols-5 min-[112rem]:grid-cols-6";
+const RAIL_ITEM = "w-[46%] shrink-0 sm:w-[31%] xl:w-[23.2%] min-[86rem]:w-[18.4%] min-[112rem]:w-[15.3%]";
 
 export function DealGrid({ deals, now, unit, surface, showSave }: { deals: Deal[]; now: number; unit?: "mi" | "km"; surface: string; showSave?: boolean }) {
   return (

@@ -23,7 +23,7 @@ import { getCategoryTree } from "@/server/modules/categories/queries";
 export function SiteHeader() {
   return (
     <AutoHideHeader className="sticky top-0 z-40 border-b bg-card/90 backdrop-blur transition-transform duration-200 ease-out supports-[backdrop-filter]:bg-card/75 data-hidden:-translate-y-full motion-reduce:transition-none">
-      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:px-4 md:h-16">
+      <div className="flex h-14 items-center gap-2 px-3 sm:px-4 md:h-16 lg:px-5">
         <Suspense fallback={<span className="size-10 lg:hidden" />}>
           <HeaderMenu />
         </Suspense>
@@ -36,13 +36,12 @@ export function SiteHeader() {
             <HeaderLocation />
           </Suspense>
         </div>
-        <div className="mx-2 hidden max-w-xl flex-1 md:block lg:mx-6">
+        <div className="mx-2 hidden max-w-2xl flex-1 md:block lg:mx-6 2xl:mx-auto">
           <Suspense fallback={<div className="h-10 w-full rounded-full border bg-muted/50" />}>
             <HeaderSearch />
           </Suspense>
         </div>
-        <div className="flex-1 md:hidden" />
-        <div className="flex items-center gap-1 sm:gap-1.5">
+        <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
           <NotificationBell />
           <ThemeToggle />
           <Suspense fallback={<AccountMenu />}>

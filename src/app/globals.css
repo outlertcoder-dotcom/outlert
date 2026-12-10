@@ -247,6 +247,16 @@
   fill: var(--foreground);
 }
 
+/* Side menu: a thin scrollbar that only shows while the pointer is over it. */
+@utility scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  &:hover,
+  &:focus-within {
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
 /* Horizontal chip rows on phones: scroll without a visible scrollbar. */
 @utility scrollbar-none {
   scrollbar-width: none;

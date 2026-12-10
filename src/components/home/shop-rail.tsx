@@ -17,7 +17,7 @@ export function ShopRail({ id, title, subtitle, shops, unit = "mi" }: { id: stri
       <SectionHeader id={id} title={title} subtitle={subtitle} href="/channels" hrefLabel="All shops" />
       <RailScroller label={title} className="scrollbar-none -mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 sm:-mx-4 sm:scroll-px-4 sm:gap-4 sm:px-4">
         {shops.map((s) => (
-          <li key={s.id} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%] xl:w-[18.5%]">
+          <li key={s.id} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%] xl:w-[18.5%] min-[112rem]:w-[15.3%]">
             <Link
               href={`/channels/${s.handle}`}
               className="group flex h-full flex-col items-center gap-2 rounded-xl border bg-card p-4 text-center transition hover:border-foreground/25 hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"

@@ -26,7 +26,7 @@ export function SideRail() {
   return (
     <aside
       id="side-rail"
-      className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-x-hidden overflow-y-auto border-r bg-sidebar px-3 py-4 transition-[width,top,height] duration-200 in-data-[header=hidden]:top-0 in-data-[header=hidden]:h-dvh ease-out in-data-[rail=collapsed]:w-20 in-data-[rail=collapsed]:px-1.5 motion-reduce:transition-none lg:block"
+      className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 scrollbar-subtle overflow-x-hidden overflow-y-auto border-r bg-sidebar px-3 py-4 transition-[width,top,height] duration-200 in-data-[header=hidden]:top-0 in-data-[header=hidden]:h-dvh ease-out in-data-[rail=collapsed]:w-20 in-data-[rail=collapsed]:px-1.5 motion-reduce:transition-none lg:block"
     >
       <nav aria-label="Primary" className="flex flex-col gap-1">
         {primaryNav.map((item) => (

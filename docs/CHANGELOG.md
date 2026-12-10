@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Wide screens (2026-12-11)
+
+- The site is no longer a fixed 1600 px box in the middle of large monitors: the header, side menu and footer span the
+  full width (menu on the left edge, account actions on the right), and page content is centred up to 1760 px.
+- Six cards per row from 1792 px. The side menu has a thin scrollbar that only shows on hover.
+
 ### Redesign phase 7 — polish (2026-12-09)
 
 - Deal page keeps a single column up to 1280 px (with the side menu, two columns were cramped on laptops); the sticky

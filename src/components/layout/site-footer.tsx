@@ -31,6 +31,7 @@ const COLUMNS = [
 export function SiteFooter() {
   return (
     <footer className="border-t px-4 pt-10 pb-24 text-sm sm:px-6 md:pb-10 lg:px-10 xl:px-12">
+      <div className="mx-auto w-full max-w-[1760px]">
       <div className="grid grid-cols-2 gap-8 sm:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
         <div className="col-span-2 max-w-xs sm:col-span-1">
           <Link href="/" className="inline-flex items-center gap-2 font-display text-lg font-extrabold tracking-tight">
@@ -59,6 +60,7 @@ export function SiteFooter() {
       <p className="mt-8 border-t pt-5 text-xs text-muted-foreground">
         © {siteConfig.name}. Prices and availability are set by each seller and can change.
       </p>
+      </div>
     </footer>
   );
 }
