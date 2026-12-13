@@ -25,7 +25,7 @@ test.describe("Phase 5 channels — public", () => {
   test("directory sorts nearest first, filters, and links to channels", async ({ page, context }) => {
     await setAustin(context);
     await page.goto("/channels");
-    await expect(page.getByRole("heading", { level: 1, name: "Channels" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Shops" })).toBeVisible();
     await expect(page.getByText(/channels? within 100 mi of Austin/)).toBeVisible();
     const first = page.getByRole("article").first();
     await expect(first).toContainText("Austin");

@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
+import { getSitemapDealFileCount } from "@/server/modules/deals/cached";
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const base = siteConfig.url.replace(/\/$/, "");
+  const dealFiles = await getSitemapDealFileCount();
   return {
     rules: [
       {
@@ -10,7 +13,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/api/", "/go/", "/dashboard", "/business", "/admin", "/owner", "/search", "/for-you", "/collections"],
       },
     ],
-    sitemap: `${siteConfig.url}/sitemap.xml`,
+    sitemap: [`${base}/sitemap.xml`, ...Array.from({ length: dealFiles }, (_, i) => `${base}/deals/sitemap/${i}.xml`)],
     host: siteConfig.url,
   };
 }

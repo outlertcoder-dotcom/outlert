@@ -241,7 +241,9 @@ test.describe("Phase 4 discovery", () => {
   });
 
   test("sitemap lists live deals; events endpoint rejects cross-site and bad payloads", async ({ request }) => {
-    const xml = await (await request.get("/sitemap.xml")).text();
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toContain("/deals/sitemap/0.xml");
+    const xml = await (await request.get("/deals/sitemap/0.xml")).text();
     expect(xml).toMatch(/\/deals\/[a-z0-9-]+-[a-z0-9]{8}<\/loc>/);
     const cross = await request.post("/api/events", {
       data: { events: [{ type: "IMPRESSION", dealId: "x" }] },

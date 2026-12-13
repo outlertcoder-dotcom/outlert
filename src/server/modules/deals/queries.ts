@@ -398,13 +398,24 @@ export async function moreFromChannel(channelId: string, excludeId: string, limi
 }
 
 /** Public, current deals for the sitemap. */
-export async function sitemapDeals(limit = 45_000) {
+/** Deals per sitemap file (search engines accept up to 50,000 URLs per file). */
+export const SITEMAP_DEALS_PER_FILE = 40_000;
+
+/** One sitemap file of live deals. Ordered by id so a file's contents stay put as new deals arrive. */
+export async function sitemapDeals(file = 0) {
   return db.deal.findMany({
     where: publicDealWhere(),
     select: { slug: true, shortId: true, updatedAt: true },
-    orderBy: { publishedAt: "desc" },
-    take: limit,
+    orderBy: { id: "asc" },
+    skip: file * SITEMAP_DEALS_PER_FILE,
+    take: SITEMAP_DEALS_PER_FILE,
   });
+}
+
+/** How many deal sitemap files there are (at least one, so the URL always exists). */
+export async function sitemapDealFileCount() {
+  const live = await db.deal.count({ where: publicDealWhere() });
+  return Math.max(1, Math.ceil(live / SITEMAP_DEALS_PER_FILE));
 }
 
 /* ---------------- Dashboard lists ---------------- */

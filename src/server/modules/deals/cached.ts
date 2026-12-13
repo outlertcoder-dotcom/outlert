@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { getPublicDeal, sitemapDeals } from "./queries";
+import { getPublicDeal, sitemapDealFileCount, sitemapDeals } from "./queries";
 
 /**
  * Deal page data, shared across visitors. Short life so expiry and edits show
@@ -14,11 +14,18 @@ export async function getDealForPage(shortId: string) {
   return deal ? { ...deal, renderedAt: Date.now() } : null;
 }
 
-export async function getSitemapDeals() {
+export async function getSitemapDeals(file: number) {
   "use cache";
   cacheLife("hours");
   cacheTag("deals");
-  return sitemapDeals();
+  return sitemapDeals(file);
+}
+
+export async function getSitemapDealFileCount() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("deals");
+  return sitemapDealFileCount();
 }
 
 /** Channels worth indexing: active, with at least one published deal. */

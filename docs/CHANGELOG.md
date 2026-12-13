@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Improvements, round 1 (2026-12-13)
+
+- Resuming a paused deal or renewing an ended one now checks the minimum discount, like publishing does (both paths
+  used to put deals under the minimum back on the site).
+- Buyers see "Shops" everywhere (menu, shop directory); admin keeps "Channels".
+- Slimmer side menu: the repeated category list is gone (category chips and Categories cover it); a small
+  "Own a shop? Post your deals free" link sits under the menu.
+- "Ending soon" quick filter on deal lists.
+- Sitemaps scale past 50,000 deals: the main sitemap lists pages, categories and shops; live deals are in
+  /deals/sitemap/<n>.xml (40,000 each), all listed in robots.txt.
+
 ### Wide screens (2026-12-11)
 
 - The site is no longer a fixed 1600 px box in the middle of large monitors: the header, side menu and footer span the

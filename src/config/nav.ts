@@ -13,7 +13,7 @@ export const primaryNav: NavItem[] = [
         { href: "/trending", label: "Trending", icon: Flame, match: "exact" as const },
       ]
     : []),
-  ...(features.channels ? [{ href: "/channels", label: "Channels", icon: Store, match: "prefix" as const }] : []),
+  ...(features.channels ? [{ href: "/channels", label: "Shops", icon: Store, match: "prefix" as const }] : []),
   ...(features.channels && features.auth ? [{ href: "/dashboard/following", label: "Following", icon: Users }] : []),
   ...(features.auth && features.discovery ? [{ href: "/dashboard/saved", label: "Saved", icon: Bookmark }] : []),
   ...(features.auth && features.discovery ? [{ href: "/dashboard/collections", label: "Collections", icon: FolderHeart }] : []),

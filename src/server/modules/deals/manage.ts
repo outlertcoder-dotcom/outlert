@@ -8,7 +8,7 @@ import { canSeller, MATERIAL_FIELDS, type SellerAction } from "@/lib/deals/lifec
 import type { ReviewProgress } from "@/lib/deals/review-note";
 import { decidePublish, riskScore, type PublishDecision } from "@/lib/deals/risk";
 import { createShortId, slugify } from "@/lib/slug";
-import { dealDiscount, draftDealSchema, publishDealSchemaFor, type DealFormInput, type DealInput } from "@/lib/validation/deal";
+import { dealDiscount, draftDealSchema, formatDiscount, MIN_DISCOUNT_OFFERS, publishDealSchemaFor, type DealFormInput, type DealInput } from "@/lib/validation/deal";
 import type { Actor } from "@/server/auth/permissions";
 import { writeAudit } from "@/server/audit";
 import { db, type Tx } from "@/server/db/client";
@@ -488,6 +488,17 @@ async function isMaterialChange(dealId: string, next: Record<string, unknown>, a
 
 /* ---------------- Status changes ---------------- */
 
+async function assertMinDiscount(dealId: string) {
+  const [d, min] = await Promise.all([
+    db.deal.findUniqueOrThrow({ where: { id: dealId }, select: { offerKind: true, discountPercent: true } }),
+    getSetting<number>("deals.minDiscountPercent"),
+  ]);
+  const pct = d.discountPercent === null ? null : Number(d.discountPercent);
+  if (min > 0 && MIN_DISCOUNT_OFFERS.includes(d.offerKind) && pct !== null && pct < min) {
+    throw new AppError("VALIDATION", `This deal is ${formatDiscount(pct)} off. Deals need at least ${min}% off to go live: edit the price first.`);
+  }
+}
+
 export async function changeDealStatus(actor: Actor, dealId: string, action: Exclude<SellerAction, "edit" | "submit">, opts: { expiresAt?: Date | null } = {}, now = new Date()) {
   const channel = await ownChannel(actor);
   const deal = await ownDeal(channel.id, dealId);
@@ -496,6 +507,10 @@ export async function changeDealStatus(actor: Actor, dealId: string, action: Exc
   let next: DealStatus = deal.status;
   const data: Prisma.DealUpdateInput = {};
   let decision: PublishDecision | null = null;
+
+  // Going live again (resume, renew) must meet today's minimum discount, like publishing does: the deal may predate
+  // the rule or the setting may have been raised since.
+  if (action === "resume" || action === "renew") await assertMinDiscount(deal.id);
 
   switch (action) {
     case "pause":

@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, MapPin, SlidersHorizontal, X } from "lucide-react";
+import { Clock, Globe, MapPin, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,11 @@ export function FilterBar({
         <Chip active={filters.how === "online"} onClick={() => go({ how: "online" })}>Online</Chip>
       </div>
 
+      <div className="inline-flex shrink-0 rounded-full border bg-card p-0.5">
+        <Chip active={sort === "ending"} onClick={() => go({ sort: sort === "ending" ? undefined : "ending" })}>
+          <Clock className="size-3.5" aria-hidden /> Ending soon
+        </Chip>
+      </div>
       <FilterSheet filters={filters} sort={sort} sorts={sorts} categories={categories} lockedCategory={lockedCategory} count={count} near={near} onApply={go} />
 
       {/* Phones: sort lives in the Filters sheet so the bar stays one row. */}

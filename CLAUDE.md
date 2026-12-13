@@ -319,6 +319,9 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
   list when too short, optional ones (Ending soon, Just added) hide. Hero counts come from `getLiveCounts()` — never
   invent numbers. Horizontal rails use `RailScroller` (arrows on fine pointers only). e2e relies on the near headings,
   "Biggest discounts", "Trending near …" and the `browse-heading` region.
+- **Sitemaps**: `src/app/sitemap.ts` (pages, categories, shops) + `src/app/(site)/deals/sitemap.ts` (`generateSitemaps`,
+  40,000 live deals per file, ordered by id); `robots.ts` lists every file. Going live again (resume/renew) re-checks
+  the minimum discount (`assertMinDiscount` in `deals/manage.ts`).
 - **Deal page**: the main action panel has `id="get-deal"`; `StickyDealBar` (below `xl`) shows while it's off-screen; from `xl` the buy panel is sticky in the right column.
 - **Links**: never put a link inside a checkbox `<label>`; new-tab links are plain `<a target="_blank" rel="noopener
   noreferrer">`. User text with links renders through `LinkifiedText` (no HTML).
