@@ -103,11 +103,12 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
           </div>
         ) : null}
 
-        {/* Phones: photo → buy box + seller card → description → seller trust → reviews. Desktop: photo, description and reviews on the
-            left; buy box and seller on the right. The two columns use display:contents on phones to allow that order. */}
+        {/* Phones: seller card + photo → buy box → description → seller trust → reviews. Desktop: seller card, photo, description and reviews on the
+            left; buy box and seller trust on the right. The two columns use display:contents on phones to allow that order. */}
         <div className="grid items-start gap-y-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-x-12">
           <div className="contents xl:col-start-1 xl:row-start-1 xl:flex xl:min-w-0 xl:flex-col xl:gap-10">
-            <div className="order-1">
+            <div className="order-1 flex flex-col gap-4">
+              <ChannelCard deal={deal} />
               <Gallery deal={deal} />
             </div>
 
@@ -240,7 +241,6 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
               </dl>
 
               <CtaPanel deal={deal} />
-              <ChannelCard deal={deal} />
             </div>
 
             <div className="order-4 flex flex-col gap-4">
