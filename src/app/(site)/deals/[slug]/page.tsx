@@ -85,7 +85,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
   const o = offerParts(deal);
   const sticky = stickyAction(deal);
   return (
-    <div className="flex flex-col gap-10 sm:gap-12">
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 sm:gap-10">
       <JsonLd deal={deal} />
 
       <div className="flex flex-col gap-4">
@@ -101,13 +101,13 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
         ) : null}
 
         {/* Phones: photo → buy box → details. Desktop: photo + details on the left, buy box sticky on the right. */}
-        <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(360px,1fr)] xl:grid-rows-[auto_1fr] 2xl:gap-x-14">
+        <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] xl:grid-rows-[auto_1fr]">
           <div className="xl:col-start-1 xl:row-start-1">
             <Gallery deal={deal} />
           </div>
 
           <div className="xl:col-start-2 xl:row-span-2 xl:row-start-1">
-            <div className="flex flex-col gap-5 xl:sticky xl:top-20">
+            <div className="flex flex-col gap-4 xl:sticky xl:top-20">
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2 empty:hidden">
                   {deal.isOnline ? null : deal.redemptionMethod === "IN_STORE" ? (
@@ -128,18 +128,18 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
                   ) : null}
                 </div>
 
-                <h1 className="text-[1.6rem] leading-tight font-bold tracking-tight text-balance sm:text-title">{deal.title}</h1>
+                <h1 className="text-xl leading-snug font-bold tracking-tight text-balance sm:text-2xl">{deal.title}</h1>
                 {deal.itemName && deal.itemName !== deal.title ? <p className="-mt-1 text-muted-foreground">{deal.itemName}</p> : null}
                 <Suspense fallback={null}>
                   <ReviewSummaryLink dealId={deal.id} />
                 </Suspense>
               </div>
 
-              <div className="flex flex-col gap-2 border-y py-5">
+              <div className="flex flex-col gap-1.5 border-y py-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  {o.off ? <DiscountBadge size="lg">{o.off}</DiscountBadge> : null}
-                  {o.price ? <span className="font-display text-[2.25rem] leading-none font-bold tracking-tight tabular-nums">{o.price}</span> : null}
-                  {!o.price && o.label ? <span className="font-display text-2xl font-bold text-deal">{o.label}</span> : null}
+                  {o.off ? <DiscountBadge>{o.off}</DiscountBadge> : null}
+                  {o.price ? <span className="font-display text-[1.75rem] leading-none font-bold tracking-tight tabular-nums">{o.price}</span> : null}
+                  {!o.price && o.label ? <span className="font-display text-xl font-bold text-deal">{o.label}</span> : null}
                 </div>
                 {o.was ? (
                   <p className="text-sm text-muted-foreground tabular-nums">
@@ -197,7 +197,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
 
           <div className="flex min-w-0 flex-col gap-10 xl:col-start-1 xl:row-start-2">
             <section aria-labelledby="about-heading" className="flex flex-col gap-4">
-              <h2 id="about-heading" className="text-lg font-bold tracking-tight sm:text-heading">
+              <h2 id="about-heading" className="text-lg font-bold tracking-tight">
                 About this deal
               </h2>
               <div className="max-w-prose text-[15px] leading-7 whitespace-pre-line text-foreground/90">{deal.description}</div>
@@ -303,7 +303,7 @@ function Gallery({ deal }: { deal: Deal }) {
   const [first, ...rest] = deal.images;
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative -mx-4 aspect-square overflow-hidden bg-tile sm:mx-0 sm:aspect-[16/10] sm:rounded-2xl xl:aspect-[5/4]">
+      <div className="relative -mx-4 aspect-square overflow-hidden bg-tile sm:mx-0 sm:aspect-[16/10] sm:rounded-2xl xl:aspect-[4/3]">
         <DealImage
           image={first ?? null}
           icon={deal.category.icon}
@@ -339,12 +339,12 @@ function CtaPanel({ deal }: { deal: Deal }) {
       ) : null}
 
       {disabled ? (
-        <Button size="lg" disabled className="w-full">
+        <Button disabled className="w-full">
           {deal.expired ? "Deal ended" : "Sold out"}
         </Button>
       ) : deal.isOnline && deal.hasOutboundLink ? (
         <>
-          <Button asChild size="lg" className="w-full">
+          <Button asChild className="w-full">
             <a
               href={`/go/${deal.shortId}?s=deal`}
               target="_blank"
@@ -367,18 +367,18 @@ function CtaPanel({ deal }: { deal: Deal }) {
           </p>
         </>
       ) : deal.redemptionMethod === "CONTACT_SELLER" && deal.hasContact ? (
-        <ContactSeller dealId={deal.id} title={deal.title} />
+        <ContactSeller dealId={deal.id} title={deal.title} size="default" />
       ) : deal.redemptionMethod === "IN_STORE" ? (
         <>
           {deal.address ? (
-            <Button asChild size="lg" className="w-full">
+            <Button asChild className="w-full">
               <a href={`/go/${deal.shortId}?to=directions&s=deal`} target="_blank" rel="nofollow noopener">
                 <Navigation aria-hidden /> Get directions
               </a>
             </Button>
           ) : null}
           <p className="text-xs text-muted-foreground">Show this page at the counter to get the deal.</p>
-          {deal.hasContact ? <ContactSeller dealId={deal.id} title={deal.title} variant={deal.address ? "outline" : "default"} /> : null}
+          {deal.hasContact ? <ContactSeller dealId={deal.id} title={deal.title} size="default" variant={deal.address ? "outline" : "default"} /> : null}
         </>
       ) : (
         <p className="text-sm text-muted-foreground">Contact the seller through their channel to get this deal.</p>

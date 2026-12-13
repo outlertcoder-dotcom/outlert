@@ -94,21 +94,21 @@ export function ContactSeller({ dealId, handle, title, size = "lg", variant = "d
   return (
     <div className="grid gap-2" aria-live="polite">
       {info.phone ? (
-        <Button asChild size="lg" className="w-full justify-start">
+        <Button asChild size={size} className="w-full justify-start">
           <a href={`tel:${info.phone}`}>
             <Phone aria-hidden /> Call {formatPhone(info.phone)}
           </a>
         </Button>
       ) : null}
       {info.whatsapp ? (
-        <Button asChild size="lg" variant="outline" className="w-full justify-start">
+        <Button asChild size={size} variant="outline" className="w-full justify-start">
           <a href={`https://wa.me/${info.whatsapp.replace(/^\+/, "")}?text=${msg}`} target="_blank" rel="noopener noreferrer">
             <MessageCircle aria-hidden /> WhatsApp
           </a>
         </Button>
       ) : null}
       {info.email ? (
-        <Button asChild size="lg" variant="outline" className="w-full justify-start">
+        <Button asChild size={size} variant="outline" className="w-full justify-start">
           <a href={`mailto:${info.email}?subject=${encodeURIComponent(title)}&body=${msg}`}>
             <Mail aria-hidden /> {info.email}
           </a>

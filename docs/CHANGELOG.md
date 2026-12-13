@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Deal page sizing (2026-12-13)
+
+- The deal page uses standard sizes again: content capped at 1200 px, title 24 px, price 28 px, default-height
+  buttons, smaller section headings and a 4:3 photo on large screens.
+
 ### Improvements, round 1 (2026-12-13)
 
 - Resuming a paused deal or renewing an ended one now checks the minimum discount, like publishing does (both paths
