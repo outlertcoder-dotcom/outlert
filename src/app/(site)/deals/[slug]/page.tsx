@@ -26,6 +26,7 @@ import { TrustPanel } from "@/components/trust/trust-panel";
 import { trustSignals } from "@/server/modules/trust/signals";
 import { AddToCollection } from "@/components/collections/add-to-collection";
 import { DealRail, DealRailSkeleton } from "@/components/deals/deal-grid";
+import { DealDescription } from "@/components/deals/deal-description";
 import { DealImage } from "@/components/deals/deal-image";
 import { DiscountBadge } from "@/components/deals/discount-badge";
 import { Expiry } from "@/components/deals/expiry";
@@ -95,20 +96,68 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
             <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
             <div>
               <p className="font-semibold">This deal has ended</p>
-              <p className="text-sm text-muted-foreground">It&apos;s kept here so links keep working. Similar deals are below.</p>
+              <p className="text-sm text-muted-foreground">
+                It&apos;s kept here so links keep working. Similar deals are below.
+              </p>
             </div>
           </div>
         ) : null}
 
-        {/* Phones: photo → buy box → details. Desktop: photo + details on the left, buy box sticky on the right. */}
-        <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] xl:grid-rows-[auto_1fr]">
-          <div className="xl:col-start-1 xl:row-start-1">
-            <Gallery deal={deal} />
+        {/* Phones: photo → buy box → description → seller → reviews. Desktop: photo, description and reviews on the
+            left; buy box and seller on the right. The two columns use display:contents on phones to allow that order. */}
+        <div className="grid items-start gap-y-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-x-12">
+          <div className="contents xl:col-start-1 xl:row-start-1 xl:flex xl:min-w-0 xl:flex-col xl:gap-10">
+            <div className="order-1">
+              <Gallery deal={deal} />
+            </div>
+
+            <section aria-labelledby="about-heading" className="order-3 flex min-w-0 flex-col gap-3">
+              <h2 id="about-heading" className="text-lg font-bold tracking-tight">
+                About this deal
+              </h2>
+              <DealDescription text={deal.description} />
+              {deal.terms || (deal.address && (deal.address.line1 || deal.address.postalCode)) ? (
+                <dl className="mt-3 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2">
+                  {deal.terms ? (
+                    <div className="bg-background p-4">
+                      <dt className="text-sm font-semibold">Terms</dt>
+                      <dd className="mt-1 text-sm whitespace-pre-line text-muted-foreground">{deal.terms}</dd>
+                    </div>
+                  ) : null}
+                  {deal.address && (deal.address.line1 || deal.address.postalCode) ? (
+                    <div className="bg-background p-4">
+                      <dt className="text-sm font-semibold">Where</dt>
+                      <dd>
+                        <address className="mt-1 text-sm text-muted-foreground not-italic">
+                          {deal.address.line1 ? (
+                            <>
+                              {deal.address.line1}
+                              <br />
+                            </>
+                          ) : null}
+                          {[tidyPlaceName(deal.address.city), deal.address.region, deal.address.postalCode]
+                            .filter(Boolean)
+                            .join(", ")}
+                          <br />
+                          {countryName(deal.address.countryCode)}
+                        </address>
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
+              ) : null}
+            </section>
+
+            <div className="order-5 min-w-0">
+              <Suspense fallback={<DealReviewsSkeleton />}>
+                <DealReviews dealId={deal.id} path={`/deals/${dealPathSegment(deal.slug, deal.shortId)}`} />
+              </Suspense>
+            </div>
           </div>
 
-          <div className="xl:col-start-2 xl:row-span-2 xl:row-start-1">
-            <div className="flex flex-col gap-4 xl:sticky xl:top-20">
-              <div className="flex flex-col gap-3">
+          <div className="contents xl:col-start-2 xl:row-start-1 xl:flex xl:flex-col xl:gap-6">
+            <div className="order-2 flex flex-col gap-4">
+              <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-center gap-2 empty:hidden">
                   {deal.isOnline ? null : deal.redemptionMethod === "IN_STORE" ? (
                     <Badge variant="muted">
@@ -128,8 +177,10 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
                   ) : null}
                 </div>
 
-                <h1 className="text-xl leading-snug font-bold tracking-tight text-balance sm:text-2xl">{deal.title}</h1>
-                {deal.itemName && deal.itemName !== deal.title ? <p className="-mt-1 text-muted-foreground">{deal.itemName}</p> : null}
+                <h1 className="text-lg leading-snug font-semibold sm:text-xl">{deal.title}</h1>
+                {deal.itemName && deal.itemName !== deal.title ? (
+                  <p className="-mt-1 text-sm text-muted-foreground">{deal.itemName}</p>
+                ) : null}
                 <Suspense fallback={null}>
                   <ReviewSummaryLink dealId={deal.id} />
                 </Suspense>
@@ -138,8 +189,14 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
               <div className="flex flex-col gap-1.5 border-y py-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   {o.off ? <DiscountBadge>{o.off}</DiscountBadge> : null}
-                  {o.price ? <span className="font-display text-[1.75rem] leading-none font-bold tracking-tight tabular-nums">{o.price}</span> : null}
-                  {!o.price && o.label ? <span className="font-display text-xl font-bold text-deal">{o.label}</span> : null}
+                  {o.price ? (
+                    <span className="font-display text-[1.75rem] leading-none font-bold tracking-tight tabular-nums">
+                      {o.price}
+                    </span>
+                  ) : null}
+                  {!o.price && o.label ? (
+                    <span className="font-display text-xl font-bold text-deal">{o.label}</span>
+                  ) : null}
                 </div>
                 {o.was ? (
                   <p className="text-sm text-muted-foreground tabular-nums">
@@ -154,7 +211,13 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
                 <div className="flex items-start gap-2.5">
                   <dt className="sr-only">Ends</dt>
                   <Clock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <dd>{deal.expiresAt ? <Expiry expiresAt={deal.expiresAt} serverNow={deal.renderedAt} long icon={false} /> : <span className="text-muted-foreground">No end date</span>}</dd>
+                  <dd>
+                    {deal.expiresAt ? (
+                      <Expiry expiresAt={deal.expiresAt} serverNow={deal.renderedAt} long icon={false} />
+                    ) : (
+                      <span className="text-muted-foreground">No end date</span>
+                    )}
+                  </dd>
                 </div>
                 {deal.location ? (
                   <div className="flex items-start gap-2.5">
@@ -177,8 +240,10 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
               </dl>
 
               <CtaPanel deal={deal} />
-              <ChannelCard deal={deal} />
+            </div>
 
+            <div className="order-4 flex flex-col gap-4">
+              <ChannelCard deal={deal} />
               <aside className="flex flex-col gap-3 rounded-2xl bg-tile p-5 text-sm text-muted-foreground">
                 <Suspense fallback={null}>
                   <SellerTrust channelId={deal.channelId} name={deal.channel.name} />
@@ -187,53 +252,12 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
                   <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                   <span>
                     {siteConfig.name} doesn&apos;t sell anything or take payments. You buy directly from{" "}
-                    <strong className="text-foreground">{deal.channel.name}</strong>, so check the price and terms with them before you pay.
-                    Never pay by gift card or wire transfer to someone you haven&apos;t met.
+                    <strong className="text-foreground">{deal.channel.name}</strong>, so check the price and terms with
+                    them before you pay. Never pay by gift card or wire transfer to someone you haven&apos;t met.
                   </span>
                 </p>
               </aside>
             </div>
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-10 xl:col-start-1 xl:row-start-2">
-            <section aria-labelledby="about-heading" className="flex flex-col gap-4">
-              <h2 id="about-heading" className="text-lg font-bold tracking-tight">
-                About this deal
-              </h2>
-              <div className="max-w-prose text-[15px] leading-7 whitespace-pre-line text-foreground/90">{deal.description}</div>
-              {deal.terms || (deal.address && (deal.address.line1 || deal.address.postalCode)) ? (
-                <dl className="mt-2 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2">
-                  {deal.terms ? (
-                    <div className="bg-background p-4">
-                      <dt className="text-sm font-semibold">Terms</dt>
-                      <dd className="mt-1 text-sm whitespace-pre-line text-muted-foreground">{deal.terms}</dd>
-                    </div>
-                  ) : null}
-                  {deal.address && (deal.address.line1 || deal.address.postalCode) ? (
-                    <div className="bg-background p-4">
-                      <dt className="text-sm font-semibold">Where</dt>
-                      <dd>
-                        <address className="mt-1 text-sm text-muted-foreground not-italic">
-                          {deal.address.line1 ? (
-                            <>
-                              {deal.address.line1}
-                              <br />
-                            </>
-                          ) : null}
-                          {[tidyPlaceName(deal.address.city), deal.address.region, deal.address.postalCode].filter(Boolean).join(", ")}
-                          <br />
-                          {countryName(deal.address.countryCode)}
-                        </address>
-                      </dd>
-                    </div>
-                  ) : null}
-                </dl>
-              ) : null}
-            </section>
-
-            <Suspense fallback={<DealReviewsSkeleton />}>
-              <DealReviews dealId={deal.id} path={`/deals/${dealPathSegment(deal.slug, deal.shortId)}`} />
-            </Suspense>
           </div>
         </div>
       </div>
@@ -258,10 +282,22 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
 function stickyAction(deal: Deal): StickyAction | null {
   if (deal.expired || deal.availability === "SOLD_OUT") return null;
   if (deal.isOnline && deal.hasOutboundLink) {
-    return { kind: "link", href: `/go/${deal.shortId}?s=deal_bar`, rel: deal.redemptionMethod === "AFFILIATE_LINK" ? "sponsored nofollow noopener" : "nofollow noopener", label: "Get deal", icon: "external" };
+    return {
+      kind: "link",
+      href: `/go/${deal.shortId}?s=deal_bar`,
+      rel: deal.redemptionMethod === "AFFILIATE_LINK" ? "sponsored nofollow noopener" : "nofollow noopener",
+      label: "Get deal",
+      icon: "external",
+    };
   }
   if (deal.redemptionMethod === "IN_STORE" && deal.address) {
-    return { kind: "link", href: `/go/${deal.shortId}?to=directions&s=deal_bar`, rel: "nofollow noopener", label: "Directions", icon: "directions" };
+    return {
+      kind: "link",
+      href: `/go/${deal.shortId}?to=directions&s=deal_bar`,
+      rel: "nofollow noopener",
+      label: "Directions",
+      icon: "directions",
+    };
   }
   if (deal.hasContact && (deal.redemptionMethod === "CONTACT_SELLER" || deal.redemptionMethod === "IN_STORE")) {
     return { kind: "panel", label: "Contact seller" };
@@ -303,7 +339,9 @@ function Gallery({ deal }: { deal: Deal }) {
   const [first, ...rest] = deal.images;
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative -mx-4 aspect-square overflow-hidden bg-tile sm:mx-0 sm:aspect-[16/10] sm:rounded-2xl xl:aspect-[4/3]">
+      <div
+        className={`relative -mx-4 overflow-hidden bg-tile sm:mx-0 sm:rounded-2xl ${first ? "aspect-square sm:aspect-[16/10] xl:aspect-[4/3]" : "aspect-[2/1] sm:aspect-[3/1] xl:aspect-[2/1]"}`}
+      >
         <DealImage
           image={first ?? null}
           icon={deal.category.icon}
@@ -378,7 +416,14 @@ function CtaPanel({ deal }: { deal: Deal }) {
             </Button>
           ) : null}
           <p className="text-xs text-muted-foreground">Show this page at the counter to get the deal.</p>
-          {deal.hasContact ? <ContactSeller dealId={deal.id} title={deal.title} size="default" variant={deal.address ? "outline" : "default"} /> : null}
+          {deal.hasContact ? (
+            <ContactSeller
+              dealId={deal.id}
+              title={deal.title}
+              size="default"
+              variant={deal.address ? "outline" : "default"}
+            />
+          ) : null}
         </>
       ) : (
         <p className="text-sm text-muted-foreground">Contact the seller through their channel to get this deal.</p>
@@ -407,7 +452,13 @@ function CtaPanel({ deal }: { deal: Deal }) {
 async function CollectionSlot({ dealId, path }: { dealId: string; path: string }) {
   const viewer = await getViewer();
   return (
-    <AddToCollection dealId={dealId} signedIn={Boolean(viewer)} returnTo={path} label="Collect" className="w-full justify-center" />
+    <AddToCollection
+      dealId={dealId}
+      signedIn={Boolean(viewer)}
+      returnTo={path}
+      label="Collect"
+      className="w-full justify-center"
+    />
   );
 }
 
@@ -446,9 +497,6 @@ function ChannelCard({ deal }: { deal: Deal }) {
     .map((w) => w[0])
     .join("")
     .toUpperCase();
-  const since = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(
-    new Date(deal.channelSince),
-  );
   return (
     <section
       aria-label="Seller"
@@ -459,7 +507,14 @@ function ChannelCard({ deal }: { deal: Deal }) {
         aria-hidden
       >
         {deal.channel.avatarUrl ? (
-          <FallbackImage src={deal.channel.avatarUrl} alt="" width={88} height={88} className="size-full object-cover" fallback={initials} />
+          <FallbackImage
+            src={deal.channel.avatarUrl}
+            alt=""
+            width={88}
+            height={88}
+            className="size-full object-cover"
+            fallback={initials}
+          />
         ) : (
           initials
         )}
@@ -476,9 +531,8 @@ function ChannelCard({ deal }: { deal: Deal }) {
             <BadgeCheck className="size-4 shrink-0 text-verified" aria-label="Verified business" />
           ) : null}
         </p>
-        <p className="text-xs text-muted-foreground">
-          @{deal.channel.handle} · {deal.channelKind === "BUSINESS" ? "Business" : "Individual seller"} · on{" "}
-          {siteConfig.name} since {since}
+        <p className="truncate text-xs text-muted-foreground">
+          @{deal.channel.handle} · {deal.channelKind === "BUSINESS" ? "Business" : "Individual seller"}
         </p>
       </div>
       <span className="hidden text-right text-xs text-muted-foreground sm:block">

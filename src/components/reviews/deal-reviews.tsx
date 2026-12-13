@@ -35,7 +35,9 @@ export async function DealReviews({ dealId, path }: { dealId: string; path: stri
         ) : null}
       </h2>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-10">
+      <div
+        className={`grid gap-6 lg:gap-10 ${r.items.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]" : ""}`}
+      >
         <div className="flex flex-col gap-4">
           {r.average !== null ? (
             <div className="flex items-center gap-4">
@@ -72,10 +74,12 @@ export async function DealReviews({ dealId, path }: { dealId: string; path: stri
           ) : viewer ? (
             <ReviewForm dealId={dealId} initial={r.mine} />
           ) : (
-            <div className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
-              <p className="font-semibold">Bought this deal?</p>
-              <p className="text-muted-foreground">Sign in to rate it and help others.</p>
-              <Button asChild size="sm" className="self-start">
+            <div className="flex flex-col gap-3 rounded-xl border p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-semibold">Bought this deal?</p>
+                <p className="text-muted-foreground">Sign in to rate it and help others.</p>
+              </div>
+              <Button asChild size="sm" variant="outline" className="self-start sm:self-auto">
                 <Link href={`/login?next=${encodeURIComponent(`${path}#reviews`)}`}>Sign in to review</Link>
               </Button>
             </div>

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Deal page layout (2026-12-13)
+
+- Calmer title (semibold, 20 px), long descriptions fold after 8 lines with "Show more".
+- Phones show photo → price and actions → description → seller → reviews (the seller box used to come before the
+  description). On desktop the right column is no longer sticky, so its lower part is never hidden on short screens.
+- The seller card no longer repeats "on Outlert since" (the trust panel shows it); deals without photos get a short
+  tile instead of a large empty box; the review sign-in prompt spans the width.
+
 ### Deal page sizing (2026-12-13)
 
 - The deal page uses standard sizes again: content capped at 1200 px, title 24 px, price 28 px, default-height
