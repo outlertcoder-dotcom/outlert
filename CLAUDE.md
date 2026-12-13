@@ -322,7 +322,7 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
 - **Sitemaps**: `src/app/sitemap.ts` (pages, categories, shops) + `src/app/(site)/deals/sitemap.ts` (`generateSitemaps`,
   40,000 live deals per file, ordered by id); `robots.ts` lists every file. Going live again (resume/renew) re-checks
   the minimum discount (`assertMinDiscount` in `deals/manage.ts`).
-- **Deal page**: the main action panel has `id="get-deal"`; `StickyDealBar` (below `xl`) shows while it's off-screen; from `xl` the buy box and seller sit in a 380 px right column (not sticky). On phones the order is photo → buy box → description (`DealDescription`, "Show more" past 8 lines) → seller → reviews (the two columns are `display: contents` below `xl`).
+- **Deal page**: the main action panel has `id="get-deal"`; `StickyDealBar` (below `xl`) shows while it's off-screen; from `xl` the buy box and seller sit in a 380 px right column (not sticky). On phones the order is photo → buy box with seller card → description (`DealDescription`, "Show more" past 8 lines) → seller trust panel → reviews (the two columns are `display: contents` below `xl`).
 - **Links**: never put a link inside a checkbox `<label>`; new-tab links are plain `<a target="_blank" rel="noopener
   noreferrer">`. User text with links renders through `LinkifiedText` (no HTML).
 - Scripts that load `.env` must do it inside `main()` (tests import their helpers).

@@ -103,7 +103,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
           </div>
         ) : null}
 
-        {/* Phones: photo → buy box → description → seller → reviews. Desktop: photo, description and reviews on the
+        {/* Phones: photo → buy box + seller card → description → seller trust → reviews. Desktop: photo, description and reviews on the
             left; buy box and seller on the right. The two columns use display:contents on phones to allow that order. */}
         <div className="grid items-start gap-y-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-x-12">
           <div className="contents xl:col-start-1 xl:row-start-1 xl:flex xl:min-w-0 xl:flex-col xl:gap-10">
@@ -240,10 +240,10 @@ export default async function DealPage({ params }: PageProps<"/deals/[slug]">) {
               </dl>
 
               <CtaPanel deal={deal} />
+              <ChannelCard deal={deal} />
             </div>
 
             <div className="order-4 flex flex-col gap-4">
-              <ChannelCard deal={deal} />
               <aside className="flex flex-col gap-3 rounded-2xl bg-tile p-5 text-sm text-muted-foreground">
                 <Suspense fallback={null}>
                   <SellerTrust channelId={deal.channelId} name={deal.channel.name} />

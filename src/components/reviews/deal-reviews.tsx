@@ -74,14 +74,16 @@ export async function DealReviews({ dealId, path }: { dealId: string; path: stri
           ) : viewer ? (
             <ReviewForm dealId={dealId} initial={r.mine} />
           ) : (
-            <div className="flex flex-col gap-3 rounded-xl border p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="font-semibold">Bought this deal?</p>
-                <p className="text-muted-foreground">Sign in to rate it and help others.</p>
+            <div className="@container rounded-xl border p-4 text-sm">
+              <div className="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
+                <div>
+                  <p className="font-semibold">Bought this deal?</p>
+                  <p className="text-muted-foreground">Sign in to rate it and help others.</p>
+                </div>
+                <Button asChild size="sm" variant="outline" className="self-start @md:self-auto">
+                  <Link href={`/login?next=${encodeURIComponent(`${path}#reviews`)}`}>Sign in to review</Link>
+                </Button>
               </div>
-              <Button asChild size="sm" variant="outline" className="self-start sm:self-auto">
-                <Link href={`/login?next=${encodeURIComponent(`${path}#reviews`)}`}>Sign in to review</Link>
-              </Button>
             </div>
           )}
         </div>

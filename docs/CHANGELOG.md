@@ -4,6 +4,7 @@
 
 ### Deal page layout (2026-12-13)
 
+- The seller card sits right under the buttons on every screen size; the review sign-in prompt stacks in narrow columns.
 - Calmer title (semibold, 20 px), long descriptions fold after 8 lines with "Show more".
 - Phones show photo → price and actions → description → seller → reviews (the seller box used to come before the
   description). On desktop the right column is no longer sticky, so its lower part is never hidden on short screens.
