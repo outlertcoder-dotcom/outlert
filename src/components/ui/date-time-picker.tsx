@@ -48,6 +48,9 @@ export function DateTimePicker({
   notBefore,
   notAfter,
   presets,
+  fixedTime,
+  note,
+  clearable = true,
   placeholder = "Pick a date and time",
   invalid,
   describedBy,
@@ -64,6 +67,12 @@ export function DateTimePicker({
   /** Days after this instant's date can't be picked. */
   notAfter?: Date | null;
   presets?: DateTimePreset[];
+  /** Date-only: every pick gets this time (no time field). */
+  fixedTime?: { hour: number; minute: number };
+  /** Footer note; defaults to "Times are in <zone>." Also appended to the shown value when fixedTime is set. */
+  note?: { footer: string; suffix: string };
+  /** Show the Clear button (off for required fields). */
+  clearable?: boolean;
   placeholder?: string;
   invalid?: boolean;
   describedBy?: string;
@@ -79,10 +88,19 @@ export function DateTimePicker({
   const [month, setMonth] = useState<Date>(() => dayOf(wall ?? zonedParts(new Date(), timeZone)));
 
   const display = valid
-    ? new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone }).format(valid)
+    ? new Intl.DateTimeFormat(undefined, {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone,
+      }).format(valid) + (note ? ` ${note.suffix}` : "")
     : null;
 
-  const emit = (w: WallClock) => onChange(zonedTimeToUtc(w, timeZone).toISOString());
+  const emit = (w: WallClock) =>
+    onChange(zonedTimeToUtc(fixedTime ? { ...w, ...fixedTime } : w, timeZone).toISOString());
   const minDay = notBefore ? dayOf(zonedParts(notBefore, timeZone)) : undefined;
   const maxDay = notAfter ? dayOf(zonedParts(notAfter, timeZone)) : undefined;
   const disabled = [...(minDay ? [{ before: minDay }] : []), ...(maxDay ? [{ after: maxDay }] : [])];
@@ -116,7 +134,13 @@ export function DateTimePicker({
       }}
       trigger={trigger}
       title={label}
-      onOpen={() => firstFocus.current?.querySelector<HTMLElement>("button[aria-selected='true'], .rdp-today button, .rdp-day_button:not([disabled])")?.focus({ preventScroll: true })}
+      onOpen={() =>
+        firstFocus.current
+          ?.querySelector<HTMLElement>(
+            "button[aria-selected='true'], .rdp-today button, .rdp-day_button:not([disabled])",
+          )
+          ?.focus({ preventScroll: true })
+      }
       className="sm:w-auto"
     >
       <div className="flex max-h-[min(85dvh,var(--radix-popover-content-available-height,85dvh))] flex-col gap-3 overflow-y-auto p-3">
@@ -150,30 +174,38 @@ export function DateTimePicker({
             showOutsideDays
             onSelect={(d) => {
               if (!d) return;
-              emit({ year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: wall?.hour ?? defaultTime.hour, minute: wall?.minute ?? defaultTime.minute });
+              emit({
+                year: d.getFullYear(),
+                month: d.getMonth() + 1,
+                day: d.getDate(),
+                hour: wall?.hour ?? defaultTime.hour,
+                minute: wall?.minute ?? defaultTime.minute,
+              });
             }}
             classNames={{ root: "rdp-root outlert-rdp" }}
           />
         </div>
         <div className="flex flex-wrap items-end gap-3 border-t pt-3">
-          <label className="flex flex-col gap-1 text-sm font-medium" htmlFor={`${id}-time`}>
-            Time
-            <input
-              id={`${id}-time`}
-              type="time"
-              step={900}
-              disabled={!wall}
-              // Before a day is picked, show the time it will get rather than an empty "--:--".
-              value={`${pad(wall?.hour ?? defaultTime.hour)}:${pad(wall?.minute ?? defaultTime.minute)}`}
-              onChange={(e) => {
-                const [h, m] = e.target.value.split(":").map(Number);
-                if (wall && Number.isFinite(h) && Number.isFinite(m)) emit({ ...wall, hour: h!, minute: m! });
-              }}
-              className="h-10 rounded-lg border border-input bg-background px-3 text-base outline-none [color-scheme:light] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm dark:[color-scheme:dark]"
-            />
-          </label>
+          {fixedTime ? null : (
+            <label className="flex flex-col gap-1 text-sm font-medium" htmlFor={`${id}-time`}>
+              Time
+              <input
+                id={`${id}-time`}
+                type="time"
+                step={900}
+                disabled={!wall}
+                // Before a day is picked, show the time it will get rather than an empty "--:--".
+                value={`${pad(wall?.hour ?? defaultTime.hour)}:${pad(wall?.minute ?? defaultTime.minute)}`}
+                onChange={(e) => {
+                  const [h, m] = e.target.value.split(":").map(Number);
+                  if (wall && Number.isFinite(h) && Number.isFinite(m)) emit({ ...wall, hour: h!, minute: m! });
+                }}
+                className="h-10 rounded-lg border border-input bg-background px-3 text-base [color-scheme:light] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm dark:[color-scheme:dark]"
+              />
+            </label>
+          )}
           <div className="ml-auto flex gap-2">
-            {valid ? (
+            {valid && clearable ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -190,7 +222,9 @@ export function DateTimePicker({
             </Button>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">Times are in {timeZone.replace(/_/g, " ")}.</p>
+        <p className="text-xs text-muted-foreground">
+          {note ? note.footer : `Times are in ${timeZone.replace(/_/g, " ")}.`}
+        </p>
       </div>
     </PickerPanel>
   );

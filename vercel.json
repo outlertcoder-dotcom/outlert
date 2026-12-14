@@ -3,7 +3,7 @@
   "buildCommand": "pnpm db:deploy && pnpm build",
   "regions": ["iad1"],
   "crons": [
-    { "path": "/api/cron/expire-deals", "schedule": "0 0 * * *" },
+    { "path": "/api/cron/expire-deals", "schedule": "5 5 * * *" },
     { "path": "/api/cron/expire-suspensions", "schedule": "10 0 * * *" },
     { "path": "/api/cron/rollup-stats", "schedule": "20 0 * * *" },
     { "path": "/api/cron/trending", "schedule": "30 0 * * *" },

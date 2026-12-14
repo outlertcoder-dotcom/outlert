@@ -13,7 +13,8 @@ export function publicDealWhere(now: Date = new Date()) {
     channel: { status: "ACTIVE" as const, deletedAt: null },
     AND: [
       { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
-      { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+      // Every live deal has an end date; a missing one is never treated as "runs forever".
+      { expiresAt: { gt: now } },
     ],
   };
 }

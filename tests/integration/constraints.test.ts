@@ -57,6 +57,11 @@ describe("pricing integrity (CHECK constraints)", () => {
     expect(await pgError(() => createDeal(channel.id, owner.id, category.id, { shortId: "BAD!" }))).toMatch(
       /short_id_format/,
     );
+    // Live, paused and in-review deals must have an end date; drafts may not have one yet.
+    expect(
+      await pgError(() => createDeal(channel.id, owner.id, category.id, { status: "PUBLISHED", expiresAt: null })),
+    ).toMatch(/live_needs_end_date/);
+    await createDeal(channel.id, owner.id, category.id, { status: "DRAFT", expiresAt: null });
   });
 });
 

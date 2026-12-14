@@ -72,7 +72,7 @@ test.describe("Phase 6 deals", () => {
     await page.getByRole("button", { name: "Move photo 2 earlier" }).click();
     await page.getByRole("button", { name: /^Ends\b/ }).click();
     await page.getByRole("button", { name: "In 1 week" }).click();
-    await expect(page.getByRole("button", { name: /^Ends\b/ })).not.toContainText("No end date");
+    await expect(page.getByRole("button", { name: /^Ends\b/ })).toContainText(/11:59 PM ET/);
 
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByText("Draft saved")).toBeVisible();

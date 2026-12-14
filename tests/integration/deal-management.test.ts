@@ -39,6 +39,7 @@ function form(over: Partial<DealFormInput> = {}): DealFormInput {
     dealPrice: "299",
     redemptionMethod: "IN_STORE",
     location: "channel",
+    expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
     ...over,
   };
 }
@@ -182,7 +183,9 @@ describe("lifecycle", () => {
     expect((await db().deal.findUniqueOrThrow({ where: { id: r.dealId } })).status).toBe("EXPIRED");
     expect((await db().channel.findUniqueOrThrow({ where: { id: channel.id } })).activeDealCount).toBe(0);
     expect(await expireDeals(later)).toBe(0); // idempotent
-    await expect(changeDealStatus(actor, r.dealId, "renew", { expiresAt: new Date(Date.now() - 1000) })).rejects.toMatchObject({ code: "VALIDATION" });
+    // Renew dates snap to 11:59 PM Eastern, so a past day (not "a second ago", which is still today) is rejected.
+    await expect(changeDealStatus(actor, r.dealId, "renew", { expiresAt: new Date(Date.now() - 2 * 86_400_000) })).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(changeDealStatus(actor, r.dealId, "renew", { expiresAt: null })).rejects.toMatchObject({ code: "VALIDATION" });
     const renewed = await changeDealStatus(actor, r.dealId, "renew", { expiresAt: new Date(Date.now() + 7 * 86_400_000) });
     expect(renewed.status).toBe("PUBLISHED");
     expect((await db().channel.findUniqueOrThrow({ where: { id: channel.id } })).activeDealCount).toBe(1);

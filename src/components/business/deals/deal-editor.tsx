@@ -1,5 +1,6 @@
 "use client";
 
+import { DEAL_END_LABEL, DEAL_END_TIME, DEAL_END_ZONE } from "@/lib/deals/expiry";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Eye, Info, Loader2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -40,7 +41,12 @@ import type { DealCard as DealCardData } from "@/server/modules/deals/types";
 import { DealImagesField } from "./deal-images-field";
 import { DealStatusBadge } from "./status-badge";
 
-type Cat = { id: string; name: string; icon: string | null; children: { id: string; name: string; icon: string | null }[] };
+type Cat = {
+  id: string;
+  name: string;
+  icon: string | null;
+  children: { id: string; name: string; icon: string | null }[];
+};
 export type EditorChannel = {
   name: string;
   handle: string;
@@ -98,7 +104,8 @@ export function DealEditor({
   const intent = useRef<"draft" | "publish">("publish");
   const publishSchema = useMemo(() => publishDealSchemaFor(channel.minDiscountPercent), [channel.minDiscountPercent]);
   // Validate with the schema for the button that was pressed.
-  const resolver: Resolver<DealFormInput> = (values, ctx, opts) => zodResolver(intent.current === "publish" ? publishSchema : draftDealSchema)(values, ctx, opts as never) as never;
+  const resolver: Resolver<DealFormInput> = (values, ctx, opts) =>
+    zodResolver(intent.current === "publish" ? publishSchema : draftDealSchema)(values, ctx, opts as never) as never;
   // Deal dates are entered in the seller's time zone (profile, else this browser).
   const timeZone = useSyncExternalStore(
     noop,
@@ -108,14 +115,25 @@ export function DealEditor({
   const [dealCity, setDealCity] = useState<CityChoice | null>(initialCity);
   // "Today" for the end-date calendar, fixed when the editor opens.
   const [openedAt] = useState(() => Date.now());
-  const form = useForm<DealFormInput>({ resolver, defaultValues: defaults, mode: "onSubmit", reValidateMode: "onChange" });
+  const form = useForm<DealFormInput>({
+    resolver,
+    defaultValues: defaults,
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+  });
   const { errors, isSubmitting, isDirty } = form.formState;
   const [previews, setPreviews] = useState(initialPreviews);
   const [submitting, setSubmitting] = useState<null | "draft" | "publish">(null);
   const v = useWatch({ control: form.control }) as DealFormInput;
 
   const draftLike = status === null || status === "DRAFT" || status === "REJECTED";
-  const primaryLabel = draftLike ? (channel.reviewFirst ? "Submit for review" : "Publish deal") : status === "PENDING_REVIEW" ? "Update submission" : "Save changes";
+  const primaryLabel = draftLike
+    ? channel.reviewFirst
+      ? "Submit for review"
+      : "Publish deal"
+    : status === "PENDING_REVIEW"
+      ? "Update submission"
+      : "Save changes";
 
   // Warn before leaving with unsaved changes.
   useEffect(() => {
@@ -140,7 +158,14 @@ export function DealEditor({
   // The platform minimum (deals.minDiscountPercent) for price drops and percent-off offers. Drafts may be below it.
   const min = channel.minDiscountPercent;
   const belowMin = min > 0 && MIN_DISCOUNT_OFFERS.includes(v.offerKind) && discount !== null && discount < min;
-  const leafCats = useMemo(() => categories.flatMap((c) => [{ ...c, label: c.name, parent: null as string | null }, ...c.children.map((ch) => ({ ...ch, label: ch.name, parent: c.name }))]), [categories]);
+  const leafCats = useMemo(
+    () =>
+      categories.flatMap((c) => [
+        { ...c, label: c.name, parent: null as string | null },
+        ...c.children.map((ch) => ({ ...ch, label: ch.name, parent: c.name })),
+      ]),
+    [categories],
+  );
   const categoryChoices = useMemo(() => categoryOptions(categories), [categories]);
   const cat = leafCats.find((c) => c.id === v.categoryId);
 
@@ -161,10 +186,18 @@ export function DealEditor({
     expiresAt: v.expiresAt || null,
     publishedAt: new Date(0).toISOString(),
     rating: null,
-    image: v.images?.[0] && previews[v.images[0].assetId] ? { url: previews[v.images[0].assetId]!, alt: v.images[0].alt || v.title } : null,
+    image:
+      v.images?.[0] && previews[v.images[0].assetId]
+        ? { url: previews[v.images[0].assetId]!, alt: v.images[0].alt || v.title }
+        : null,
     category: { slug: "preview", name: cat?.label ?? "Category", icon: cat?.icon ?? null },
     channel: { handle: channel.handle, name: channel.name, verified: channel.verified, avatarUrl: channel.avatarUrl },
-    location: v.location === "custom" && v.address?.city ? { city: v.address.city, region: v.address.region || null, countryCode: channel.countryCode } : v.location === "channel" && channel.address ? channel.address : null,
+    location:
+      v.location === "custom" && v.address?.city
+        ? { city: v.address.city, region: v.address.region || null, countryCode: channel.countryCode }
+        : v.location === "channel" && channel.address
+          ? channel.address
+          : null,
     coords: null,
   };
 
@@ -175,18 +208,23 @@ export function DealEditor({
       async () => {
         const r = await saveDealAction({ dealId, intent: which, data: form.getValues() });
         if (!r.ok) {
-          for (const [k, msgs] of Object.entries(r.fieldErrors ?? {})) if (msgs?.[0]) form.setError(k as never, { message: msgs[0] });
+          for (const [k, msgs] of Object.entries(r.fieldErrors ?? {}))
+            if (msgs?.[0]) form.setError(k as never, { message: msgs[0] });
           toast.error(r.message);
           focusFirstError(r.fieldErrors ?? {});
           return;
         }
         form.reset(form.getValues());
         const s = r.data.status;
-        if (s === "PUBLISHED") toast.success(status === "PUBLISHED" ? "Changes saved" : "Your deal is live. Followers are being notified.");
+        if (s === "PUBLISHED")
+          toast.success(status === "PUBLISHED" ? "Changes saved" : "Your deal is live. Followers are being notified.");
         else if (s === "PENDING_REVIEW") toast.success("Sent for review. We'll notify you as soon as it's live.");
         else toast.success("Draft saved");
         if (!dealId) router.replace(`/business/deals/${r.data.dealId}/edit`);
-        if (which === "publish") router.push(`/business/deals?tab=${s === "PUBLISHED" ? "live" : s === "PENDING_REVIEW" ? "review" : "drafts"}`);
+        if (which === "publish")
+          router.push(
+            `/business/deals?tab=${s === "PUBLISHED" ? "live" : s === "PENDING_REVIEW" ? "review" : "drafts"}`,
+          );
         else router.refresh();
       },
       (errs) => {
@@ -203,7 +241,11 @@ export function DealEditor({
     for (const p of parts) cur = (cur as Record<string, unknown> | undefined)?.[p];
     return (cur as { message?: string } | undefined)?.message;
   };
-  const reg = (name: Parameters<typeof form.register>[0]) => ({ ...form.register(name), "aria-invalid": Boolean(err(name)) || undefined, "aria-describedby": describedBy(name, err(name)) });
+  const reg = (name: Parameters<typeof form.register>[0]) => ({
+    ...form.register(name),
+    "aria-invalid": Boolean(err(name)) || undefined,
+    "aria-describedby": describedBy(name, err(name)),
+  });
 
   return (
     <form
@@ -216,7 +258,12 @@ export function DealEditor({
     >
       <div className="flex min-w-0 flex-col gap-6">
         {status ? (
-          <div className={cn("flex items-start gap-3 rounded-xl border p-4", status === "REJECTED" ? "border-destructive/40 bg-destructive/5" : "bg-card")}>
+          <div
+            className={cn(
+              "flex items-start gap-3 rounded-xl border p-4",
+              status === "REJECTED" ? "border-destructive/40 bg-destructive/5" : "bg-card",
+            )}
+          >
             <DealStatusBadge status={status} />
             <div className="text-sm">
               <p className="text-muted-foreground">{STATUS_HELP[status]}</p>
@@ -229,16 +276,28 @@ export function DealEditor({
           </div>
         ) : null}
 
-        <nav aria-label="Editor sections" className="sticky top-16 z-10 -mx-1 hidden gap-1 overflow-x-auto bg-background/90 px-1 py-2 backdrop-blur md:flex">
+        <nav
+          aria-label="Editor sections"
+          className="sticky top-16 z-10 -mx-1 hidden gap-1 overflow-x-auto bg-background/90 px-1 py-2 backdrop-blur md:flex"
+        >
           {SECTIONS.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              className="rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
               {s.label}
             </a>
           ))}
         </nav>
 
         <Card id="basics" title="Basics">
-          <Field id="title" label="Title" hint={`${v.title?.length ?? 0}/140 · Say what it is, e.g. “Full bike tune-up with free chain clean”. The price and discount are shown next to it automatically.`} error={err("title")}>
+          <Field
+            id="title"
+            label="Title"
+            hint={`${v.title?.length ?? 0}/140 · Say what it is, e.g. “Full bike tune-up with free chain clean”. The price and discount are shown next to it automatically.`}
+            error={err("title")}
+          >
             <Input id="title" maxLength={140} placeholder="What's the deal?" {...reg("title")} />
           </Field>
           <fieldset className="flex flex-col gap-2">
@@ -247,7 +306,13 @@ export function DealEditor({
               control={form.control}
               name="dealType"
               render={({ field }) => (
-                <RadioCards name="dealType" value={field.value} onChange={field.onChange} options={Object.entries(DEAL_TYPE_OPTIONS).map(([value, o]) => ({ value, ...o }))} columns="sm:grid-cols-3" />
+                <RadioCards
+                  name="dealType"
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={Object.entries(DEAL_TYPE_OPTIONS).map(([value, o]) => ({ value, ...o }))}
+                  columns="sm:grid-cols-3"
+                />
               )}
             />
           </fieldset>
@@ -273,11 +338,21 @@ export function DealEditor({
                 )}
               />
             </Field>
-            <Field id="itemName" label="Product or service name" hint="Optional. Brand and model help buyers search." error={err("itemName")}>
+            <Field
+              id="itemName"
+              label="Product or service name"
+              hint="Optional. Brand and model help buyers search."
+              error={err("itemName")}
+            >
               <Input id="itemName" maxLength={140} placeholder="e.g. Trek FX 2 (2024)" {...reg("itemName")} />
             </Field>
           </div>
-          <Field id="description" label="Description" hint={`${v.description?.length ?? 0}/5000 · What's included, condition, who it's for, anything buyers should know.`} error={err("description")}>
+          <Field
+            id="description"
+            label="Description"
+            hint={`${v.description?.length ?? 0}/5000 · What's included, condition, who it's for, anything buyers should know.`}
+            error={err("description")}
+          >
             <Textarea id="description" rows={7} maxLength={5000} {...reg("description")} />
           </Field>
         </Card>
@@ -285,13 +360,42 @@ export function DealEditor({
         <Card id="offer" title="Price & offer">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">Kind of offer</legend>
-            <Controller control={form.control} name="offerKind" render={({ field }) => <RadioCards name="offerKind" value={field.value} onChange={field.onChange} options={Object.entries(OFFER_OPTIONS).map(([value, o]) => ({ value, ...o }))} columns="sm:grid-cols-5" compact />} />
+            <Controller
+              control={form.control}
+              name="offerKind"
+              render={({ field }) => (
+                <RadioCards
+                  name="offerKind"
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={Object.entries(OFFER_OPTIONS).map(([value, o]) => ({ value, ...o }))}
+                  columns="sm:grid-cols-5"
+                  compact
+                />
+              )}
+            />
           </fieldset>
           {percentOffer ? (
-            <Field id="percentOff" label="Percent off" hint="A whole number, e.g. 20 for “20% off”." error={err("percentOff")} className="sm:max-w-56">
+            <Field
+              id="percentOff"
+              label="Percent off"
+              hint="A whole number, e.g. 20 for “20% off”."
+              error={err("percentOff")}
+              className="sm:max-w-56"
+            >
               <div className="relative">
-                <Input id="percentOff" inputMode="numeric" maxLength={3} placeholder="20" className="pr-8" {...reg("percentOff")} />
-                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden>
+                <Input
+                  id="percentOff"
+                  inputMode="numeric"
+                  maxLength={3}
+                  placeholder="20"
+                  className="pr-8"
+                  {...reg("percentOff")}
+                />
+                <span
+                  className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground"
+                  aria-hidden
+                >
                   %
                 </span>
               </div>
@@ -303,82 +407,210 @@ export function DealEditor({
                   control={form.control}
                   name="currency"
                   render={({ field }) => (
-                    <Combobox id="currency" ref={field.ref} label="Currency" options={CURRENCY_OPTIONS} value={field.value} onChange={(c) => c && field.onChange(c)} onBlur={field.onBlur} searchPlaceholder="Code or name" />
+                    <Combobox
+                      id="currency"
+                      ref={field.ref}
+                      label="Currency"
+                      options={CURRENCY_OPTIONS}
+                      value={field.value}
+                      onChange={(c) => c && field.onChange(c)}
+                      onBlur={field.onBlur}
+                      searchPlaceholder="Code or name"
+                    />
                   )}
                 />
               </Field>
-              <Field id="originalPrice" label={v.offerKind === "PRICE_DROP" ? "Original price" : "Original price (optional)"} hint="Your usual price for the same thing." error={err("originalPrice")}>
+              <Field
+                id="originalPrice"
+                label={v.offerKind === "PRICE_DROP" ? "Original price" : "Original price (optional)"}
+                hint="Your usual price for the same thing."
+                error={err("originalPrice")}
+              >
                 <Input id="originalPrice" inputMode="decimal" placeholder="0.00" {...reg("originalPrice")} />
               </Field>
-              <Field id="dealPrice" label={v.offerKind === "PRICE_DROP" ? "Deal price" : "Deal price (optional)"} error={err("dealPrice")}>
+              <Field
+                id="dealPrice"
+                label={v.offerKind === "PRICE_DROP" ? "Deal price" : "Deal price (optional)"}
+                error={err("dealPrice")}
+              >
                 <Input id="dealPrice" inputMode="decimal" placeholder="0.00" {...reg("dealPrice")} />
               </Field>
             </div>
           )}
           {belowMin && discount !== null ? (
-            <p id="min-discount" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+            <p
+              id="min-discount"
+              className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+              role="alert"
+            >
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
                 <strong className="font-semibold">{minDiscountMessage(discount, min)}.</strong>{" "}
-                {percentOffer ? `Offer at least ${min}% off, or save it as a draft for now.` : Number.isFinite(original) && original > 0 ? `Set the deal price to ${formatMoney(String(maxDealPriceFor(original, min)), v.currency)} or lower.` : null}
+                {percentOffer
+                  ? `Offer at least ${min}% off, or save it as a draft for now.`
+                  : Number.isFinite(original) && original > 0
+                    ? `Set the deal price to ${formatMoney(String(maxDealPriceFor(original, min)), v.currency)} or lower.`
+                    : null}
               </span>
             </p>
           ) : discount !== null && !percentOffer ? (
-            <p className={cn("flex items-start gap-2 rounded-lg p-3 text-sm", discount >= channel.suspiciousDiscount ? "bg-warning/10" : "bg-muted/60")} role="status">
-              {discount >= channel.suspiciousDiscount ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> : <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />}
+            <p
+              className={cn(
+                "flex items-start gap-2 rounded-lg p-3 text-sm",
+                discount >= channel.suspiciousDiscount ? "bg-warning/10" : "bg-muted/60",
+              )}
+              role="status"
+            >
+              {discount >= channel.suspiciousDiscount ? (
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+              ) : (
+                <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              )}
               <span>
-                Buyers will see <strong className="tabular-nums">{Math.round(discount)}% off</strong> ({formatMoney(String(deal), v.currency)} instead of {formatMoney(String(original), v.currency)}). We calculate this for you.
-                {discount >= channel.suspiciousDiscount ? " Discounts this large are checked by our team before or after going live. Use a regular price you've actually charged." : ""}
+                Buyers will see <strong className="tabular-nums">{Math.round(discount)}% off</strong> (
+                {formatMoney(String(deal), v.currency)} instead of {formatMoney(String(original), v.currency)}). We
+                calculate this for you.
+                {discount >= channel.suspiciousDiscount
+                  ? " Discounts this large are checked by our team before or after going live. Use a regular price you've actually charged."
+                  : ""}
               </span>
             </p>
           ) : discount !== null && discount >= channel.suspiciousDiscount ? (
             <p className="flex items-start gap-2 rounded-lg bg-warning/10 p-3 text-sm" role="status">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> Discounts this large are checked by our team before or after going live.
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> Discounts this large are
+              checked by our team before or after going live.
             </p>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="offerSummary" label={v.offerKind === "PRICE_DROP" || v.offerKind === "FREEBIE" || v.offerKind === "PERCENT_OFF" ? "Offer headline (optional)" : "Offer headline"} hint={`${v.offerSummary?.length ?? 0}/80 · Shown on the card, e.g. “20% off all helmets”.`} error={err("offerSummary")}>
+            <Field
+              id="offerSummary"
+              label={
+                v.offerKind === "PRICE_DROP" || v.offerKind === "FREEBIE" || v.offerKind === "PERCENT_OFF"
+                  ? "Offer headline (optional)"
+                  : "Offer headline"
+              }
+              hint={`${v.offerSummary?.length ?? 0}/80 · Shown on the card, e.g. “20% off all helmets”.`}
+              error={err("offerSummary")}
+            >
               <Input id="offerSummary" maxLength={80} {...reg("offerSummary")} />
             </Field>
-            <Field id="couponCode" label="Coupon code (optional)" hint="Buyers can copy it with one tap." error={err("couponCode")}>
-              <Input id="couponCode" maxLength={64} className="font-mono uppercase" autoCapitalize="characters" spellCheck={false} {...reg("couponCode")} />
+            <Field
+              id="couponCode"
+              label="Coupon code (optional)"
+              hint="Buyers can copy it with one tap."
+              error={err("couponCode")}
+            >
+              <Input
+                id="couponCode"
+                maxLength={64}
+                className="font-mono uppercase"
+                autoCapitalize="characters"
+                spellCheck={false}
+                {...reg("couponCode")}
+              />
             </Field>
           </div>
-          <p className="text-xs text-muted-foreground">Prices are shown as provided by you. Outlert doesn&apos;t verify them, so keep them accurate: misleading prices are removed.</p>
+          <p className="text-xs text-muted-foreground">
+            Prices are shown as provided by you. Outlert doesn&apos;t verify them, so keep them accurate: misleading
+            prices are removed.
+          </p>
         </Card>
 
         <Card id="how" title="How buyers get it">
-          <Controller control={form.control} name="redemptionMethod" render={({ field }) => <RadioCards name="redemptionMethod" value={field.value} onChange={field.onChange} options={Object.entries(REDEMPTION_OPTIONS).map(([value, o]) => ({ value, ...o }))} columns="sm:grid-cols-2 lg:grid-cols-4" />} />
+          <Controller
+            control={form.control}
+            name="redemptionMethod"
+            render={({ field }) => (
+              <RadioCards
+                name="redemptionMethod"
+                value={field.value}
+                onChange={field.onChange}
+                options={Object.entries(REDEMPTION_OPTIONS).map(([value, o]) => ({ value, ...o }))}
+                columns="sm:grid-cols-2 lg:grid-cols-4"
+              />
+            )}
+          />
           {v.redemptionMethod === "EXTERNAL_LINK" ? (
-            <Field id="externalUrl" label="Link to the deal" hint="The exact page where buyers can get this offer." error={err("externalUrl")}>
-              <Input id="externalUrl" inputMode="url" placeholder="https://yourshop.com/product" {...reg("externalUrl")} />
+            <Field
+              id="externalUrl"
+              label="Link to the deal"
+              hint="The exact page where buyers can get this offer."
+              error={err("externalUrl")}
+            >
+              <Input
+                id="externalUrl"
+                inputMode="url"
+                placeholder="https://yourshop.com/product"
+                {...reg("externalUrl")}
+              />
             </Field>
           ) : null}
           {v.redemptionMethod === "AFFILIATE_LINK" ? (
-            <Field id="affiliateUrl" label="Affiliate link" hint="We label the deal as an affiliate link and add rel=sponsored, as the FTC requires." error={err("affiliateUrl")}>
-              <Input id="affiliateUrl" inputMode="url" placeholder="https://store.example.com/item?tag=yourtag" {...reg("affiliateUrl")} />
+            <Field
+              id="affiliateUrl"
+              label="Affiliate link"
+              hint="We label the deal as an affiliate link and add rel=sponsored, as the FTC requires."
+              error={err("affiliateUrl")}
+            >
+              <Input
+                id="affiliateUrl"
+                inputMode="url"
+                placeholder="https://store.example.com/item?tag=yourtag"
+                {...reg("affiliateUrl")}
+              />
             </Field>
           ) : null}
           {v.redemptionMethod === "CONTACT_SELLER" ? (
-            <Field id="contactPhone" label="Phone for this deal (optional)" hint={channel.hasContact ? "Leave empty to use your channel's contact details." : "Add a number, or add contact details in Channel settings."} error={err("contactPhone")}>
+            <Field
+              id="contactPhone"
+              label="Phone for this deal (optional)"
+              hint={
+                channel.hasContact
+                  ? "Leave empty to use your channel's contact details."
+                  : "Add a number, or add contact details in Channel settings."
+              }
+              error={err("contactPhone")}
+            >
               <Input id="contactPhone" type="tel" placeholder="+1 512 555 0100" {...reg("contactPhone")} />
             </Field>
           ) : null}
           {v.redemptionMethod === "IN_STORE" || v.redemptionMethod === "CONTACT_SELLER" ? (
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-1 text-sm font-medium">Location</legend>
-              <div className="flex flex-col gap-2 text-sm" role="radiogroup" aria-describedby={err("location") ? "location-error" : undefined}>
+              <div
+                className="flex flex-col gap-2 text-sm"
+                role="radiogroup"
+                aria-describedby={err("location") ? "location-error" : undefined}
+              >
                 {channel.addressLabel ? (
                   <label className="flex items-center gap-2">
-                    <input type="radio" value="channel" {...form.register("location")} className="size-4 accent-[var(--primary)]" /> Use my channel&apos;s location ({channel.addressLabel})
+                    <input
+                      type="radio"
+                      value="channel"
+                      {...form.register("location")}
+                      className="size-4 accent-[var(--primary)]"
+                    />{" "}
+                    Use my channel&apos;s location ({channel.addressLabel})
                   </label>
                 ) : null}
                 <label className="flex items-center gap-2">
-                  <input type="radio" value="custom" {...form.register("location")} className="size-4 accent-[var(--primary)]" /> A different address for this deal
+                  <input
+                    type="radio"
+                    value="custom"
+                    {...form.register("location")}
+                    className="size-4 accent-[var(--primary)]"
+                  />{" "}
+                  A different address for this deal
                 </label>
                 {v.redemptionMethod === "CONTACT_SELLER" ? (
                   <label className="flex items-center gap-2">
-                    <input type="radio" value="none" {...form.register("location")} className="size-4 accent-[var(--primary)]" /> No location (I deliver or ship)
+                    <input
+                      type="radio"
+                      value="none"
+                      {...form.register("location")}
+                      className="size-4 accent-[var(--primary)]"
+                    />{" "}
+                    No location (I deliver or ship)
                   </label>
                 ) : null}
               </div>
@@ -390,8 +622,11 @@ export function DealEditor({
               {v.location === "custom" ? (
                 <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
                   <p className="text-sm sm:col-span-2">
-                    <span className="text-muted-foreground">Country:</span> <strong className="font-medium">{countryName(channel.countryCode)}</strong>
-                    <span className="block text-xs text-muted-foreground">Deals are listed in your channel&apos;s country.</span>
+                    <span className="text-muted-foreground">Country:</span>{" "}
+                    <strong className="font-medium">{countryName(channel.countryCode)}</strong>
+                    <span className="block text-xs text-muted-foreground">
+                      Deals are listed in your channel&apos;s country.
+                    </span>
                   </p>
                   {err("address.countryCode") ? (
                     <p className="text-sm font-medium text-destructive sm:col-span-2" role="alert">
@@ -414,7 +649,11 @@ export function DealEditor({
                             setDealCity(c);
                             field.onChange(c?.id ?? null);
                             form.setValue("address.city", c?.name ?? "", { shouldDirty: true });
-                            form.setValue("address.region", c ? ((channel.countryCode === "US" ? c.regionCode : c.region) ?? "") : "", { shouldDirty: true });
+                            form.setValue(
+                              "address.region",
+                              c ? ((channel.countryCode === "US" ? c.regionCode : c.region) ?? "") : "",
+                              { shouldDirty: true },
+                            );
                             form.setValue("address.countryCode", channel.countryCode);
                           }}
                         />
@@ -422,14 +661,32 @@ export function DealEditor({
                     />
                   </Field>
                   <Field id="address.region" label={regionLabel(channel.countryCode)} hint="Filled in from the city.">
-                    <Input id="address.region" readOnly aria-readonly value={dealCity?.region ?? v.address?.region ?? ""} placeholder="—" aria-describedby="address.region-hint" className="bg-muted/40" />
+                    <Input
+                      id="address.region"
+                      readOnly
+                      aria-readonly
+                      value={dealCity?.region ?? v.address?.region ?? ""}
+                      placeholder="—"
+                      aria-describedby="address.region-hint"
+                      className="bg-muted/40"
+                    />
                   </Field>
-                  <Field id="address.line1" label="Street address (optional)" error={err("address.line1")} className="sm:col-span-2">
+                  <Field
+                    id="address.line1"
+                    label="Street address (optional)"
+                    error={err("address.line1")}
+                    className="sm:col-span-2"
+                  >
                     <Input id="address.line1" autoComplete="address-line1" {...reg("address.line1")} />
                   </Field>
                   {channel.countryCode === "US" ? (
                     <Field id="address.postalCode" label="ZIP code (optional)" error={err("address.postalCode")}>
-                      <Input id="address.postalCode" autoComplete="postal-code" inputMode="numeric" {...reg("address.postalCode")} />
+                      <Input
+                        id="address.postalCode"
+                        autoComplete="postal-code"
+                        inputMode="numeric"
+                        {...reg("address.postalCode")}
+                      />
                     </Field>
                   ) : null}
                 </div>
@@ -442,7 +699,15 @@ export function DealEditor({
           <Controller
             control={form.control}
             name="images"
-            render={({ field }) => <DealImagesField value={field.value ?? []} onChange={(x) => field.onChange(x)} previews={previews} onPreview={(id, url) => setPreviews((p) => ({ ...p, [id]: url }))} error={err("images")} />}
+            render={({ field }) => (
+              <DealImagesField
+                value={field.value ?? []}
+                onChange={(x) => field.onChange(x)}
+                previews={previews}
+                onPreview={(id, url) => setPreviews((p) => ({ ...p, [id]: url }))}
+                error={err("images")}
+              />
+            )}
           />
         </Card>
 
@@ -473,18 +738,26 @@ export function DealEditor({
               control={form.control}
               name="expiresAt"
               render={({ field }) => (
-                <Field id="expiresAt" label="Ends (optional)" hint="We hide the deal automatically after this." error={err("expiresAt")}>
+                <Field
+                  id="expiresAt"
+                  label="Ends"
+                  hint={`The deal ends at ${DEAL_END_LABEL} on this date and is then hidden automatically.`}
+                  error={err("expiresAt")}
+                >
                   <DateTimePicker
                     id="expiresAt"
                     ref={field.ref}
                     label="Ends"
                     value={field.value ?? ""}
                     onChange={field.onChange}
-                    timeZone={timeZone}
-                    defaultTime={{ hour: 23, minute: 59 }}
+                    timeZone={DEAL_END_ZONE}
+                    fixedTime={DEAL_END_TIME}
+                    note={{ footer: `Deals end at ${DEAL_END_LABEL} on the chosen date.`, suffix: "ET" }}
+                    clearable={false}
                     notBefore={new Date(Math.max(openedAt, v.startsAt ? new Date(v.startsAt).getTime() || 0 : 0))}
+                    notAfter={new Date(openedAt + 365 * 86_400_000)}
                     presets={END_PRESETS}
-                    placeholder="No end date"
+                    placeholder="Choose the end date"
                     invalid={Boolean(err("expiresAt"))}
                     describedBy={describedBy("expiresAt", err("expiresAt"), true)}
                   />
@@ -499,18 +772,27 @@ export function DealEditor({
               </Select>
             </Field>
           </div>
-          <Field id="terms" label="Terms (optional)" hint="Conditions, exclusions, limits per customer." error={err("terms")}>
+          <Field
+            id="terms"
+            label="Terms (optional)"
+            hint="Conditions, exclusions, limits per customer."
+            error={err("terms")}
+          >
             <Textarea id="terms" rows={3} maxLength={3000} {...reg("terms")} />
           </Field>
         </Card>
 
-        <div id="publish" className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+        <div
+          id="publish"
+          className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border"
+        >
           <p className="mr-auto flex items-center gap-1.5 text-xs text-muted-foreground">
             {belowMin ? (
               <span className="font-medium text-destructive">Deals need at least {min}% off to be published.</span>
             ) : draftLike && channel.reviewFirst ? (
               <>
-                <ShieldCheck className="size-4 text-primary" aria-hidden /> New channels&apos; first deals are reviewed before going live, usually within a few hours.
+                <ShieldCheck className="size-4 text-primary" aria-hidden /> New channels&apos; first deals are reviewed
+                before going live, usually within a few hours.
               </>
             ) : isDirty ? (
               "Unsaved changes"
@@ -526,7 +808,11 @@ export function DealEditor({
               {submitting === "draft" ? <Loader2 className="animate-spin" aria-hidden /> : null} Save draft
             </Button>
           ) : null}
-          <Button type="submit" disabled={isSubmitting || belowMin} aria-describedby={belowMin ? "min-discount" : undefined}>
+          <Button
+            type="submit"
+            disabled={isSubmitting || belowMin}
+            aria-describedby={belowMin ? "min-discount" : undefined}
+          >
             {submitting === "publish" ? <Loader2 className="animate-spin" aria-hidden /> : null} {primaryLabel}
           </Button>
         </div>
@@ -540,7 +826,9 @@ export function DealEditor({
           <div inert aria-hidden="true" className="pointer-events-none">
             <DealCard deal={previewCard} now={0} />
           </div>
-          <p className="text-xs text-muted-foreground">Cards show the cover photo, price, your channel and the end date.</p>
+          <p className="text-xs text-muted-foreground">
+            Cards show the cover photo, price, your channel and the end date.
+          </p>
         </div>
       </aside>
     </form>
@@ -551,13 +839,28 @@ function focusFirstError(errs: FieldErrors | Record<string, unknown>) {
   const first = Object.keys(errs)[0];
   if (!first) return;
   const sub = (errs as Record<string, Record<string, unknown>>)[first];
-  const id = first === "address" && sub && typeof sub === "object" ? `address.${Object.keys(sub).find((k) => k !== "message" && k !== "type" && k !== "ref") ?? "city"}` : first;
-  const el = document.getElementById(id) ?? document.getElementById(first === "images" ? "photos" : first === "location" ? "how" : first);
+  const id =
+    first === "address" && sub && typeof sub === "object"
+      ? `address.${Object.keys(sub).find((k) => k !== "message" && k !== "type" && k !== "ref") ?? "city"}`
+      : first;
+  const el =
+    document.getElementById(id) ??
+    document.getElementById(first === "images" ? "photos" : first === "location" ? "how" : first);
   el?.scrollIntoView({ behavior: "smooth", block: "center" });
   if (el instanceof HTMLElement && "focus" in el) setTimeout(() => el.focus({ preventScroll: true }), 300);
 }
 
-function Card({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
+function Card({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-32 rounded-xl border bg-card">
       <header className="border-b px-5 py-4 sm:px-6">
@@ -571,7 +874,21 @@ function Card({ id, title, description, children }: { id: string; title: string;
   );
 }
 
-function RadioCards({ name, value, onChange, options, columns, compact }: { name: string; value: string; onChange: (v: string) => void; options: { value: string; label: string; hint: string }[]; columns: string; compact?: boolean }) {
+function RadioCards({
+  name,
+  value,
+  onChange,
+  options,
+  columns,
+  compact,
+}: {
+  name: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string; hint: string }[];
+  columns: string;
+  compact?: boolean;
+}) {
   return (
     <div role="radiogroup" className={cn("grid gap-2", columns)}>
       {options.map((o) => (
@@ -583,7 +900,14 @@ function RadioCards({ name, value, onChange, options, columns, compact }: { name
             compact && "p-2.5",
           )}
         >
-          <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
+          <input
+            type="radio"
+            name={name}
+            value={o.value}
+            checked={value === o.value}
+            onChange={() => onChange(o.value)}
+            className="sr-only"
+          />
           <span className="text-sm font-medium">{o.label}</span>
           <span className="text-xs text-muted-foreground">{o.hint}</span>
         </label>

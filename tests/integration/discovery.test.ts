@@ -1,15 +1,20 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Server code reads request headers for analytics context; give it a real browser UA.
-const headerBag = new Headers({ "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15", "x-forwarded-for": "203.0.113.9" });
+const headerBag = new Headers({
+  "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15",
+  "x-forwarded-for": "203.0.113.9",
+});
 vi.mock("next/headers", () => ({ headers: async () => headerBag, cookies: async () => ({ get: () => undefined }) }));
 
 import { PAGE_SIZE, parseFilters } from "@/lib/deals/filters";
 import { dedupeKeyFor, recordEvents, visitorIdFor } from "@/server/modules/analytics/events";
 import { recomputeTrending } from "@/server/modules/analytics/trending";
 import { recordDealView, revealContact, setSaved } from "@/server/modules/deals/engagement";
-import { getPublicDeal, listDeals, nearbyDeals, searchDealIds, toCard } from "@/server/modules/deals/queries";
+import { getPublicDeal, listDeals, nearbyDeals, toCard } from "@/server/modules/deals/queries";
+import { planSearch, resolveQueryPlace, searchDealIds } from "@/server/modules/deals/search";
 import { lookupPostalCode, nearestPlace, searchPlaces } from "@/server/modules/geo/service";
+import { fixtureRows, loadCities } from "../../scripts/import-cities";
 import { loadFixture } from "../../scripts/import-postal-codes";
 import { createCategory, createUser, db, resetDatabase } from "./helpers";
 
@@ -17,11 +22,36 @@ const AUSTIN = { lat: 30.2672, lng: -97.7431, city: "Austin", region: "TX" };
 let seq = 0;
 let ctx: { userId: string; catId: string; childCatId: string };
 
-async function makeChannel(opts: { where?: { city: string; region: string; lat: number; lng: number; line1?: string } | null; showAddress?: boolean; phone?: string } = {}) {
+async function makeChannel(
+  opts: {
+    where?: { city: string; region: string; lat: number; lng: number; line1?: string } | null;
+    showAddress?: boolean;
+    phone?: string;
+  } = {},
+) {
   const owner = await createUser();
-  const address = opts.where ? await db().address.create({ data: { city: opts.where.city, region: opts.where.region, countryCode: "US", latitude: opts.where.lat, longitude: opts.where.lng, line1: opts.where.line1 ?? null, postalCode: "78701" } }) : null;
+  const address = opts.where
+    ? await db().address.create({
+        data: {
+          city: opts.where.city,
+          region: opts.where.region,
+          countryCode: "US",
+          latitude: opts.where.lat,
+          longitude: opts.where.lng,
+          line1: opts.where.line1 ?? null,
+          postalCode: "78701",
+        },
+      })
+    : null;
   const channel = await db().channel.create({
-    data: { ownerId: owner.id, handle: `ch_${++seq}_${Date.now() % 100000}`, name: `Channel ${seq}`, addressId: address?.id ?? null, showAddress: opts.showAddress ?? false, phoneE164: opts.phone ?? null },
+    data: {
+      ownerId: owner.id,
+      handle: `ch_${++seq}_${Date.now() % 100000}`,
+      name: `Channel ${seq}`,
+      addressId: address?.id ?? null,
+      showAddress: opts.showAddress ?? false,
+      phoneE164: opts.phone ?? null,
+    },
   });
   return { owner, channel };
 }
@@ -41,6 +71,7 @@ async function makeDeal(channelId: string, authorId: string, over: Record<string
       offerKind: "OTHER",
       status: "PUBLISHED",
       publishedAt: new Date(Date.now() - seq * 60_000),
+      expiresAt: new Date(Date.now() + 7 * 86_400_000),
       ...over,
     },
   });
@@ -68,7 +99,15 @@ describe("geo service", () => {
 
 describe("filters", () => {
   it("falls back to defaults on bad input instead of throwing", () => {
-    const f = parseFilters({ sort: "bogus", minDiscount: "200", page: "-3", radius: "33", how: "online", type: "SERVICE", q: "  bike " });
+    const f = parseFilters({
+      sort: "bogus",
+      minDiscount: "200",
+      page: "-3",
+      radius: "33",
+      how: "online",
+      type: "SERVICE",
+      q: "  bike ",
+    });
     expect(f).toMatchObject({ how: "online", type: "SERVICE", q: "bike" });
     expect(f.sort).toBeUndefined();
     expect(f.minDiscount).toBeUndefined();
@@ -86,10 +125,17 @@ describe("near scope", () => {
     const o = await makeChannel({ where: null });
     // Address we couldn't geocode: still matched by city name.
     const noGeo = await db().address.create({ data: { city: "austin", region: "TX", countryCode: "US" } });
-    const g = await db().channel.create({ data: { ownerId: (await createUser()).id, handle: `ch_nogeo_${seq++}`, name: "No geo", addressId: noGeo.id } });
+    const g = await db().channel.create({
+      data: { ownerId: (await createUser()).id, handle: `ch_nogeo_${seq++}`, name: "No geo", addressId: noGeo.id },
+    });
     local = (await makeDeal(a.channel.id, a.owner.id)).id;
     far = (await makeDeal(d.channel.id, d.owner.id)).id;
-    online = (await makeDeal(o.channel.id, o.owner.id, { redemptionMethod: "EXTERNAL_LINK", externalUrl: "https://example.com/x" })).id;
+    online = (
+      await makeDeal(o.channel.id, o.owner.id, {
+        redemptionMethod: "EXTERNAL_LINK",
+        externalUrl: "https://example.com/x",
+      })
+    ).id;
     cityOnly = (await makeDeal(g.id, g.ownerId)).id;
   });
 
@@ -144,7 +190,10 @@ describe("visibility", () => {
   });
 
   it("never exposes a private channel's street address, and blurs its coordinates", async () => {
-    const { owner, channel } = await makeChannel({ where: { city: "Austin", region: "TX", lat: 30.123456, lng: -97.654321, line1: "12 Home St" }, showAddress: false });
+    const { owner, channel } = await makeChannel({
+      where: { city: "Austin", region: "TX", lat: 30.123456, lng: -97.654321, line1: "12 Home St" },
+      showAddress: false,
+    });
     const deal = await makeDeal(channel.id, owner.id, { redemptionMethod: "CONTACT_SELLER" });
     const detail = await getPublicDeal(deal.shortId);
     expect(detail?.address).toMatchObject({ city: "Austin", line1: null, postalCode: null });
@@ -160,7 +209,10 @@ describe("search", () => {
   it("matches words, typos and seller names; ranks title matches first", async () => {
     const { owner, channel } = await makeChannel();
     await db().channel.update({ where: { id: channel.id }, data: { name: "Gadget Garage" } });
-    const vac = await makeDeal(channel.id, owner.id, { title: "Robot vacuum cleaner half price", description: "Great vacuum" });
+    const vac = await makeDeal(channel.id, owner.id, {
+      title: "Robot vacuum cleaner half price",
+      description: "Great vacuum",
+    });
     const other = await makeDeal(channel.id, owner.id, { title: "Desk lamp", description: "Bright" });
     expect(await searchDealIds("vacuum")).toContain(vac.id);
     expect(await searchDealIds("vaccum")).toContain(vac.id); // typo
@@ -171,6 +223,60 @@ describe("search", () => {
     const page = await listDeals({ q: "vacuum" }, { area: null });
     expect(page.sort).toBe("relevance");
     expect(page.items[0]?.id).toBe(vac.id);
+  });
+
+  it("matches categories, brands and typos, and ranks local deals near a place named in the query", async () => {
+    await loadCities(db(), fixtureRows(), false);
+    const austin = await makeChannel({ where: AUSTIN });
+    const roundRock = await makeChannel({ where: { city: "Round Rock", region: "TX", lat: 30.5083, lng: -97.6789 } });
+    const dallas = await makeChannel({ where: { city: "Dallas", region: "TX", lat: 32.7831, lng: -96.8067 } });
+    const near = await makeDeal(austin.channel.id, austin.owner.id, {
+      title: "Wood-fired pizza two for one",
+      description: "Any large pie",
+    });
+    const mid = await makeDeal(roundRock.channel.id, roundRock.owner.id, {
+      title: "Family pizza night deal",
+      description: "Two pizzas and a salad",
+    });
+    const far = await makeDeal(dallas.channel.id, dallas.owner.id, {
+      title: "Pizza by the slice $2",
+      description: "Lunch only",
+    });
+    const brand = await makeDeal(dallas.channel.id, dallas.owner.id, {
+      title: "Wireless earbuds sale",
+      itemName: "Sennheiser Momentum",
+      description: "Noise cancelling",
+    });
+    const ended = await makeDeal(austin.channel.id, austin.owner.id, {
+      title: "Pizza oven clearance",
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+
+    // Brand and category words match; a misspelt brand still does.
+    expect(await searchDealIds("sennheiser")).toContain(brand.id);
+    expect(await searchDealIds("senheiser")).toContain(brand.id);
+    expect(await searchDealIds("phones")).toEqual(expect.arrayContaining([near.id, brand.id])); // category "phones-t"
+
+    // "pizza in austin": Austin first, then Round Rock (nearby), then Dallas; never the ended deal.
+    const place = await resolveQueryPlace("pizza in austin");
+    expect(place).toMatchObject({ text: "pizza", center: { city: "Austin", region: "TX", label: "Austin, TX" } });
+    const plan = await planSearch("pizza in austin", null);
+    expect(plan.ids.filter((id) => [near.id, mid.id, far.id].includes(id))).toEqual([near.id, mid.id, far.id]);
+    expect(plan.ids).not.toContain(ended.id);
+    expect(plan.area).toMatchObject({ city: "Austin", radiusMiles: 100 });
+    expect(plan.place).toEqual({ label: "Austin, TX", kind: "city" });
+    // ZIP codes and "city state" work too; small words are not mistaken for places.
+    expect((await resolveQueryPlace("pizza 78701")).center?.city).toBe("Austin");
+    expect((await resolveQueryPlace("pizza dallas tx")).center?.label).toBe("Dallas, TX");
+    expect(await resolveQueryPlace("iphone case")).toMatchObject({ text: "iphone case", center: null, region: null });
+    expect((await resolveQueryPlace("deals in texas")).region).toEqual({ code: "TX", label: "Texas" });
+
+    // The listing uses the place: Dallas is outside 100 mi of Austin, so its local deal is left out.
+    const page = await listDeals({ q: "pizza in austin" }, { area: null });
+    expect(page.searchPlace).toEqual({ label: "Austin, TX", kind: "city" });
+    expect(page.items.map((d) => d.id)).toEqual([near.id, mid.id]);
+    const everywhere = await listDeals({ q: "pizza in austin", scope: "everywhere" }, { area: null });
+    expect(everywhere.items.map((d) => d.id)).toEqual([near.id, mid.id, far.id]);
   });
 
   it("paginates with stable totals", async () => {
@@ -203,7 +309,12 @@ describe("engagement", () => {
     const deal = await makeDeal(channel.id, owner.id);
     await recordDealView(deal, ctx.userId, "deal", headerBag);
     await recordDealView(deal, ctx.userId, "deal", headerBag);
-    await recordDealView(deal, null, "deal", new Headers({ "user-agent": "Googlebot/2.1 (+http://www.google.com/bot.html)" }));
+    await recordDealView(
+      deal,
+      null,
+      "deal",
+      new Headers({ "user-agent": "Googlebot/2.1 (+http://www.google.com/bot.html)" }),
+    );
     await recordDealView(deal, owner.id, "deal", headerBag);
     expect((await db().deal.findUniqueOrThrow({ where: { id: deal.id } })).viewCount).toBe(1);
     expect(await db().dealViewHistory.count({ where: { dealId: deal.id } })).toBe(1);
@@ -229,7 +340,9 @@ describe("analytics", () => {
     expect(visitorIdFor({ ip: "203.0.113.9", userAgent: "UA" }, new Date("2026-11-19T23:00:00Z"))).toBe(a);
     expect(visitorIdFor({ ip: "203.0.113.9", userAgent: "UA" }, new Date("2026-11-20T01:00:00Z"))).not.toBe(a);
     expect(a).not.toContain("203");
-    expect(visitorIdFor({ userId: "u1", ip: "1.1.1.1", userAgent: null })).toBe(visitorIdFor({ userId: "u1", ip: "2.2.2.2", userAgent: "x" }));
+    expect(visitorIdFor({ userId: "u1", ip: "1.1.1.1", userAgent: null })).toBe(
+      visitorIdFor({ userId: "u1", ip: "2.2.2.2", userAgent: "x" }),
+    );
   });
 
   it("dedupes repeat views and bumps counters once", async () => {
@@ -249,8 +362,10 @@ describe("analytics", () => {
     const hot = await makeDeal(channel.id, owner.id, { publishedAt: new Date(Date.now() - 3_600_000) });
     const cold = await makeDeal(channel.id, owner.id, { publishedAt: new Date(Date.now() - 3_600_000) });
     const old = await makeDeal(channel.id, owner.id, { publishedAt: new Date(Date.now() - 60 * 3_600_000) });
-    for (let i = 0; i < 5; i++) await recordEvents([{ type: "VIEW", dealId: hot.id, channelId: channel.id, visitorId: `v${i}` }]);
-    for (let i = 0; i < 5; i++) await recordEvents([{ type: "VIEW", dealId: old.id, channelId: channel.id, visitorId: `v${i}` }]);
+    for (let i = 0; i < 5; i++)
+      await recordEvents([{ type: "VIEW", dealId: hot.id, channelId: channel.id, visitorId: `v${i}` }]);
+    for (let i = 0; i < 5; i++)
+      await recordEvents([{ type: "VIEW", dealId: old.id, channelId: channel.id, visitorId: `v${i}` }]);
     await recomputeTrending();
     const score = async (id: string) => (await db().deal.findUniqueOrThrow({ where: { id } })).trendingScore;
     expect(await score(hot.id)).toBeGreaterThan(await score(cold.id));
@@ -261,10 +376,24 @@ describe("analytics", () => {
 describe("cards", () => {
   it("serializes to plain JSON with online deals carrying no location", async () => {
     const o = await makeChannel({ where: { city: "Austin", region: "TX", lat: 30.27, lng: -97.74 } });
-    const deal = await makeDeal(o.channel.id, o.owner.id, { redemptionMethod: "AFFILIATE_LINK", affiliateUrl: "https://example.com/a", originalPrice: "100", dealPrice: "60", discountPercent: "40", offerKind: "PRICE_DROP" });
+    const deal = await makeDeal(o.channel.id, o.owner.id, {
+      redemptionMethod: "AFFILIATE_LINK",
+      affiliateUrl: "https://example.com/a",
+      originalPrice: "100",
+      dealPrice: "60",
+      discountPercent: "40",
+      offerKind: "PRICE_DROP",
+    });
     const { cardSelect } = await import("@/server/modules/deals/queries");
     const card = toCard(await db().deal.findUniqueOrThrow({ where: { id: deal.id }, select: cardSelect }), AUSTIN);
-    expect(card).toMatchObject({ isOnline: true, location: null, coords: null, dealPrice: "60", discountPercent: 40, href: `/deals/deal-${deal.shortId}` });
+    expect(card).toMatchObject({
+      isOnline: true,
+      location: null,
+      coords: null,
+      dealPrice: "60",
+      discountPercent: 40,
+      href: `/deals/deal-${deal.shortId}`,
+    });
     expect(() => JSON.parse(JSON.stringify(card))).not.toThrow();
   });
 });

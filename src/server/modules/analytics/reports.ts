@@ -172,7 +172,7 @@ export async function platformReport(range: DayRange) {
     rows(prev.from, prev.to),
     db.user.count({ where: { deletedAt: null } }),
     db.channel.count({ where: { deletedAt: null, status: "ACTIVE" } }),
-    db.deal.count({ where: { deletedAt: null, status: "PUBLISHED", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } }),
+    db.deal.count({ where: { deletedAt: null, status: "PUBLISHED", expiresAt: { gt: now } } }),
     db.deal.count({ where: { deletedAt: null, status: "EXPIRED" } }),
     db.deal.count({ where: { deletedAt: null, status: "PENDING_REVIEW" } }),
     getSetting<number>("analytics.rawRetentionDays"),

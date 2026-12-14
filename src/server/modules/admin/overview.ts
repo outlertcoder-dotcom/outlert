@@ -16,7 +16,7 @@ export async function adminOverview(actor: Actor) {
     const [users, newUsers, live] = await Promise.all([
       db.user.count({ where: { deletedAt: null } }),
       db.user.count({ where: { createdAt: { gte: since } } }),
-      db.deal.count({ where: { status: "PUBLISHED", deletedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] } }),
+      db.deal.count({ where: { status: "PUBLISHED", deletedAt: null, expiresAt: { gt: new Date() } } }),
     ]);
     out.push({ label: "Members", value: users }, { label: "New members, 7 days", value: newUsers }, { label: "Live deals", value: live });
   }

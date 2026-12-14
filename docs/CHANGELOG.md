@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Mandatory end dates, place-aware search (2026-12-14)
+
+- **Every deal has an end date.** The editor's "Ends" field is required to publish (drafts may leave it empty) and is
+  date-only: deals end at **11:59 PM Eastern Time** on that date (EST/EDT handled). The server snaps any submitted time to
+  that moment, renew needs a date, and resume refuses a deal without one. The database now rejects a live, paused or
+  in-review deal without an end date. Listings, search and categories hide a deal the moment it ends (no waiting for
+  the daily job, which now runs just after 11:59 PM ET).
+- **Existing deals without an end date** were given one: 11:59 PM ET, 30 days after the release (or after their
+  scheduled start). They are never treated as running forever; sellers can change the date.
+- Deal pages show the exact end in Eastern Time ("Ends in 6 days · Dec 20, 2026, 11:59 PM ET").
+- **Search** also matches categories, brands and shop names, tolerates typos, and understands places: "pizza in
+  Austin", "oil change 78704", "tacos san antonio tx" or "deals in Texas". Deals near the place come first, then the
+  surrounding area; results say which place was used, with a "Search everywhere" link. Saved-search alerts use the
+  same search. New trigram index on brand names.
+
 ### Deal page layout (2026-12-13)
 
 - The seller card (name, handle, followers) is the first thing on the page, above the photo; the review sign-in prompt

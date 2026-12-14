@@ -1,14 +1,43 @@
 "use client";
 
-import { Archive, Copy, ExternalLink, MoreHorizontal, Pause, Pencil, Play, RefreshCw, RotateCcw, Send, Trash2, Undo2 } from "lucide-react";
+import { DEAL_END_LABEL, dealEndOnDate, easternDate } from "@/lib/deals/expiry";
+import {
+  Archive,
+  Copy,
+  ExternalLink,
+  MoreHorizontal,
+  Pause,
+  Pencil,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import type { DealStatus } from "@/generated/prisma/enums";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { canSeller } from "@/lib/deals/lifecycle";
 import { changeDealStatusAction, duplicateDealAction } from "@/server/modules/deals/actions";
 
@@ -24,23 +53,30 @@ const DONE: Record<Action, string> = {
   delete: "Deal deleted",
 };
 
-function toLocalInput(d: Date) {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-export function DealRowActions({ dealId, status, title, href }: { dealId: string; status: DealStatus; title: string; href: string | null }) {
+export function DealRowActions({
+  dealId,
+  status,
+  title,
+  href,
+}: {
+  dealId: string;
+  status: DealStatus;
+  title: string;
+  href: string | null;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [confirm, setConfirm] = useState<null | "delete" | "renew">(null);
-  const [renewAt, setRenewAt] = useState(() => toLocalInput(new Date(Date.now() + 14 * 86_400_000)));
-  const [minRenew] = useState(() => toLocalInput(new Date(Date.now() + 3_600_000)));
+  const [renewOn, setRenewOn] = useState(() => easternDate(new Date(Date.now() + 14 * 86_400_000)));
+  const [minRenew] = useState(() => easternDate(new Date()));
+  const [maxRenew] = useState(() => easternDate(new Date(Date.now() + 365 * 86_400_000)));
 
   const run = (action: Action, expiresAt?: string | null) =>
     start(async () => {
       const r = await changeDealStatusAction({ dealId, action, expiresAt });
       if (!r.ok) return void toast.error(r.message);
-      if (action === "resume" && r.data.status === "EXPIRED") toast.info("Its end date has passed, so it's now expired. Renew it to go live.");
+      if (action === "resume" && r.data.status === "EXPIRED")
+        toast.info("Its end date has passed, so it's now expired. Renew it to go live.");
       else if (r.data.status === "PENDING_REVIEW") toast.success("Sent for review. We'll notify you when it's live.");
       else toast.success(DONE[action]);
       setConfirm(null);
@@ -120,7 +156,10 @@ export function DealRowActions({ dealId, status, title, href }: { dealId: string
             </DropdownMenuItem>
           ) : null}
           {canSeller("delete", status) ? (
-            <DropdownMenuItem onSelect={() => setConfirm("delete")} className="text-destructive focus:text-destructive [&_svg]:text-destructive">
+            <DropdownMenuItem
+              onSelect={() => setConfirm("delete")}
+              className="text-destructive focus:text-destructive [&_svg]:text-destructive"
+            >
               <Trash2 /> Delete
             </DropdownMenuItem>
           ) : null}
@@ -131,7 +170,10 @@ export function DealRowActions({ dealId, status, title, href }: { dealId: string
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this deal?</AlertDialogTitle>
-            <AlertDialogDescription>&ldquo;{title}&rdquo; will disappear from Outlert and from your list. Links to it will stop working. Archive it instead if you might reuse it.</AlertDialogDescription>
+            <AlertDialogDescription>
+              &ldquo;{title}&rdquo; will disappear from Outlert and from your list. Links to it will stop working.
+              Archive it instead if you might reuse it.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
@@ -152,18 +194,31 @@ export function DealRowActions({ dealId, status, title, href }: { dealId: string
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Renew this deal</AlertDialogTitle>
-            <AlertDialogDescription>Pick a new end date. Renewed deals go back into feeds as fresh, after the usual checks.</AlertDialogDescription>
+            <AlertDialogDescription>
+              Pick a new end date. The deal ends at {DEAL_END_LABEL} on that day. Renewed deals go back into feeds as
+              fresh, after the usual checks.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             New end date
-            <input type="datetime-local" value={renewAt} min={minRenew} onChange={(e) => setRenewAt(e.target.value)} className="h-10 rounded-md border bg-card px-3 text-sm font-normal" />
+            <input
+              type="date"
+              required
+              value={renewOn}
+              min={minRenew}
+              max={maxRenew}
+              onChange={(e) => setRenewOn(e.target.value)}
+              className="h-10 rounded-md border bg-card px-3 text-sm font-normal"
+            />
           </label>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
-                run("renew", renewAt ? new Date(renewAt).toISOString() : null);
+                const end = dealEndOnDate(renewOn);
+                if (!end) return void toast.error("Pick the date the deal ends.");
+                run("renew", end.toISOString());
               }}
             >
               Renew deal

@@ -622,6 +622,7 @@ model Deal {
   @@index([authorId])
   @@index([searchVector], type: Gin)
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([itemName(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 
 model DealImage {

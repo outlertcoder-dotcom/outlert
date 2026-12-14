@@ -160,6 +160,12 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
   bots dropped, deduped by `dedupeKey`). Visitor ids are HMACs; raw IPs are never stored.
 - **Trending** is recomputed by `/api/cron/trending` every 15 min (Vercel Cron, `CRON_SECRET`).
 - Listing state lives in the URL (`src/lib/deals/filters.ts`); invalid params fall back to defaults.
+- **Search** is Postgres only (`src/server/modules/deals/search.ts`): full-text `searchVector` (title/brand/description) +
+  pg_trgm `word_similarity` on title, brand (`itemName`, GIN trigram index), category, parent category and shop name; live deals only.
+  A place in the query (`src/lib/search/query-place.ts`: ZIP, "in/near <city>", "<city> <state>", or a city of 50k+ at the end) is
+  resolved against `City` / `PostalCode` by `resolveQueryPlace` and replaces the viewer's area for that search (100 mi, ranked by
+  distance; "Search everywhere" keeps the ranking). A state alone ranks that state's local deals first. `planSearch` is shared by
+  the listing and saved-search alerts. No PostGIS: bounding box + haversine in SQL is enough at our scale.
 - Deal pages are cached per deal (`getDealForPage`, tag `deal:<shortId>`): call
   `revalidateTag` on every deal edit (Phase 5/6).
 
@@ -188,7 +194,12 @@ pnpm db:migrate --name xyz   # create a new migration (dev only)
 - **Hybrid moderation**: `decidePublish()` in `src/lib/deals/risk.ts` (trust level + risk signals).
   Settings: `moderation.newChannelApprovalsRequired`, `risk.*DiscountPercent`. NEW channels graduate to
   STANDARD automatically after N approvals. Material edits of live deals are re-checked.
-- **Jobs**: `/api/cron/expire-deals` (10 min), `/api/cron/deal-reminders` (hourly), `prune-uploads`.
+- **Jobs**: `/api/cron/expire-deals` (daily 05:05 UTC, just after 11:59 PM ET; listings already hide ended deals by time), `/api/cron/deal-reminders`, `prune-uploads`.
+- **End dates are mandatory** (owner rule 2026-12-14): every deal ends at **11:59 PM Eastern** (`America/New_York`) on the date the
+  seller picks — `src/lib/deals/expiry.ts` (`dealEndOn`, `dealEndOnDate`, `formatDealEnd`). The schema snaps any submitted instant to
+  that time; `publishDealSchema` requires it (drafts may omit it); renew requires it; resume refuses a deal without one. DB check
+  `Deal_live_needs_end_date_check`: PUBLISHED / PAUSED / PENDING_REVIEW need `expiresAt`. `publicDealWhere` requires `expiresAt > now`
+  (a missing date is never "runs forever"). Migration `20261214000000` gave existing undated deals 11:59 PM ET, 30 days out.
 - **Fan-out** to followers happens once, on first publish (`deals/fanout.ts`, batched, idempotent).
 - **Review queue**: `/admin/moderation` (permission `DEALS_MODERATE`; 404 for everyone else).
   Moderators are alerted by `moderation/alerts.ts` (`MODERATION_QUEUE`, audience `staff`): `alertDealSubmitted` runs

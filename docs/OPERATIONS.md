@@ -26,7 +26,7 @@ All are `GET /api/cron/{job}` with `Authorization: Bearer $CRON_SECRET`, idempot
 | Job                       | Schedule     | Purpose                                                      |
 | ------------------------- | ------------ | ------------------------------------------------------------ |
 | `trending`                | every 15 min | recompute trending scores                                    |
-| `expire-deals`            | every 10 min | move ended deals to Expired                                  |
+| `expire-deals`            | daily 05:05 UTC (just after 11:59 PM ET) | move ended deals to Expired (listings already hide them on time) |
 | `deal-reminders`          | hourly       | "saved deal ends tomorrow" notifications                     |
 | `rollup-stats`            | hourly       | analytics daily rollups (yesterday + today)                  |
 | `search-alerts`           | hourly       | saved-search alerts                                          |

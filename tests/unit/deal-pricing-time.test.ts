@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { currencyForCountry } from "@/lib/money";
 import { gmtOffsetLabel, zonedParts, zonedTimeToUtc } from "@/lib/time";
 import { soleZoneForCountry, timeZoneOptions, zoneOption } from "@/lib/timezones";
-import { computeDiscount, dealDiscount, draftDealSchema, emptyDealForm, maxDealPriceFor, minDiscountMessage, publishDealSchemaFor } from "@/lib/validation/deal";
+import {
+  computeDiscount,
+  dealDiscount,
+  draftDealSchema,
+  emptyDealForm,
+  maxDealPriceFor,
+  minDiscountMessage,
+  publishDealSchemaFor,
+} from "@/lib/validation/deal";
 
 const base = () => ({
   ...emptyDealForm({ hasChannelAddress: false, countryCode: "US" }),
@@ -12,8 +20,10 @@ const base = () => ({
   redemptionMethod: "EXTERNAL_LINK" as const,
   externalUrl: "https://shop.example.com/fx2",
   location: "none" as const,
+  expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
 });
-const issues = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) => (r.success ? [] : r.error!.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
+const issues = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
+  r.success ? [] : r.error!.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
 
 describe("minimum discount (deals.minDiscountPercent)", () => {
   const publish = publishDealSchemaFor(10);
@@ -27,16 +37,22 @@ describe("minimum discount (deals.minDiscountPercent)", () => {
 
   it("rejects publishing below it, with the buyer-facing percentage, but drafts may be saved", () => {
     const below = { ...base(), originalPrice: "100", dealPrice: "92" };
-    expect(issues(publish.safeParse(below))).toEqual(["dealPrice: Buyers will see 8% off — deals need at least 10% off to be published"]);
+    expect(issues(publish.safeParse(below))).toEqual([
+      "dealPrice: Buyers will see 8% off — deals need at least 10% off to be published",
+    ]);
     // 3420 off 3799 is 9.98% (rounded like computeDiscount): shown as 9.9%, still below 10.
     expect(issues(publish.safeParse({ ...base(), originalPrice: "3799", dealPrice: "3420" }))[0]).toMatch(/9\.9% off/);
     expect(draftDealSchema.safeParse(below).success).toBe(true);
   });
 
   it("applies to percent-off offers, not to BOGO, free or other offers; 0 turns it off", () => {
-    expect(issues(publish.safeParse({ ...base(), offerKind: "PERCENT_OFF", percentOff: "8" }))).toEqual(["percentOff: Buyers will see 8% off — deals need at least 10% off to be published"]);
+    expect(issues(publish.safeParse({ ...base(), offerKind: "PERCENT_OFF", percentOff: "8" }))).toEqual([
+      "percentOff: Buyers will see 8% off — deals need at least 10% off to be published",
+    ]);
     expect(publish.safeParse({ ...base(), offerKind: "PERCENT_OFF", percentOff: "10%" }).success).toBe(true);
-    expect(issues(publish.safeParse({ ...base(), offerKind: "PERCENT_OFF", percentOff: "" }))).toEqual(["percentOff: Enter how much is off, e.g. 20"]);
+    expect(issues(publish.safeParse({ ...base(), offerKind: "PERCENT_OFF", percentOff: "" }))).toEqual([
+      "percentOff: Enter how much is off, e.g. 20",
+    ]);
     expect(publish.safeParse({ ...base(), offerKind: "BOGO", offerSummary: "Buy 2, get 1 free" }).success).toBe(true);
     expect(publish.safeParse({ ...base(), offerKind: "FREEBIE", dealPrice: "0" }).success).toBe(true);
     expect(publishDealSchemaFor(0).safeParse({ ...base(), originalPrice: "100", dealPrice: "99" }).success).toBe(true);
@@ -58,18 +74,42 @@ describe("minimum discount (deals.minDiscountPercent)", () => {
 
 describe("currency default", () => {
   it("follows the channel's country", () => {
-    expect(["AE", "PK", "SA", "IN", "GB", "DE", "FR", "US", "ZZ"].map(currencyForCountry)).toEqual(["AED", "PKR", "SAR", "INR", "GBP", "EUR", "EUR", "USD", "USD"]);
+    expect(["AE", "PK", "SA", "IN", "GB", "DE", "FR", "US", "ZZ"].map(currencyForCountry)).toEqual([
+      "AED",
+      "PKR",
+      "SAR",
+      "INR",
+      "GBP",
+      "EUR",
+      "EUR",
+      "USD",
+      "USD",
+    ]);
     expect(emptyDealForm({ hasChannelAddress: true, currency: "AED" }).currency).toBe("AED");
   });
 });
 
 describe("wall-clock time in a zone", () => {
   it("converts both ways, including across DST", () => {
-    expect(zonedTimeToUtc({ year: 2026, month: 12, day: 12, hour: 18, minute: 0 }, "Asia/Dubai").toISOString()).toBe("2026-12-12T14:00:00.000Z");
-    expect(zonedTimeToUtc({ year: 2026, month: 12, day: 31, hour: 23, minute: 59 }, "Asia/Karachi").toISOString()).toBe("2026-12-31T18:59:00.000Z");
-    expect(zonedTimeToUtc({ year: 2026, month: 7, day: 1, hour: 9, minute: 0 }, "America/New_York").toISOString()).toBe("2026-07-01T13:00:00.000Z");
-    expect(zonedTimeToUtc({ year: 2026, month: 1, day: 15, hour: 9, minute: 0 }, "America/New_York").toISOString()).toBe("2026-01-15T14:00:00.000Z");
-    expect(zonedParts(new Date("2026-12-12T14:00:00Z"), "Asia/Dubai")).toMatchObject({ year: 2026, month: 12, day: 12, hour: 18, minute: 0 });
+    expect(zonedTimeToUtc({ year: 2026, month: 12, day: 12, hour: 18, minute: 0 }, "Asia/Dubai").toISOString()).toBe(
+      "2026-12-12T14:00:00.000Z",
+    );
+    expect(zonedTimeToUtc({ year: 2026, month: 12, day: 31, hour: 23, minute: 59 }, "Asia/Karachi").toISOString()).toBe(
+      "2026-12-31T18:59:00.000Z",
+    );
+    expect(zonedTimeToUtc({ year: 2026, month: 7, day: 1, hour: 9, minute: 0 }, "America/New_York").toISOString()).toBe(
+      "2026-07-01T13:00:00.000Z",
+    );
+    expect(
+      zonedTimeToUtc({ year: 2026, month: 1, day: 15, hour: 9, minute: 0 }, "America/New_York").toISOString(),
+    ).toBe("2026-01-15T14:00:00.000Z");
+    expect(zonedParts(new Date("2026-12-12T14:00:00Z"), "Asia/Dubai")).toMatchObject({
+      year: 2026,
+      month: 12,
+      day: 12,
+      hour: 18,
+      minute: 0,
+    });
   });
   it("labels offsets", () => {
     expect(gmtOffsetLabel("Asia/Dubai")).toBe("GMT+04:00");

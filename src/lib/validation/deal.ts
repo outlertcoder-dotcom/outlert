@@ -1,3 +1,4 @@
+import { dealEndOn } from "@/lib/deals/expiry";
 import { z } from "zod";
 import { toE164 } from "@/lib/phone";
 import { validateOutboundUrl } from "@/lib/url";
@@ -11,14 +12,58 @@ import { cityIdSchema, isValidPostalCode } from "./common";
  *  - "publish": everything a buyer needs must be present and consistent.
  * The server always re-parses with the same schema.
  */
-export const DEAL_TYPES = ["PHYSICAL_PRODUCT", "DIGITAL_PRODUCT", "SERVICE", "FOOD_DINING", "TRAVEL_STAY", "SUBSCRIPTION"] as const;
+export const DEAL_TYPES = [
+  "PHYSICAL_PRODUCT",
+  "DIGITAL_PRODUCT",
+  "SERVICE",
+  "FOOD_DINING",
+  "TRAVEL_STAY",
+  "SUBSCRIPTION",
+] as const;
 export const REDEMPTION_METHODS = ["EXTERNAL_LINK", "AFFILIATE_LINK", "CONTACT_SELLER", "IN_STORE"] as const;
 export const OFFER_KINDS = ["PRICE_DROP", "PERCENT_OFF", "BOGO", "FREEBIE", "OTHER"] as const;
 /** Prices can be listed in these currencies. The editor defaults to the channel country's (currencyForCountry). */
 export const CURRENCIES = [
-  "USD", "AED", "PKR", "SAR", "INR", "GBP", "EUR", "QAR", "KWD", "BHD", "OMR", "JOD", "EGP", "TRY", "MAD", "BDT", "LKR", "NPR",
-  "CAD", "AUD", "NZD", "MXN", "BRL", "CHF", "SEK", "NOK", "DKK", "PLN", "ZAR", "NGN", "KES", "SGD", "MYR", "IDR", "PHP", "THB",
-  "HKD", "CNY", "JPY", "KRW",
+  "USD",
+  "AED",
+  "PKR",
+  "SAR",
+  "INR",
+  "GBP",
+  "EUR",
+  "QAR",
+  "KWD",
+  "BHD",
+  "OMR",
+  "JOD",
+  "EGP",
+  "TRY",
+  "MAD",
+  "BDT",
+  "LKR",
+  "NPR",
+  "CAD",
+  "AUD",
+  "NZD",
+  "MXN",
+  "BRL",
+  "CHF",
+  "SEK",
+  "NOK",
+  "DKK",
+  "PLN",
+  "ZAR",
+  "NGN",
+  "KES",
+  "SGD",
+  "MYR",
+  "IDR",
+  "PHP",
+  "THB",
+  "HKD",
+  "CNY",
+  "JPY",
+  "KRW",
 ] as const;
 export const MAX_DEAL_IMAGES = 10;
 export const MAX_EXPIRY_DAYS = 366;
@@ -101,11 +146,20 @@ const url = (kind: "external" | "affiliate") =>
       if (!v) return null;
       const check = validateOutboundUrl(/^https?:\/\//i.test(v) ? v : `https://${v}`);
       if (!check.ok) {
-        ctx.addIssue({ code: "custom", message: check.reason === "NOT_HTTPS" ? "Use a secure https:// link" : "Enter a valid public web address" });
+        ctx.addIssue({
+          code: "custom",
+          message: check.reason === "NOT_HTTPS" ? "Use a secure https:// link" : "Enter a valid public web address",
+        });
         return z.NEVER;
       }
       if (check.warnings.includes("URL_SHORTENER")) {
-        ctx.addIssue({ code: "custom", message: kind === "affiliate" ? "Use the full affiliate link, not a shortened one, so buyers can see where it goes" : "Use the full address, not a link shortener" });
+        ctx.addIssue({
+          code: "custom",
+          message:
+            kind === "affiliate"
+              ? "Use the full affiliate link, not a shortened one, so buyers can see where it goes"
+              : "Use the full address, not a link shortener",
+        });
         return z.NEVER;
       }
       return check.url;
@@ -160,7 +214,8 @@ export const dealInputSchema = z.object({
   }),
   availability: z.enum(["AVAILABLE", "LIMITED", "SOLD_OUT"]),
   startsAt: isoDate,
-  expiresAt: isoDate,
+  /** Always stored as 11:59 PM Eastern on the chosen date (see src/lib/deals/expiry.ts). */
+  expiresAt: isoDate.transform((d) => (d ? dealEndOn(d) : null)),
   terms: text(3000),
   images: z
     .array(z.object({ assetId: z.string().min(1).max(40), alt: text(200) }))
@@ -177,7 +232,9 @@ export function computeDiscount(original: number | null, deal: number | null): n
 }
 
 /** The discount buyers see: computed from the prices, or the advertised percentage for "Percent off" offers. */
-export function dealDiscount(v: Pick<DealInput, "offerKind" | "originalPrice" | "dealPrice" | "percentOff">): number | null {
+export function dealDiscount(
+  v: Pick<DealInput, "offerKind" | "originalPrice" | "dealPrice" | "percentOff">,
+): number | null {
   if (v.offerKind === "PERCENT_OFF") return v.percentOff;
   return computeDiscount(v.originalPrice, v.dealPrice);
 }
@@ -188,7 +245,8 @@ export const MIN_DISCOUNT_OFFERS: readonly DealInput["offerKind"][] = ["PRICE_DR
 /** "8%" or "9.6%": never rounded up past the threshold. */
 export const formatDiscount = (d: number) => `${Math.floor(d * 10) / 10}%`;
 
-export const minDiscountMessage = (discount: number, min: number) => `Buyers will see ${formatDiscount(discount)} off — deals need at least ${min}% off to be published`;
+export const minDiscountMessage = (discount: number, min: number) =>
+  `Buyers will see ${formatDiscount(discount)} off — deals need at least ${min}% off to be published`;
 
 /** The highest deal price (in cents) that still gives at least `minPercent` off `original`. */
 export function maxDealPriceFor(original: number, minPercent: number): number {
@@ -211,15 +269,18 @@ export function dealRules(mode: Mode, opts: Date | DealRuleOptions = {}) {
     const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
     const pub = mode === "publish";
 
-    if (v.title.length < (pub ? 8 : 3)) issue(["title"], pub ? "Write a title of at least 8 characters" : "Add a title (at least 3 characters)");
+    if (v.title.length < (pub ? 8 : 3))
+      issue(["title"], pub ? "Write a title of at least 8 characters" : "Add a title (at least 3 characters)");
     if (!v.categoryId) issue(["categoryId"], "Choose a category");
 
     // Pricing integrity: the DB also enforces these.
-    if (v.originalPrice !== null && v.dealPrice !== null && v.dealPrice > v.originalPrice) issue(["dealPrice"], "The deal price can't be higher than the original price");
+    if (v.originalPrice !== null && v.dealPrice !== null && v.dealPrice > v.originalPrice)
+      issue(["dealPrice"], "The deal price can't be higher than the original price");
     if (v.offerKind === "PRICE_DROP") {
       if (v.originalPrice === null) issue(["originalPrice"], "Add the original price");
       if (v.dealPrice === null) issue(["dealPrice"], "Add the deal price");
-      if (v.originalPrice !== null && v.dealPrice !== null && v.dealPrice === v.originalPrice) issue(["dealPrice"], "A price drop needs a lower deal price");
+      if (v.originalPrice !== null && v.dealPrice !== null && v.dealPrice === v.originalPrice)
+        issue(["dealPrice"], "A price drop needs a lower deal price");
       if (v.originalPrice === 0) issue(["originalPrice"], "The original price must be more than 0");
     }
 
@@ -227,28 +288,38 @@ export function dealRules(mode: Mode, opts: Date | DealRuleOptions = {}) {
 
     if (v.description.length < 30) issue(["description"], "Describe the deal in at least 30 characters");
     if (v.offerKind === "PERCENT_OFF" && v.percentOff === null) issue(["percentOff"], "Enter how much is off, e.g. 20");
-    if ((v.offerKind === "OTHER" || v.offerKind === "BOGO") && !v.offerSummary) issue(["offerSummary"], "Sum up the offer, e.g. “Buy 2, get 1 free”");
+    if ((v.offerKind === "OTHER" || v.offerKind === "BOGO") && !v.offerSummary)
+      issue(["offerSummary"], "Sum up the offer, e.g. “Buy 2, get 1 free”");
     const min = o.minDiscountPercent ?? 0;
     const discount = dealDiscount(v);
     if (min > 0 && MIN_DISCOUNT_OFFERS.includes(v.offerKind) && discount !== null && discount < min) {
       issue([v.offerKind === "PERCENT_OFF" ? "percentOff" : "dealPrice"], minDiscountMessage(discount, min));
     }
 
-    if (v.redemptionMethod === "EXTERNAL_LINK" && !v.externalUrl) issue(["externalUrl"], "Add the link where buyers get the deal");
+    if (v.redemptionMethod === "EXTERNAL_LINK" && !v.externalUrl)
+      issue(["externalUrl"], "Add the link where buyers get the deal");
     if (v.redemptionMethod === "AFFILIATE_LINK" && !v.affiliateUrl) issue(["affiliateUrl"], "Add your affiliate link");
-    if (v.redemptionMethod === "IN_STORE" && v.location === "none") issue(["location"], "In-store deals need a location");
+    if (v.redemptionMethod === "IN_STORE" && v.location === "none")
+      issue(["location"], "In-store deals need a location");
     if (v.location === "custom") {
       if (v.address.cityId === null && v.address.city.length < 2) issue(["address", "cityId"], "Choose the city");
-      if (v.address.countryCode === "US" && v.address.region && !US_STATES.some(([c]) => c === v.address.region)) issue(["address", "region"], "Choose a state");
-      if (v.address.postalCode && !isValidPostalCode(v.address.postalCode, v.address.countryCode)) issue(["address", "postalCode"], "Enter a valid postal code");
+      if (v.address.countryCode === "US" && v.address.region && !US_STATES.some(([c]) => c === v.address.region))
+        issue(["address", "region"], "Choose a state");
+      if (v.address.postalCode && !isValidPostalCode(v.address.postalCode, v.address.countryCode))
+        issue(["address", "postalCode"], "Enter a valid postal code");
     }
 
+    if (!v.expiresAt) issue(["expiresAt"], "Choose the date the deal ends");
     if (v.expiresAt) {
-      if (v.expiresAt.getTime() <= now.getTime() + 15 * 60_000) issue(["expiresAt"], "The end date must be in the future");
-      if (v.expiresAt.getTime() > now.getTime() + MAX_EXPIRY_DAYS * 86_400_000) issue(["expiresAt"], "Deals can run for up to a year. Renew it later if it's still on");
+      if (v.expiresAt.getTime() <= now.getTime() + 15 * 60_000)
+        issue(["expiresAt"], "The end date must be in the future");
+      if (v.expiresAt.getTime() > now.getTime() + MAX_EXPIRY_DAYS * 86_400_000)
+        issue(["expiresAt"], "Deals can run for up to a year. Renew it later if it's still on");
     }
-    if (v.startsAt && v.expiresAt && v.expiresAt <= v.startsAt) issue(["expiresAt"], "The end date must be after the start date");
-    if (v.startsAt && v.startsAt.getTime() > now.getTime() + 90 * 86_400_000) issue(["startsAt"], "Schedule deals at most 90 days ahead");
+    if (v.startsAt && v.expiresAt && v.expiresAt <= v.startsAt)
+      issue(["expiresAt"], "The end date must be after the start date");
+    if (v.startsAt && v.startsAt.getTime() > now.getTime() + 90 * 86_400_000)
+      issue(["startsAt"], "Schedule deals at most 90 days ahead");
     if (v.availability === "SOLD_OUT") issue(["availability"], "Sold-out deals can't be published");
   };
 }
@@ -257,10 +328,15 @@ export const draftDealSchema = dealInputSchema.superRefine(dealRules("draft"));
 /** Publish validation without the platform's minimum discount (see publishDealSchemaFor). */
 export const publishDealSchema = dealInputSchema.superRefine(dealRules("publish"));
 /** Publish validation with the platform's minimum discount (setting deals.minDiscountPercent). */
-export const publishDealSchemaFor = (minDiscountPercent: number) => dealInputSchema.superRefine(dealRules("publish", { minDiscountPercent }));
+export const publishDealSchemaFor = (minDiscountPercent: number) =>
+  dealInputSchema.superRefine(dealRules("publish", { minDiscountPercent }));
 
 /** An empty editor (new deal). */
-export function emptyDealForm(defaults: { currency?: string; hasChannelAddress: boolean; countryCode?: string }): DealFormInput {
+export function emptyDealForm(defaults: {
+  currency?: string;
+  hasChannelAddress: boolean;
+  countryCode?: string;
+}): DealFormInput {
   return {
     title: "",
     itemName: "",
@@ -268,7 +344,9 @@ export function emptyDealForm(defaults: { currency?: string; hasChannelAddress: 
     dealType: "PHYSICAL_PRODUCT",
     categoryId: "",
     offerKind: "PRICE_DROP",
-    currency: (CURRENCIES as readonly string[]).includes(defaults.currency ?? "") ? (defaults.currency as DealFormInput["currency"]) : "USD",
+    currency: (CURRENCIES as readonly string[]).includes(defaults.currency ?? "")
+      ? (defaults.currency as DealFormInput["currency"])
+      : "USD",
     originalPrice: "",
     dealPrice: "",
     percentOff: "",
@@ -279,7 +357,14 @@ export function emptyDealForm(defaults: { currency?: string; hasChannelAddress: 
     affiliateUrl: "",
     contactPhone: "",
     location: defaults.hasChannelAddress ? "channel" : "none",
-    address: { line1: "", cityId: null, city: "", region: "", postalCode: "", countryCode: defaults.countryCode ?? "US" },
+    address: {
+      line1: "",
+      cityId: null,
+      city: "",
+      region: "",
+      postalCode: "",
+      countryCode: defaults.countryCode ?? "US",
+    },
     availability: "AVAILABLE",
     startsAt: "",
     expiresAt: "",

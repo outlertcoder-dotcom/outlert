@@ -63,6 +63,8 @@ export async function createDeal(
       dealPrice: "65.0000",
       discountPercent: "35.00",
       externalUrl: "https://shop.example.com/item",
+      // Live deals must have an end date (deal_live_needs_end_date).
+      expiresAt: new Date(Date.now() + 7 * 86_400_000),
       ...over,
     },
   });
@@ -80,6 +82,9 @@ export async function pgError(fn: () => Promise<unknown>): Promise<string | null
 
 /** An Actor (what guards return) for a user row. */
 export async function actorFor(userId: string) {
-  const u = await getDb().user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, platformRole: true, status: true, emailVerified: true } });
+  const u = await getDb().user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { id: true, platformRole: true, status: true, emailVerified: true },
+  });
   return { ...u, permissions: [] as const };
 }

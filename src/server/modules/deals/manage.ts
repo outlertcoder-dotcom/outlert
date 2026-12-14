@@ -1,3 +1,4 @@
+import { dealEndOn } from "@/lib/deals/expiry";
 import "server-only";
 import { revalidateTag, updateTag } from "next/cache";
 import { after } from "next/server";
@@ -8,7 +9,15 @@ import { canSeller, MATERIAL_FIELDS, type SellerAction } from "@/lib/deals/lifec
 import type { ReviewProgress } from "@/lib/deals/review-note";
 import { decidePublish, riskScore, type PublishDecision } from "@/lib/deals/risk";
 import { createShortId, slugify } from "@/lib/slug";
-import { dealDiscount, draftDealSchema, formatDiscount, MIN_DISCOUNT_OFFERS, publishDealSchemaFor, type DealFormInput, type DealInput } from "@/lib/validation/deal";
+import {
+  dealDiscount,
+  draftDealSchema,
+  formatDiscount,
+  MIN_DISCOUNT_OFFERS,
+  publishDealSchemaFor,
+  type DealFormInput,
+  type DealInput,
+} from "@/lib/validation/deal";
 import type { Actor } from "@/server/auth/permissions";
 import { writeAudit } from "@/server/audit";
 import { db, type Tx } from "@/server/db/client";
@@ -31,23 +40,54 @@ import { formatPlace } from "@/lib/geo";
  *  - keeps Channel.activeDealCount in sync and expires cached pages.
  */
 
-type OwnChannel = { id: string; handle: string; status: string; trustLevel: "NEW" | "STANDARD" | "TRUSTED" | "RESTRICTED"; phoneE164: string | null; whatsappE164: string | null; publicEmail: string | null; addressId: string | null; address: { countryCode: string } | null };
+type OwnChannel = {
+  id: string;
+  handle: string;
+  status: string;
+  trustLevel: "NEW" | "STANDARD" | "TRUSTED" | "RESTRICTED";
+  phoneE164: string | null;
+  whatsappE164: string | null;
+  publicEmail: string | null;
+  addressId: string | null;
+  address: { countryCode: string } | null;
+};
 
 async function ownChannel(actor: Actor): Promise<OwnChannel> {
   const c = await db.channel.findFirst({
     where: { ownerId: actor.id, deletedAt: null },
     orderBy: { createdAt: "asc" },
-    select: { id: true, handle: true, status: true, trustLevel: true, phoneE164: true, whatsappE164: true, publicEmail: true, addressId: true, address: { select: { countryCode: true } } },
+    select: {
+      id: true,
+      handle: true,
+      status: true,
+      trustLevel: true,
+      phoneE164: true,
+      whatsappE164: true,
+      publicEmail: true,
+      addressId: true,
+      address: { select: { countryCode: true } },
+    },
   });
   if (!c) throw new AppError("FORBIDDEN", "Create a channel first.");
-  if (c.status !== "ACTIVE") throw new AppError("ACCOUNT_SUSPENDED", "Your channel is suspended, so deals can't be changed.");
+  if (c.status !== "ACTIVE")
+    throw new AppError("ACCOUNT_SUSPENDED", "Your channel is suspended, so deals can't be changed.");
   return c;
 }
 
 async function ownDeal(channelId: string, dealId: string, client: typeof db | Tx = db) {
   const d = await client.deal.findFirst({
     where: { id: dealId, channelId, deletedAt: null },
-    select: { id: true, shortId: true, slug: true, status: true, title: true, expiresAt: true, firstPublishedAt: true, addressId: true, channelId: true },
+    select: {
+      id: true,
+      shortId: true,
+      slug: true,
+      status: true,
+      title: true,
+      expiresAt: true,
+      firstPublishedAt: true,
+      addressId: true,
+      channelId: true,
+    },
   });
   if (!d) throw new AppError("NOT_FOUND", "Deal not found.");
   return d;
@@ -71,7 +111,9 @@ export function invalidateDeal(shortId: string | null, handle: string | null) {
 
 export async function syncActiveDealCount(channelId: string, client: typeof db | Tx = db) {
   const now = new Date();
-  const n = await client.deal.count({ where: { channelId, deletedAt: null, status: "PUBLISHED", isHiddenPendingReview: false, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } });
+  const n = await client.deal.count({
+    where: { channelId, deletedAt: null, status: "PUBLISHED", isHiddenPendingReview: false, expiresAt: { gt: now } },
+  });
   await client.channel.update({ where: { id: channelId }, data: { activeDealCount: n } });
 }
 
@@ -120,14 +162,31 @@ const editorSelect = {
       postalCode: true,
       countryCode: true,
       cityId: true,
-      cityRef: { select: { id: true, name: true, countryCode: true, admin1Code: true, admin1Name: true, latitude: true, longitude: true, timezone: true } },
+      cityRef: {
+        select: {
+          id: true,
+          name: true,
+          countryCode: true,
+          admin1Code: true,
+          admin1Name: true,
+          latitude: true,
+          longitude: true,
+          timezone: true,
+        },
+      },
     },
   },
-  images: { orderBy: { sortOrder: "asc" }, select: { assetId: true, altText: true, asset: { select: { variants: true } } } },
+  images: {
+    orderBy: { sortOrder: "asc" },
+    select: { assetId: true, altText: true, asset: { select: { variants: true } } },
+  },
 } satisfies Prisma.DealSelect;
 
 export async function getEditableDeal(ownerId: string, dealId: string) {
-  const d = await db.deal.findFirst({ where: { id: dealId, deletedAt: null, channel: { ownerId } }, select: editorSelect });
+  const d = await db.deal.findFirst({
+    where: { id: dealId, deletedAt: null, channel: { ownerId } },
+    select: editorSelect,
+  });
   if (!d) return null;
   const toStr = (v: Prisma.Decimal | null) => (v === null ? "" : Number(v).toString());
   const form: DealFormInput = {
@@ -140,15 +199,27 @@ export async function getEditableDeal(ownerId: string, dealId: string) {
     currency: d.currency as DealFormInput["currency"],
     originalPrice: toStr(d.originalPrice),
     dealPrice: toStr(d.dealPrice),
-    percentOff: d.offerKind === "PERCENT_OFF" && d.discountPercent !== null ? String(Math.round(Number(d.discountPercent))) : "",
+    percentOff:
+      d.offerKind === "PERCENT_OFF" && d.discountPercent !== null ? String(Math.round(Number(d.discountPercent))) : "",
     offerSummary: d.offerSummary ?? "",
     couponCode: d.couponCode ?? "",
     redemptionMethod: d.redemptionMethod,
     externalUrl: d.externalUrl ?? "",
     affiliateUrl: d.affiliateUrl ?? "",
     contactPhone: d.contactPhoneE164 ?? "",
-    location: d.addressId ? "custom" : d.redemptionMethod === "IN_STORE" || d.redemptionMethod === "CONTACT_SELLER" ? "channel" : "none",
-    address: { line1: d.address?.line1 ?? "", cityId: d.address?.cityId ?? null, city: d.address?.city ?? "", region: d.address?.region ?? "", postalCode: d.address?.postalCode ?? "", countryCode: d.address?.countryCode ?? "US" },
+    location: d.addressId
+      ? "custom"
+      : d.redemptionMethod === "IN_STORE" || d.redemptionMethod === "CONTACT_SELLER"
+        ? "channel"
+        : "none",
+    address: {
+      line1: d.address?.line1 ?? "",
+      cityId: d.address?.cityId ?? null,
+      city: d.address?.city ?? "",
+      region: d.address?.region ?? "",
+      postalCode: d.address?.postalCode ?? "",
+      countryCode: d.address?.countryCode ?? "US",
+    },
     availability: d.availability,
     startsAt: d.startsAt?.toISOString() ?? "",
     expiresAt: d.expiresAt?.toISOString() ?? "",
@@ -194,7 +265,11 @@ export type SellerTab = keyof typeof SELLER_TABS;
 
 /** How far the owner's channel is through the "first N deals are reviewed" rule (see decidePublish). */
 export async function reviewProgress(ownerId: string): Promise<ReviewProgress | null> {
-  const c = await db.channel.findFirst({ where: { ownerId, deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, trustLevel: true } });
+  const c = await db.channel.findFirst({
+    where: { ownerId, deletedAt: null },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, trustLevel: true },
+  });
   if (!c) return null;
   const [approvals, required] = await Promise.all([
     db.moderationAction.count({ where: { type: "APPROVE_DEAL", deal: { channelId: c.id } } }),
@@ -203,7 +278,10 @@ export async function reviewProgress(ownerId: string): Promise<ReviewProgress | 
   return { trustLevel: c.trustLevel, approvals, required };
 }
 
-export async function listOwnDeals(ownerId: string, opts: { tab: SellerTab; q?: string; page?: number; pageSize?: number }) {
+export async function listOwnDeals(
+  ownerId: string,
+  opts: { tab: SellerTab; q?: string; page?: number; pageSize?: number },
+) {
   const page = opts.page ?? 1;
   const pageSize = opts.pageSize ?? 20;
   const statuses = SELLER_TABS[opts.tab];
@@ -246,11 +324,15 @@ export async function listOwnDeals(ownerId: string, opts: { tab: SellerTab; q?: 
     db.deal.count({ where }),
     db.deal.groupBy({ by: ["status"], where: base, _count: { _all: true } }),
   ]);
-  const byStatus = Object.fromEntries(grouped.map((g) => [g.status, g._count._all])) as Partial<Record<DealStatus, number>>;
+  const byStatus = Object.fromEntries(grouped.map((g) => [g.status, g._count._all])) as Partial<
+    Record<DealStatus, number>
+  >;
   const counts = Object.fromEntries(
     (Object.keys(SELLER_TABS) as SellerTab[]).map((t) => {
       const s = SELLER_TABS[t];
-      const n = s ? s.reduce((a, st) => a + (byStatus[st] ?? 0), 0) : Object.entries(byStatus).reduce((a, [st, c]) => a + (st === "ARCHIVED" ? 0 : (c ?? 0)), 0);
+      const n = s
+        ? s.reduce((a, st) => a + (byStatus[st] ?? 0), 0)
+        : Object.entries(byStatus).reduce((a, [st, c]) => a + (st === "ARCHIVED" ? 0 : (c ?? 0)), 0);
       return [t, n];
     }),
   ) as Record<SellerTab, number>;
@@ -283,7 +365,13 @@ export type OwnDealRow = Awaited<ReturnType<typeof listOwnDeals>>["items"][numbe
 /* ---------------- Create / update ---------------- */
 
 export type SaveIntent = "draft" | "publish";
-export type SaveResult = { dealId: string; shortId: string; slug: string; status: DealStatus; decision: PublishDecision | null };
+export type SaveResult = {
+  dealId: string;
+  shortId: string;
+  slug: string;
+  status: DealStatus;
+  decision: PublishDecision | null;
+};
 
 function fieldError(field: string, message: string): never {
   throw new AppError("VALIDATION", message, { fieldErrors: { [field]: [message] } });
@@ -301,53 +389,103 @@ function zodToAppError(e: unknown): never {
   throw e;
 }
 
-export async function saveDeal(actor: Actor, input: { dealId?: string; data: unknown; intent: SaveIntent }, now = new Date()): Promise<SaveResult> {
+export async function saveDeal(
+  actor: Actor,
+  input: { dealId?: string; data: unknown; intent: SaveIntent },
+  now = new Date(),
+): Promise<SaveResult> {
   const channel = await ownChannel(actor);
   const existing = input.dealId ? await ownDeal(channel.id, input.dealId) : null;
   const status: DealStatus = existing?.status ?? "DRAFT";
 
-  if (existing && !canSeller("edit", status)) throw new AppError("CONFLICT", status === "REMOVED" ? "Removed deals can't be edited." : "Restore this deal to drafts before editing it.");
+  if (existing && !canSeller("edit", status))
+    throw new AppError(
+      "CONFLICT",
+      status === "REMOVED" ? "Removed deals can't be edited." : "Restore this deal to drafts before editing it.",
+    );
   const isDraftLike = status === "DRAFT" || status === "REJECTED";
   // Live deals only save with full validation; "draft" makes sense only before publishing.
   const intent: SaveIntent = isDraftLike ? input.intent : "publish";
   let data: DealInput;
   try {
-    data = (intent === "publish" ? publishDealSchemaFor(await getSetting<number>("deals.minDiscountPercent")) : draftDealSchema).parse(input.data);
+    data = (
+      intent === "publish"
+        ? publishDealSchemaFor(await getSetting<number>("deals.minDiscountPercent"))
+        : draftDealSchema
+    ).parse(input.data);
   } catch (e) {
     zodToAppError(e);
   }
   // A deal-specific address must be in the channel's country (the editor shows it read-only).
   const channelCountry = channel.address?.countryCode ?? null;
-  if (data.location === "custom" && channelCountry && data.address.countryCode !== channelCountry) fieldError("address.countryCode", "Deal addresses must be in your channel's country");
+  if (data.location === "custom" && channelCountry && data.address.countryCode !== channelCountry)
+    fieldError("address.countryCode", "Deal addresses must be in your channel's country");
 
-  const category = data.categoryId ? await db.category.findFirst({ where: { id: data.categoryId, isActive: true }, select: { id: true } }) : null;
+  const category = data.categoryId
+    ? await db.category.findFirst({ where: { id: data.categoryId, isActive: true }, select: { id: true } })
+    : null;
   if (!category) fieldError("categoryId", "Choose a category");
 
   if (intent === "publish") {
-    if (data.redemptionMethod === "CONTACT_SELLER" && !data.contactPhone && !channel.phoneE164 && !channel.whatsappE164 && !channel.publicEmail) {
+    if (
+      data.redemptionMethod === "CONTACT_SELLER" &&
+      !data.contactPhone &&
+      !channel.phoneE164 &&
+      !channel.whatsappE164 &&
+      !channel.publicEmail
+    ) {
       fieldError("contactPhone", "Add a phone number here or in Channel settings so buyers can reach you");
     }
-    if (data.location === "channel" && !channel.addressId) fieldError("location", "Your channel has no address yet. Add one in Channel settings or enter one here");
+    if (data.location === "channel" && !channel.addressId)
+      fieldError("location", "Your channel has no address yet. Add one in Channel settings or enter one here");
   }
 
   // Images: must be this user's DEAL_IMAGE uploads, processed, and either free or already on this deal.
   const assetIds = data.images.map((i) => i.assetId);
   if (new Set(assetIds).size !== assetIds.length) fieldError("images", "Each photo can be added once");
   if (assetIds.length) {
-    const assets = await db.mediaAsset.findMany({ where: { id: { in: assetIds }, ownerId: actor.id, purpose: "DEAL_IMAGE" }, select: { id: true, status: true, dealImages: { select: { dealId: true } } } });
-    const ok = new Set(assets.filter((a) => a.status === "READY" || (a.status === "ATTACHED" && existing && a.dealImages.every((di) => di.dealId === existing.id))).map((a) => a.id));
-    if (assetIds.some((id) => !ok.has(id))) fieldError("images", "A photo couldn't be used. Remove it and upload it again");
+    const assets = await db.mediaAsset.findMany({
+      where: { id: { in: assetIds }, ownerId: actor.id, purpose: "DEAL_IMAGE" },
+      select: { id: true, status: true, dealImages: { select: { dealId: true } } },
+    });
+    const ok = new Set(
+      assets
+        .filter(
+          (a) =>
+            a.status === "READY" ||
+            (a.status === "ATTACHED" && existing && a.dealImages.every((di) => di.dealId === existing.id)),
+        )
+        .map((a) => a.id),
+    );
+    if (assetIds.some((id) => !ok.has(id)))
+      fieldError("images", "A photo couldn't be used. Remove it and upload it again");
   }
 
   // "Percent off" offers advertise a percentage, not prices.
   const percentOffer = data.offerKind === "PERCENT_OFF";
   const discount = dealDiscount(data);
-  const outboundUrl = data.redemptionMethod === "AFFILIATE_LINK" ? data.affiliateUrl : data.redemptionMethod === "EXTERNAL_LINK" ? data.externalUrl : null;
+  const outboundUrl =
+    data.redemptionMethod === "AFFILIATE_LINK"
+      ? data.affiliateUrl
+      : data.redemptionMethod === "EXTERNAL_LINK"
+        ? data.externalUrl
+        : null;
   const outboundHost = outboundUrl ? new URL(outboundUrl).hostname.replace(/^www\./, "") : null;
   // Deal address: chosen city (centre) or postal code. Drafts may leave the city empty.
   const customAddress =
     data.location === "custom" && (data.address.cityId !== null || data.address.city)
-      ? (await addressFromInput({ countryCode: data.address.countryCode, cityId: data.address.cityId, city: data.address.city, region: data.address.region, postalCode: data.address.postalCode }, { city: "address.cityId" })).data
+      ? (
+          await addressFromInput(
+            {
+              countryCode: data.address.countryCode,
+              cityId: data.address.cityId,
+              city: data.address.city,
+              region: data.address.region,
+              postalCode: data.address.postalCode,
+            },
+            { city: "address.cityId" },
+          )
+        ).data
       : null;
 
   const fields = {
@@ -381,8 +519,23 @@ export async function saveDeal(actor: Actor, input: { dealId?: string; data: unk
   let nextStatus: DealStatus = status;
   let signals: Awaited<ReturnType<typeof collectSignals>> = [];
   const materialChange = existing ? await isMaterialChange(existing.id, fields, assetIds) : true;
-  if (intent === "publish" && (isDraftLike || (status === "PUBLISHED" && materialChange) || status === "PENDING_REVIEW")) {
-    signals = await collectSignals({ ...fields, id: existing?.id, channelId: channel.id, discountPercent: discount, offerSummary: fields.offerSummary, terms: fields.terms, expiresAt: data.expiresAt }, db, now);
+  if (
+    intent === "publish" &&
+    (isDraftLike || (status === "PUBLISHED" && materialChange) || status === "PENDING_REVIEW")
+  ) {
+    signals = await collectSignals(
+      {
+        ...fields,
+        id: existing?.id,
+        channelId: channel.id,
+        discountPercent: discount,
+        offerSummary: fields.offerSummary,
+        terms: fields.terms,
+        expiresAt: data.expiresAt,
+      },
+      db,
+      now,
+    );
     const [approvedDeals, approvalsRequired] = await Promise.all([
       db.moderationAction.count({ where: { type: "APPROVE_DEAL", deal: { channelId: channel.id } } }),
       getSetting<number>("moderation.newChannelApprovalsRequired"),
@@ -410,24 +563,56 @@ export async function saveDeal(actor: Actor, input: { dealId?: string; data: unk
         ? {
             status: nextStatus,
             statusChangedAt: now,
-            ...(goesLive ? { publishedAt: now, firstPublishedAt: existing?.firstPublishedAt ?? now, rejectionReason: null } : {}),
+            ...(goesLive
+              ? { publishedAt: now, firstPublishedAt: existing?.firstPublishedAt ?? now, rejectionReason: null }
+              : {}),
             ...(nextStatus === "PENDING_REVIEW" ? { rejectionReason: null } : {}),
           }
         : {};
 
     const deal = existing
-      ? await tx.deal.update({ where: { id: existing.id }, data: { ...fields, addressId, ...statusFields, ...(signals.length || decision ? { riskScore: riskScore(signals) } : {}) }, select: { id: true, shortId: true, slug: true, status: true } })
+      ? await tx.deal.update({
+          where: { id: existing.id },
+          data: {
+            ...fields,
+            addressId,
+            ...statusFields,
+            ...(signals.length || decision ? { riskScore: riskScore(signals) } : {}),
+          },
+          select: { id: true, shortId: true, slug: true, status: true },
+        })
       : await tx.deal.create({
-          data: { ...fields, addressId, shortId: createShortId(), channelId: channel.id, authorId: actor.id, ...statusFields, status: nextStatus, riskScore: riskScore(signals) },
+          data: {
+            ...fields,
+            addressId,
+            shortId: createShortId(),
+            channelId: channel.id,
+            authorId: actor.id,
+            ...statusFields,
+            status: nextStatus,
+            riskScore: riskScore(signals),
+          },
           select: { id: true, shortId: true, slug: true, status: true },
         });
 
     // Images: replace ordering; claim new assets.
-    const before = existing ? await tx.dealImage.findMany({ where: { dealId: deal.id }, select: { assetId: true } }) : [];
+    const before = existing
+      ? await tx.dealImage.findMany({ where: { dealId: deal.id }, select: { assetId: true } })
+      : [];
     await tx.dealImage.deleteMany({ where: { dealId: deal.id } });
     if (data.images.length) {
-      await tx.dealImage.createMany({ data: data.images.map((img, i) => ({ dealId: deal.id, assetId: img.assetId, sortOrder: i, altText: img.alt || null })) });
-      await tx.mediaAsset.updateMany({ where: { id: { in: assetIds }, status: "READY" }, data: { status: "ATTACHED", attachedAt: now } });
+      await tx.dealImage.createMany({
+        data: data.images.map((img, i) => ({
+          dealId: deal.id,
+          assetId: img.assetId,
+          sortOrder: i,
+          altText: img.alt || null,
+        })),
+      });
+      await tx.mediaAsset.updateMany({
+        where: { id: { in: assetIds }, status: "READY" },
+        data: { status: "ATTACHED", attachedAt: now },
+      });
     }
     const removed = before.map((b) => b.assetId).filter((id) => !assetIds.includes(id));
 
@@ -436,11 +621,24 @@ export async function saveDeal(actor: Actor, input: { dealId?: string; data: unk
       {
         actorId: actor.id,
         actorRole: actor.platformRole,
-        action: existing ? (nextStatus !== status ? `deal.${nextStatus === "PUBLISHED" ? "publish" : nextStatus === "PENDING_REVIEW" ? "submit" : "update"}` : "deal.update") : intent === "publish" ? `deal.create_${nextStatus === "PUBLISHED" ? "publish" : "submit"}` : "deal.create_draft",
+        action: existing
+          ? nextStatus !== status
+            ? `deal.${nextStatus === "PUBLISHED" ? "publish" : nextStatus === "PENDING_REVIEW" ? "submit" : "update"}`
+            : "deal.update"
+          : intent === "publish"
+            ? `deal.create_${nextStatus === "PUBLISHED" ? "publish" : "submit"}`
+            : "deal.create_draft",
         entityType: "Deal",
         entityId: deal.id,
         before: existing ? { status } : undefined,
-        after: { status: nextStatus, title: fields.title, dealPrice: fields.dealPrice, originalPrice: fields.originalPrice, decision: decision?.reason, signals: signals.map((s) => s.code) },
+        after: {
+          status: nextStatus,
+          title: fields.title,
+          dealPrice: fields.dealPrice,
+          originalPrice: fields.originalPrice,
+          decision: decision?.reason,
+          signals: signals.map((s) => s.code),
+        },
       },
       tx,
     );
@@ -452,7 +650,13 @@ export async function saveDeal(actor: Actor, input: { dealId?: string; data: unk
   invalidateDeal(result.deal.shortId, channel.handle);
   if (goesLive && !existing?.firstPublishedAt) scheduleFanOut(result.deal.id);
   if (nextStatus === "PENDING_REVIEW" && status !== "PENDING_REVIEW") scheduleReviewAlert(result.deal.id);
-  return { dealId: result.deal.id, shortId: result.deal.shortId, slug: result.deal.slug, status: result.deal.status, decision };
+  return {
+    dealId: result.deal.id,
+    shortId: result.deal.shortId,
+    slug: result.deal.slug,
+    status: result.deal.status,
+    decision,
+  };
 }
 
 function scheduleFanOut(dealId: string) {
@@ -474,7 +678,23 @@ function scheduleReviewAlert(dealId: string) {
 }
 
 async function isMaterialChange(dealId: string, next: Record<string, unknown>, assetIds: string[]) {
-  const cur = await db.deal.findUniqueOrThrow({ where: { id: dealId }, select: { title: true, description: true, itemName: true, originalPrice: true, dealPrice: true, offerKind: true, offerSummary: true, couponCode: true, externalUrl: true, affiliateUrl: true, redemptionMethod: true, images: { orderBy: { sortOrder: "asc" }, select: { assetId: true } } } });
+  const cur = await db.deal.findUniqueOrThrow({
+    where: { id: dealId },
+    select: {
+      title: true,
+      description: true,
+      itemName: true,
+      originalPrice: true,
+      dealPrice: true,
+      offerKind: true,
+      offerSummary: true,
+      couponCode: true,
+      externalUrl: true,
+      affiliateUrl: true,
+      redemptionMethod: true,
+      images: { orderBy: { sortOrder: "asc" }, select: { assetId: true } },
+    },
+  });
   const norm = (v: unknown) => (v instanceof Prisma.Decimal ? Number(v) : v === undefined ? null : v);
   for (const f of MATERIAL_FIELDS) {
     if (f === "images") {
@@ -495,14 +715,27 @@ async function assertMinDiscount(dealId: string) {
   ]);
   const pct = d.discountPercent === null ? null : Number(d.discountPercent);
   if (min > 0 && MIN_DISCOUNT_OFFERS.includes(d.offerKind) && pct !== null && pct < min) {
-    throw new AppError("VALIDATION", `This deal is ${formatDiscount(pct)} off. Deals need at least ${min}% off to go live: edit the price first.`);
+    throw new AppError(
+      "VALIDATION",
+      `This deal is ${formatDiscount(pct)} off. Deals need at least ${min}% off to go live: edit the price first.`,
+    );
   }
 }
 
-export async function changeDealStatus(actor: Actor, dealId: string, action: Exclude<SellerAction, "edit" | "submit">, opts: { expiresAt?: Date | null } = {}, now = new Date()) {
+export async function changeDealStatus(
+  actor: Actor,
+  dealId: string,
+  action: Exclude<SellerAction, "edit" | "submit">,
+  opts: { expiresAt?: Date | null } = {},
+  now = new Date(),
+) {
   const channel = await ownChannel(actor);
   const deal = await ownDeal(channel.id, dealId);
-  if (!canSeller(action, deal.status)) throw new AppError("CONFLICT", `You can't ${action} a deal that is ${deal.status.toLowerCase().replace("_", " ")}.`);
+  if (!canSeller(action, deal.status))
+    throw new AppError(
+      "CONFLICT",
+      `You can't ${action} a deal that is ${deal.status.toLowerCase().replace("_", " ")}.`,
+    );
 
   let next: DealStatus = deal.status;
   const data: Prisma.DealUpdateInput = {};
@@ -517,7 +750,12 @@ export async function changeDealStatus(actor: Actor, dealId: string, action: Exc
       next = "PAUSED";
       break;
     case "resume":
-      next = deal.expiresAt && deal.expiresAt <= now ? "EXPIRED" : "PUBLISHED";
+      if (!deal.expiresAt)
+        throw new AppError(
+          "VALIDATION",
+          "This deal has no end date. Edit it and choose when it ends, then publish again.",
+        );
+      next = deal.expiresAt <= now ? "EXPIRED" : "PUBLISHED";
       break;
     case "withdraw":
       next = "DRAFT";
@@ -532,13 +770,43 @@ export async function changeDealStatus(actor: Actor, dealId: string, action: Exc
       data.deletedAt = now;
       break;
     case "renew": {
-      const exp = opts.expiresAt ?? null;
-      if (exp && (exp.getTime() <= now.getTime() + 15 * 60_000 || exp.getTime() > now.getTime() + 366 * 86_400_000)) {
-        throw new AppError("VALIDATION", "Pick a new end date within the next year.", { fieldErrors: { expiresAt: ["Pick a new end date within the next year"] } });
+      // Every live deal has an end date: 11:59 PM Eastern on the chosen day.
+      const exp = opts.expiresAt ? dealEndOn(opts.expiresAt) : null;
+      if (!exp || exp.getTime() <= now.getTime() + 15 * 60_000 || exp.getTime() > now.getTime() + 366 * 86_400_000) {
+        throw new AppError("VALIDATION", "Pick a new end date within the next year.", {
+          fieldErrors: { expiresAt: ["Pick a new end date within the next year"] },
+        });
       }
-      const full = await db.deal.findUniqueOrThrow({ where: { id: deal.id }, select: { title: true, description: true, offerSummary: true, terms: true, discountPercent: true, originalPrice: true, dealPrice: true, outboundHost: true } });
-      const signals = await collectSignals({ ...full, id: deal.id, channelId: channel.id, discountPercent: full.discountPercent ? Number(full.discountPercent) : null, originalPrice: full.originalPrice ? Number(full.originalPrice) : null, dealPrice: full.dealPrice ? Number(full.dealPrice) : null, expiresAt: exp }, db, now);
-      const [approvedDeals, approvalsRequired] = await Promise.all([db.moderationAction.count({ where: { type: "APPROVE_DEAL", deal: { channelId: channel.id } } }), getSetting<number>("moderation.newChannelApprovalsRequired")]);
+      const full = await db.deal.findUniqueOrThrow({
+        where: { id: deal.id },
+        select: {
+          title: true,
+          description: true,
+          offerSummary: true,
+          terms: true,
+          discountPercent: true,
+          originalPrice: true,
+          dealPrice: true,
+          outboundHost: true,
+        },
+      });
+      const signals = await collectSignals(
+        {
+          ...full,
+          id: deal.id,
+          channelId: channel.id,
+          discountPercent: full.discountPercent ? Number(full.discountPercent) : null,
+          originalPrice: full.originalPrice ? Number(full.originalPrice) : null,
+          dealPrice: full.dealPrice ? Number(full.dealPrice) : null,
+          expiresAt: exp,
+        },
+        db,
+        now,
+      );
+      const [approvedDeals, approvalsRequired] = await Promise.all([
+        db.moderationAction.count({ where: { type: "APPROVE_DEAL", deal: { channelId: channel.id } } }),
+        getSetting<number>("moderation.newChannelApprovalsRequired"),
+      ]);
       decision = decidePublish({ trustLevel: channel.trustLevel, approvedDeals, approvalsRequired, signals });
       next = decision.outcome === "PUBLISH" ? "PUBLISHED" : "PENDING_REVIEW";
       data.expiresAt = exp;
@@ -550,8 +818,22 @@ export async function changeDealStatus(actor: Actor, dealId: string, action: Exc
   }
 
   await db.$transaction(async (tx) => {
-    await tx.deal.update({ where: { id: deal.id }, data: { ...data, ...(next !== deal.status ? { status: next, statusChangedAt: now } : {}) } });
-    await writeAudit({ actorId: actor.id, actorRole: actor.platformRole, action: `deal.${action}`, entityType: "Deal", entityId: deal.id, before: { status: deal.status }, after: { status: next, deleted: action === "delete" || undefined, decision: decision?.reason } }, tx);
+    await tx.deal.update({
+      where: { id: deal.id },
+      data: { ...data, ...(next !== deal.status ? { status: next, statusChangedAt: now } : {}) },
+    });
+    await writeAudit(
+      {
+        actorId: actor.id,
+        actorRole: actor.platformRole,
+        action: `deal.${action}`,
+        entityType: "Deal",
+        entityId: deal.id,
+        before: { status: deal.status },
+        after: { status: next, deleted: action === "delete" || undefined, decision: decision?.reason },
+      },
+      tx,
+    );
     await syncActiveDealCount(channel.id, tx);
   });
   invalidateDeal(deal.shortId, channel.handle);
@@ -595,7 +877,17 @@ export async function duplicateDeal(actor: Actor, dealId: string) {
       },
       select: { id: true },
     });
-    await writeAudit({ actorId: actor.id, actorRole: actor.platformRole, action: "deal.duplicate", entityType: "Deal", entityId: created.id, after: { from: dealId } }, tx);
+    await writeAudit(
+      {
+        actorId: actor.id,
+        actorRole: actor.platformRole,
+        action: "deal.duplicate",
+        entityType: "Deal",
+        entityId: created.id,
+        after: { from: dealId },
+      },
+      tx,
+    );
     return created;
   });
   return { dealId: copy.id };
@@ -606,7 +898,18 @@ export async function editorContext(ownerId: string) {
   const c = await db.channel.findFirst({
     where: { ownerId, deletedAt: null },
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, handle: true, verificationStatus: true, avatarKey: true, trustLevel: true, phoneE164: true, whatsappE164: true, publicEmail: true, address: { select: { city: true, region: true, countryCode: true } } },
+    select: {
+      id: true,
+      name: true,
+      handle: true,
+      verificationStatus: true,
+      avatarKey: true,
+      trustLevel: true,
+      phoneE164: true,
+      whatsappE164: true,
+      publicEmail: true,
+      address: { select: { city: true, region: true, countryCode: true } },
+    },
   });
   if (!c) return null;
   const [approvals, required, suspicious, minDiscount, owner] = await Promise.all([
@@ -634,6 +937,13 @@ export async function editorContext(ownerId: string) {
   };
 }
 
-export function toEditorCategories(tree: { id: string; name: string; icon: string | null; children: { id: string; name: string }[] }[]) {
-  return tree.map((c) => ({ id: c.id, name: c.name, icon: c.icon, children: c.children.map((ch) => ({ id: ch.id, name: ch.name, icon: c.icon })) }));
+export function toEditorCategories(
+  tree: { id: string; name: string; icon: string | null; children: { id: string; name: string }[] }[],
+) {
+  return tree.map((c) => ({
+    id: c.id,
+    name: c.name,
+    icon: c.icon,
+    children: c.children.map((ch) => ({ id: ch.id, name: ch.name, icon: c.icon })),
+  }));
 }
